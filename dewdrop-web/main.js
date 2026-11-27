@@ -116,6 +116,52 @@ async function start() {
   runBtn.addEventListener('pointercancel', runOff);
   runBtn.addEventListener('pointerleave', runOff);
 
+  // ---- keyboard ---------------------------------------------------------
+  // WASD/arrows steer like a held drag; Shift sprints; E/F/G/B/Q act;
+  // 1/2/3 answer scenes; P pauses.
+  const pressed = new Set();
+  const dirs = {
+    w: [0, -1], arrowup: [0, -1], s: [0, 1], arrowdown: [0, 1],
+    a: [-1, 0], arrowleft: [-1, 0], d: [1, 0], arrowright: [1, 0],
+  };
+  const rewalk = () => {
+    let dx = 0, dy = 0;
+    for (const k of pressed) {
+      const v = dirs[k];
+      if (v) { dx += v[0]; dy += v[1]; }
+    }
+    const len = Math.hypot(dx, dy) || 1;
+    g.steer(dx / len, dy / len);
+  };
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (dirs[k]) {
+      if (!e.repeat) { pressed.add(k); rewalk(); }
+      e.preventDefault();
+      return;
+    }
+    if (e.repeat) return;
+    if (k === 'shift') { g.run(true); runBtn.classList.add('held'); }
+    else if (k === 'e') g.talk();
+    else if (k === 'f') g.interact();
+    else if (k === 'g') g.give();
+    else if (k === 'b') g.buy();
+    else if (k === 'q') g.cycle_item();
+    else if (k === 'p') g.toggle_pause();
+    else if (k === '1') g.choose(0);
+    else if (k === '2') g.choose(1);
+    else if (k === '3') g.choose(2);
+  });
+  window.addEventListener('keyup', (e) => {
+    const k = e.key.toLowerCase();
+    if (dirs[k]) { pressed.delete(k); rewalk(); }
+    else if (k === 'shift') { g.run(false); runBtn.classList.remove('held'); }
+  });
+  // losing focus mid-walk would leave the farmer running forever
+  window.addEventListener('blur', () => {
+    pressed.clear(); g.steer(0, 0); g.run(false); runBtn.classList.remove('held');
+  });
+
   // ---- the loop ---------------------------------------------------------
   const hud = document.getElementById('hud');
   const choiceEl = document.getElementById('choice');
