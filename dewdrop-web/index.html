@@ -18,6 +18,27 @@
   #day { position: absolute; top: 8px; left: 10px; color: #f0e8c8;
     font: 15px/1 Georgia, serif; text-shadow: 0 1px 2px #000;
     pointer-events: none; }
+  #hud { position: absolute; top: 8px; right: 10px; color: #f0e8c8;
+    font: 14px/1.4 Georgia, serif; text-shadow: 0 1px 2px #000;
+    text-align: right; pointer-events: none; white-space: pre; }
+  #pad { position: absolute; left: 0; right: 0; bottom:
+    max(10px, env(safe-area-inset-bottom)); display: flex;
+    justify-content: center; gap: 10px; }
+  #pad button { min-width: 56px; min-height: 56px; border-radius: 12px;
+    border: 2px solid #d8e8c855; background: #20341ccc; color: #eaf4d8;
+    font: 600 15px/1 Georgia, serif; padding: 0 12px;
+    touch-action: none; }
+  #pad button:active, #pad button.held { background: #3d5a2ecc; }
+  #choice { position: absolute; left: 8px; right: 8px; bottom: 90px;
+    display: none; background: #30182ecc; border: 2px solid #d88;
+    border-radius: 12px; padding: 10px; color: #f6e8e0;
+    font: 15px/1.4 Georgia, serif; }
+  #choice.on { display: block; }
+  #choice .prompt { color: #ffd0d8; margin-bottom: 6px; }
+  #choice button { display: block; width: 100%; text-align: left;
+    margin: 4px 0; padding: 10px; border-radius: 8px;
+    border: 1px solid #d88; background: #40222ecc; color: #f6e8e0;
+    font: inherit; touch-action: none; }
 </style>
 </head>
 <body>
@@ -25,6 +46,16 @@
   <canvas id="screen"></canvas>
   <div id="boot">the dew is still on the grass&hellip;</div>
   <div id="day"></div>
+  <div id="hud"></div>
+  <div id="choice"></div>
+  <div id="pad">
+    <button id="b-item">ITEM</button>
+    <button id="b-give">GIVE</button>
+    <button id="b-talk">TALK</button>
+    <button id="b-use">USE</button>
+    <button id="b-buy">BUY</button>
+    <button id="b-run">RUN</button>
+  </div>
 </div>
 <script type="module" src="main.js"></script>
 </body>

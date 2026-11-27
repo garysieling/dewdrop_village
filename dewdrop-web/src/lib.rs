@@ -163,8 +163,32 @@ impl WasmGame {
         self.game.gold
     }
 
+    /// Energy 0-100, for the HUD bar.
+    pub fn energy(&self) -> u8 {
+        self.game.player.energy
+    }
+
+    /// Which world the player is in, for the HUD.
+    pub fn loc(&self) -> String {
+        self.game.loc.to_string()
+    }
+
     /// Talk transcript lines, newest last - for a HUD/dialog box later.
     pub fn talk_log(&self) -> Vec<String> {
         self.game.talk_log.clone()
+    }
+
+    /// A pending scene as "prompt|opt1|opt2|opt3", or "" - the web UI
+    /// turns it into tappable buttons.
+    pub fn pending_choice(&self) -> String {
+        match &self.game.pending_choice {
+            Some(c) => format!("{}|{}", c.prompt, c.options.join("|")),
+            None => String::new(),
+        }
+    }
+
+    /// Answer a pending scene (0, 1 or 2).
+    pub fn choose(&mut self, pick: usize) {
+        self.game.command(Command::Choice(pick));
     }
 }

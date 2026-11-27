@@ -103,6 +103,9 @@ pub struct UiModel {
     pub critters: Vec<CritterView>,
     /// Talk transcripts, oldest first (day-prefixed lines)
     pub talk_log: Vec<String>,
+    /// A scripted scene waiting on an answer: (prompt, options) - the
+    /// view draws a numbered choice box
+    pub pending_choice: Option<(String, Vec<String>)>,
     /// Planted crops by tile, sorted for a stable draw order
     pub crops: Vec<CropView>,
     /// The purse ("earn money selling goods")

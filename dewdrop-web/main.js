@@ -96,8 +96,30 @@ async function start() {
   canvas.addEventListener('pointerup', lift);
   canvas.addEventListener('pointercancel', lift);
 
+  // ---- the action pad ---------------------------------------------------
+  // TALK/GIVE/USE/BUY/ITEM are taps; RUN is hold-to-sprint like Shift.
+  const press = (id, fn) => {
+    const el = document.getElementById(id);
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); fn(); });
+  };
+  press('b-talk', () => g.talk());
+  press('b-give', () => g.give());
+  press('b-use', () => g.interact());
+  press('b-buy', () => g.buy());
+  press('b-item', () => g.cycle_item());
+  const runBtn = document.getElementById('b-run');
+  runBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); runBtn.classList.add('held'); g.run(true);
+  });
+  const runOff = () => { runBtn.classList.remove('held'); g.run(false); };
+  runBtn.addEventListener('pointerup', runOff);
+  runBtn.addEventListener('pointercancel', runOff);
+  runBtn.addEventListener('pointerleave', runOff);
+
   // ---- the loop ---------------------------------------------------------
-  let lastDay = 0;
+  const hud = document.getElementById('hud');
+  const choiceEl = document.getElementById('choice');
+  let lastDay = 0, lastHud = '', lastChoice = '';
   const frame = () => {
     g.tick();
     if (g.frame_len()) {
@@ -106,6 +128,28 @@ async function start() {
     }
     const d = g.day();
     if (d !== lastDay) { lastDay = d; dayEl.textContent = `Day ${d}`; }
+    const h = `${g.holding() || 'empty hands'}\n${g.gold()}g  \u26a1${g.energy()}`;
+    if (h !== lastHud) { lastHud = h; hud.textContent = h; }
+    // a pending scene becomes tappable answer buttons
+    const pc = g.pending_choice();
+    if (pc !== lastChoice) {
+      lastChoice = pc;
+      choiceEl.className = pc ? 'on' : '';
+      choiceEl.innerHTML = '';
+      if (pc) {
+        const [prompt, ...opts] = pc.split('|');
+        const p = document.createElement('div');
+        p.className = 'prompt';
+        p.textContent = prompt;
+        choiceEl.appendChild(p);
+        opts.forEach((o, i) => {
+          const b = document.createElement('button');
+          b.textContent = o;
+          b.addEventListener('pointerdown', (e) => { e.preventDefault(); g.choose(i); });
+          choiceEl.appendChild(b);
+        });
+      }
+    }
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

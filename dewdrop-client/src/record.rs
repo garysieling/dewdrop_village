@@ -154,6 +154,7 @@ pub fn parse_script(text: &str) -> Result<Vec<(u64, ScriptOp)>, String> {
             "run" => ScriptOp::Cmd(Command::Run(true)),
             "walk_on" => ScriptOp::Cmd(Command::Run(false)),
             "cancel" => ScriptOp::Cmd(Command::CancelApproach),
+            "choice" => ScriptOp::Cmd(Command::Choice(num(&mut it)? as usize)),
             "weather" => {
                 let w = match it.next().ok_or_else(|| err("bad weather"))? {
                     "rain" => dewdrop_core::session::Weather::Rain,

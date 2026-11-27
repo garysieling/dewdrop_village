@@ -303,6 +303,24 @@ impl View {
             }
             let _ = last;
         }
+        // a pending scene gets its own bigger box above the dialogue
+        if let Some((prompt, options)) = &m.pending_choice {
+            let bh = 34 + options.len() as i32 * 14;
+            let by = self.h as i32 - bh - 46;
+            for yy in by..by + bh {
+                for xx in 6..self.w as i32 - 6 {
+                    out.set_blend(xx, yy, 40, 30, 48, 220);
+                }
+            }
+            out.rect(6, by, self.w as i32 - 12, 1, 190, 140, 170);
+            let s: String = prompt.chars().take(150).collect();
+            text::text_sh(&mut out, 12, by + 6, 2, (255, 200, 210), &s);
+            for (row, opt) in options.iter().enumerate() {
+                let s = format!("{} - {}", row + 1, opt);
+                text::text_sh(&mut out, 18, by + 20 + row as i32 * 14, 2,
+                              (248, 244, 228), &s);
+            }
+        }
         out
     }
 }

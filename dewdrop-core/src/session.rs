@@ -19,6 +19,7 @@ pub use map::{Exit, Ground, Map, StructKind, Structure};
 pub use model::{CropView, CritterView, NpcView, PlayerView, StructView, UiModel};
 pub use npcs::{ItemKind, Npc};
 pub use weather::{Season, Weather};
+pub use events::PendingChoice;
 
 use crate::engine::Rng;
 
@@ -97,6 +98,8 @@ pub enum Command {
     Run(bool),
     /// Set the farmer's name and look - the start-of-game picker
     Customize { name: String, look: Look },
+    /// Answer a pending scene (the jealousy confrontation) - 0, 1 or 2
+    Choice(usize),
     /// Harness/debug only: force the sky (dump-frame --weather, tests).
     /// Never produced by real player input.
     SetWeather(Weather),
@@ -155,6 +158,9 @@ pub struct Game {
 
     /// Every line spoken to the player (talk transcripts, day-prefixed)
     pub talk_log: Vec<String>,
+    /// A scripted scene waiting on the player's answer (the jealousy
+    /// confrontation) - set by `events`, resolved by `Command::Choice`.
+    pub pending_choice: Option<PendingChoice>,
     /// Today's sky - rolled at each midnight, Sunny on day 1
     pub weather: Weather,
     /// Money from selling harvests ("earn money", ideas.jpg) - starts
@@ -268,6 +274,7 @@ impl Game {
                 self.player.name = name;
                 self.player.look = look;
             }
+            Command::Choice(pick) => events::resolve_choice(self, pick),
             Command::SetWeather(w) => self.weather = w,
             Command::TogglePause => self.paused = !self.paused,
         }
@@ -448,6 +455,9 @@ impl Game {
                 })
                 .collect(),
             talk_log: self.talk_log.clone(),
+            pending_choice: self.pending_choice.as_ref().map(|c| {
+                (c.prompt.clone(), c.options.iter().map(|s| s.to_string()).collect())
+            }),
             crops: {
                 let mut c: Vec<CropView> = self
                     .map

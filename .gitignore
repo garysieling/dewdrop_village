@@ -6,3 +6,5 @@ art-prompts/raw/
 .create_issues.sh
 scratch/
 dump.png
+dewdrop-web/pkg/
+nul

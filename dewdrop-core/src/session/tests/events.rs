@@ -103,6 +103,48 @@ fn dating_partners_get_jealous() {
     hold(&mut g, ItemKind::Flower, 1);
     beside(&mut g, 1);
     g.command(Command::Give);
-    assert_eq!(g.npcs[2].friendship, 460, "jealousy is -40");
-    assert!(g.talk_log.iter().any(|l| l.contains("I SAW that")));
+    // a witnessed flower opens the three-answer scene (dating.jpg) -
+    // no instant hit; the fallout rides on your answer
+    assert_eq!(g.npcs[2].friendship, 500);
+    let c = g.pending_choice.as_ref().expect("no jealousy scene opened");
+    assert_eq!(c.npc, g.npcs[2].id);
+    assert_eq!(c.options.len(), 3);
+    // apologizing lands softly and keeps the relationship
+    g.command(Command::Choice(1));
+    assert_eq!(g.npcs[2].friendship, 520, "sorry is +20");
+    assert!(g.npcs[2].dating, "still dating after an apology");
+    assert!(g.pending_choice.is_none());
+}
+
+#[test]
+fn defying_a_jealous_partner_ends_it() {
+    let mut g = Game::new_seeded(1);
+    g.npcs[1].dating = true;
+    g.npcs[2].dating = true;
+    g.npcs[2].friendship = 500;
+    g.npcs[2].x = g.npcs[1].x + 2.0;
+    g.npcs[2].y = g.npcs[1].y;
+    hold(&mut g, ItemKind::Flower, 1);
+    beside(&mut g, 1);
+    g.command(Command::Give);
+    g.command(Command::Choice(2)); // "I can see whoever I want!"
+    assert_eq!(g.npcs[2].friendship, 420, "defiance is -80");
+    assert!(!g.npcs[2].dating, "they dump you");
+    assert!(g.event_log.iter().any(|l| l.contains("broke up")));
+}
+
+#[test]
+fn other_witnessed_gifts_just_sting() {
+    let mut g = Game::new_seeded(1);
+    g.npcs[1].dating = true;
+    g.npcs[2].dating = true;
+    g.npcs[2].friendship = 500;
+    g.npcs[2].x = g.npcs[1].x + 2.0;
+    g.npcs[2].y = g.npcs[1].y;
+    hold(&mut g, ItemKind::Soda, 1);
+    beside(&mut g, 1);
+    g.command(Command::Give);
+    // a soda isn't the dating ask - it's the old flat sting, no scene
+    assert_eq!(g.npcs[2].friendship, 460);
+    assert!(g.pending_choice.is_none());
 }

@@ -38,6 +38,19 @@ fn dump_frame(args: &[String]) -> ! {
             game.command(Command::Customize { name, look });
         }
     }
+    // DEWDROP_SCENE=1 - stage a jealousy scene for a dump-frame shot
+    if std::env::var("DEWDROP_SCENE").is_ok() {
+        game.pending_choice = Some(dewdrop_core::session::PendingChoice {
+            npc: 2,
+            prompt: "Cleo saw the flower! \"I saw that. I SAW that. What do you say?\""
+                .to_string(),
+            options: [
+                "It's just a flower, relax.",
+                "You're right. I'm sorry.",
+                "I can see whoever I want!",
+            ],
+        });
+    }
     if let Some(w) = arg(args, "--weather") {
         let w = match w {
             "rain" => Weather::Rain,
@@ -288,6 +301,16 @@ fn window(args: &[String]) {
         }
         if win.is_key_pressed(Key::Q, minifb::KeyRepeat::No) {
             game.command(Command::CycleItem);
+        }
+        // scripted scenes answer with 1/2/3
+        if win.is_key_pressed(Key::Key1, minifb::KeyRepeat::No) {
+            game.command(Command::Choice(0));
+        }
+        if win.is_key_pressed(Key::Key2, minifb::KeyRepeat::No) {
+            game.command(Command::Choice(1));
+        }
+        if win.is_key_pressed(Key::Key3, minifb::KeyRepeat::No) {
+            game.command(Command::Choice(2));
         }
         // click-to-move, through the camera
         if win.get_mouse_down(MouseButton::Left) {

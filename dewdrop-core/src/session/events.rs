@@ -16,6 +16,73 @@ use super::Game;
 /// How close a jealous partner must be to witness the gift, tiles.
 pub const JEALOUSY_SIGHT: f32 = 6.0;
 
+/// A scene paused on the player's pick - the dating.jpg confrontation:
+/// a dating partner caught you giving a flower to someone else and
+/// demands an answer. Resolved by `Command::Choice`.
+pub struct PendingChoice {
+    /// The partner's npc id (looked up again at resolve - they may be
+    /// parked in another world by then)
+    pub npc: u8,
+    /// Shown over the options in the scene box
+    pub prompt: String,
+    /// The three answers, designer-style
+    pub options: [&'static str; 3],
+}
+
+/// `Command::Choice`: apply the picked answer's fallout. The design's
+/// three outcomes: deflect (-20, still dating), apologize (+20, still
+/// dating), or defy them (-80 and they dump you).
+pub fn resolve_choice(game: &mut Game, pick: usize) {
+    let Some(c) = game.pending_choice.take() else {
+        return;
+    };
+    let pick = pick.min(2);
+    game.talk_log
+        .push(format!("day {} - you: {}", game.day, c.options[pick]));
+    // find the partner wherever they're parked
+    let day = game.day;
+    let mut found = None;
+    if let Some(n) = game.npcs.iter_mut().find(|n| n.id == c.npc) {
+        found = Some(n);
+    } else {
+        for (_, cast, _) in game.worlds.values_mut() {
+            if let Some(n) = cast.iter_mut().find(|n| n.id == c.npc) {
+                found = Some(n);
+                break;
+            }
+        }
+    }
+    let Some(n) = found else {
+        return;
+    };
+    match pick {
+        0 => {
+            n.friendship = n.friendship.saturating_sub(20);
+            game.talk_log.push(format!(
+                "day {} - {}: ...Fine. FINE. But I saw it.",
+                day, n.name
+            ));
+        }
+        1 => {
+            n.friendship = (n.friendship + 20).min(super::npcs::MAX_PTS);
+            game.talk_log.push(format!(
+                "day {} - {}: Okay. Okay, I believe you. Don't make me regret it.",
+                day, n.name
+            ));
+        }
+        _ => {
+            n.friendship = n.friendship.saturating_sub(80);
+            n.dating = false;
+            game.talk_log.push(format!(
+                "day {} - {}: Then you can see them WITHOUT me. We're done!",
+                day, n.name
+            ));
+            game.event_log
+                .push(format!("day {} - {} broke up with you.", day, n.name));
+        }
+    }
+}
+
 /// Milestone events that fire once. Called wherever friendship moves.
 pub fn check(game: &mut Game) {
     // Haveir's letter on the very first star with anyone - he mails the
@@ -104,16 +171,37 @@ pub fn after_gift(game: &mut Game, i: usize, item: ItemKind) {
                 .push(format!("day {} - you're dating {}!", game.day, n.name));
         }
     }
-    // Jealousy: another dating partner within sight takes a hit (the
-    // design's three-answer scene needs a choice UI - filed for later).
+    // Jealousy: a dating partner within sight who watches you gift a
+    // flower to somebody else confronts you - the design's three-answer
+    // scene (dating.jpg). Any other witnessed gift just stings a little.
     let (tx, ty) = (game.npcs[i].x, game.npcs[i].y);
     let day = game.day;
     for j in 0..game.npcs.len() {
-        if j == i || !game.npcs[j].dating {
+        if j == i || !game.npcs[j].dating || game.npcs[j].married {
             continue;
         }
         let d = (game.npcs[j].x - tx).hypot(game.npcs[j].y - ty);
-        if d <= JEALOUSY_SIGHT {
+        if d > JEALOUSY_SIGHT {
+            continue;
+        }
+        if item == ItemKind::Flower && game.pending_choice.is_none() {
+            game.pending_choice = Some(PendingChoice {
+                npc: game.npcs[j].id,
+                prompt: format!(
+                    "{} saw the flower! \"I saw that. I SAW that. What do you say?\"",
+                    game.npcs[j].name
+                ),
+                options: [
+                    "It's just a flower, relax.",
+                    "You're right. I'm sorry.",
+                    "I can see whoever I want!",
+                ],
+            });
+            game.talk_log.push(format!(
+                "day {} - {} storms over - answer with 1, 2 or 3!",
+                day, game.npcs[j].name
+            ));
+        } else {
             game.npcs[j].friendship = game.npcs[j].friendship.saturating_sub(40);
             let name = game.npcs[j].name;
             game.talk_log.push(format!(

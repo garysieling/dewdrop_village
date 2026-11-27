@@ -150,6 +150,7 @@ pub fn new_seeded(seed: u64) -> Game {
         // the starter cast - anchors authored in npcs::cast()
         npcs: super::npcs::cast(),
         talk_log: Vec::new(),
+        pending_choice: None,
         // day 1 dawns clear - the first rain rolls at the next midnight
         weather: super::weather::Weather::Sunny,
         // the design's starting purse: 2,000 gold (ideas.jpg)
