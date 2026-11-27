@@ -5,3 +5,4 @@ art-prompts/raw/
 *.tmpsound.wav
 .create_issues.sh
 scratch/
+dump.png
