@@ -374,7 +374,7 @@ pub fn cast() -> Vec<Npc> {
             "Marigold says hi. Probably. If she likes you.",
         ]),
         // Lena - strolls the door path; the design says she's easy stars
-        npc(3, "Lena", 24.0, 15.0, "", 3, true, &[
+        npc(3, "Lena", 24.0, 15.0, "lena", 3, true, &[
             "Hi!! I made you something - well, I will. Someday.",
             "You seem nice. The village is going to love you.",
             "Don't be a stranger, okay?",

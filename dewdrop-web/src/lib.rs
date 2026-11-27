@@ -5,7 +5,7 @@
 //! (drag) - the page's touch controls map onto the sim's Commands.
 
 use dewdrop_client::{Art, View};
-use dewdrop_core::session::{Command, Game};
+use dewdrop_core::session::{Command, Game, LOOK_OPTIONS};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
@@ -190,5 +190,11 @@ impl WasmGame {
     /// Answer a pending scene (0, 1 or 2).
     pub fn choose(&mut self, pick: usize) {
         self.game.command(Command::Choice(pick));
+    }
+
+    /// Option counts per look slot: [skin, hair, hat, shirt, pants,
+    /// shoes] - the picker cycles mod these.
+    pub fn look_options(&self) -> Vec<u32> {
+        LOOK_OPTIONS.iter().map(|&n| n as u32).collect()
     }
 }

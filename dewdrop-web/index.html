@@ -39,6 +39,27 @@
     margin: 4px 0; padding: 10px; border-radius: 8px;
     border: 1px solid #d88; background: #40222ecc; color: #f6e8e0;
     font: inherit; touch-action: none; }
+  #create { position: absolute; inset: 0; display: flex;
+    align-items: center; justify-content: center;
+    background: #0e1c0ea8; z-index: 5; }
+  #create .card { background: #1e301ccc; border: 2px solid #d8e8c866;
+    border-radius: 16px; padding: 18px 22px; color: #eaf4d8;
+    font: 15px/1.5 Georgia, serif; text-align: center; min-width: 260px; }
+  #create h1 { font-size: 20px; margin: 0 0 10px; color: #f0e8c8; }
+  #create input[type=text] { width: 200px; padding: 8px; margin-bottom: 12px;
+    border-radius: 8px; border: 1px solid #d8e8c866; background: #142114;
+    color: #eaf4d8; font: inherit; text-align: center; }
+  #create .row { display: flex; align-items: center; justify-content:
+    space-between; margin: 4px 0; gap: 8px; }
+  #create .row span.lbl { width: 72px; text-align: right; color: #bcd4a8; }
+  #create .row button { width: 40px; height: 36px; border-radius: 8px;
+    border: 1px solid #d8e8c855; background: #2a4026cc; color: #eaf4d8;
+    font: 18px/1 Georgia, serif; touch-action: none; }
+  #create .row .val { width: 40px; }
+  #create #start { margin-top: 14px; width: 100%; padding: 12px;
+    border-radius: 10px; border: 2px solid #d8e8c8aa; font: 600 17px/1
+    Georgia, serif; background: #3d5a2ecc; color: #eaf4d8;
+    touch-action: none; }
 </style>
 </head>
 <body>
@@ -48,6 +69,14 @@
   <div id="day"></div>
   <div id="hud"></div>
   <div id="choice"></div>
+  <div id="create">
+    <div class="card">
+      <h1>WHO ARE YOU?</h1>
+      <input id="c-name" type="text" maxlength="12" placeholder="your name" autocomplete="off">
+      <div id="c-rows"></div>
+      <button id="start">START</button>
+    </div>
+  </div>
   <div id="pad">
     <button id="b-item">ITEM</button>
     <button id="b-give">GIVE</button>

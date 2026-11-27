@@ -23,6 +23,53 @@ async function start() {
   canvas.height = g.frame_height();
   boot.style.display = 'none';
 
+  // ---- character creation -------------------------------------------------
+  // The overlay's cyclers call customize() live, so the farmer standing
+  // on the map behind it IS the preview. Game keys stay dead until START.
+  const createEl = document.getElementById('create');
+  const nameEl = document.getElementById('c-name');
+  const counts = g.look_options();
+  const labels = ['SKIN', 'HAIR', 'HAT', 'SHIRT', 'PANTS', 'SHOES'];
+  const look = counts.map(() => 0);
+  let creating = true;
+  const applyLook = () => g.customize(nameEl.value, ...look);
+  counts.forEach((n, i) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const lbl = document.createElement('span');
+    lbl.className = 'lbl';
+    lbl.textContent = labels[i];
+    const val = document.createElement('span');
+    val.className = 'val';
+    val.textContent = look[i] + 1;
+    const mk = (d) => {
+      const b = document.createElement('button');
+      b.textContent = d < 0 ? '\u25c0' : '\u25b6';
+      b.addEventListener('click', () => {
+        look[i] = (look[i] + d + n) % n;
+        val.textContent = look[i] + 1;
+        applyLook();
+      });
+      return b;
+    };
+    row.appendChild(lbl);
+    row.appendChild(mk(-1));
+    row.appendChild(val);
+    row.appendChild(mk(1));
+    document.getElementById('c-rows').appendChild(row);
+  });
+  nameEl.addEventListener('input', applyLook);
+  nameEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') document.getElementById('start').click();
+    e.stopPropagation(); // typing shouldn't walk the farmer
+  });
+  applyLook();
+  document.getElementById('start').addEventListener('click', () => {
+    applyLook();
+    creating = false;
+    createEl.style.display = 'none';
+  });
+
   // ---- input ------------------------------------------------------------
   // pointer position -> canvas pixels (the canvas is CSS-scaled)
   const toCanvas = (e) => {
@@ -134,6 +181,7 @@ async function start() {
     g.steer(dx / len, dy / len);
   };
   window.addEventListener('keydown', (e) => {
+    if (creating) return;
     const k = e.key.toLowerCase();
     if (dirs[k]) {
       if (!e.repeat) { pressed.add(k); rewalk(); }
