@@ -120,6 +120,7 @@ pub fn new_seeded(seed: u64) -> Game {
             moving: false,
             running: false,
             cartwheel: 0,
+            energy: super::MAX_ENERGY,
             name: String::new(),
             // the design's farmer: straw hat, denim - the picker's default
             look: super::Look { skin: 1, hair: 2, hat: 1, shirt: 0, pants: 0, shoes: 0 },
@@ -150,6 +151,7 @@ pub fn new_seeded(seed: u64) -> Game {
         // the design's starting purse: 2,000 gold (ideas.jpg)
         gold: 2000,
         event_log: Vec::new(),
+        flags: crate::engine::det::HashSet::default(),
         rng,
     }
 }

@@ -102,6 +102,13 @@ pub struct Npc {
     pub gifts_week: u64,
     /// Gifts accepted this week.
     pub gifts_used: u8,
+    /// Sheet flag: "can marry" (Mary is famously unmarriageable).
+    pub marriageable: bool,
+    /// Flower-asked at 5+ stars - the design's dating trigger.
+    pub dating: bool,
+    /// At 3 stars they invite you into their room (enforced when
+    /// interiors exist).
+    pub room_ok: bool,
     /// Lines said so far; picks round-robin so repeats are deterministic.
     pub said: u32,
     /// Things they say, grounded in their character sheet.
@@ -203,7 +210,7 @@ pub fn taste(id: u8) -> Taste {
 /// so tests and art can rely on them; more villagers land when the
 /// village map exists.
 pub fn cast() -> Vec<Npc> {
-    let npc = |id, name, x, y, strip, palette, lines| Npc {
+    let npc = |id, name, x, y, strip, palette, marriageable, lines| Npc {
         id,
         name,
         x: x as f32,
@@ -217,32 +224,36 @@ pub fn cast() -> Vec<Npc> {
         talk_pts_day: 0,
         gifts_week: 0,
         gifts_used: 0,
+        marriageable,
+        dating: false,
+        room_ok: false,
         said: 0,
         lines,
         strip,
         palette,
     };
     vec![
-        // Mary, the farmer neighbor - wanders by the coop end of the farm
-        npc(0, "Mary", 9.0, 20.0, "", 0, &[
+        // Mary, the farmer neighbor - wanders by the coop end of the farm;
+        // "u can't marry Mary!"
+        npc(0, "Mary", 9.0, 20.0, "", 0, false, &[
             "Mornin'! The chickens are in rare form today.",
             "Don't mind the mud - that's just honest work.",
             "If my hens like you, you're alright by me.",
         ]),
         // Marigold, the rebel twin - loiters on the meadow-gate path
-        npc(1, "Marigold", 42.0, 10.0, "marigold", 1, &[
+        npc(1, "Marigold", 42.0, 10.0, "marigold", 1, true, &[
             "You're the new farmer? Cool. Don't expect me to be ladylike.",
             "I heard something weird lives past the Meadows. I'm gonna fight it.",
             "Mom hates my swords. I'm keeping them anyway.",
         ]),
         // Cleo, the artist twin - paints by the well and the crop plots
-        npc(2, "Cleo", 36.0, 26.0, "cleo", 2, &[
+        npc(2, "Cleo", 36.0, 26.0, "cleo", 2, true, &[
             "Oh! Hi! Sorry, I have paint literally everywhere.",
             "The light on your field is SO good today. I had to paint it.",
             "Marigold says hi. Probably. If she likes you.",
         ]),
         // Lena - strolls the door path; the design says she's easy stars
-        npc(3, "Lena", 24.0, 15.0, "", 3, &[
+        npc(3, "Lena", 24.0, 15.0, "", 3, true, &[
             "Hi!! I made you something - well, I will. Someday.",
             "You seem nice. The village is going to love you.",
             "Don't be a stranger, okay?",
@@ -360,6 +371,7 @@ pub fn give(game: &mut super::Game) {
             game.player.held = game.player.bag.len().saturating_sub(1);
         }
     }
+    super::events::after_gift(game, i, item);
 }
 
 /// Cycle which bag slot the player is holding (skips empties).

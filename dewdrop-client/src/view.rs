@@ -218,6 +218,18 @@ impl View {
         };
         for n in &m.npcs {
             name_at(&mut out, n.x, n.y, 20, n.name);
+            // a little heart tag over a dating partner
+            if n.dating {
+                let hx = ((n.x * TILE as f32 - self.cam_x) * z) as i32 + 6;
+                let hy = ((n.y * TILE as f32 - self.cam_y) * z) as i32 - 34;
+                for (dy, row) in ["# #", "###", " # "].iter().enumerate() {
+                    for (dx, p) in row.chars().enumerate() {
+                        if p == '#' {
+                            out.set(hx + dx as i32, hy + dy as i32, 240, 80, 110);
+                        }
+                    }
+                }
+            }
         }
         if !m.player.name.is_empty() {
             name_at(&mut out, m.player.x, m.player.y, 24, &m.player.name);
@@ -229,9 +241,21 @@ impl View {
         let purse = format!("{}G", m.gold);
         text::text_sh(&mut out, self.w as i32 - text::text_w(&purse) * 2 - 8, 4, 2,
                       (252, 220, 110), &purse);
+        // the energy meter: a little bar that greens to red as it drains
+        let ew = 60;
+        let ey = 16;
+        let fill = (m.player.energy as i32 * ew / MAX_ENERGY as i32).max(0);
+        for xx in 6..6 + ew {
+            for yy in ey..ey + 5 {
+                out.set_blend(xx, yy, 24, 28, 30, 170);
+            }
+        }
+        let er = (200 - m.player.energy as u16 * 2).min(200) as u8;
+        out.rect(6, ey, fill, 5, er, 190, 80);
+        text::text(&mut out, 6 + ew + 4, ey - 1, 1, (235, 235, 220), "NRG");
         if let Some(&(item, n)) = m.player.bag.get(m.player.held) {
             let held = format!("HOLDING {} X{} - G GIVE - Q NEXT", item.name(), n).to_uppercase();
-            text::text_sh(&mut out, 6, 16, 1, (220, 224, 210), &held);
+            text::text_sh(&mut out, 6, 25, 1, (220, 224, 210), &held);
         }
 
         // the dialogue box: the last thing said, where a player can see it

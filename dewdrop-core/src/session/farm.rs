@@ -11,6 +11,9 @@ use super::{Game, Ground};
 pub const MAX_STAGE: u8 = 3;
 /// What a ripe crop sells for at harvest (until a shipping box exists).
 pub const CROP_PRICE: u32 = 12;
+/// Farm work costs this much energy - the design's energy rule ("a
+/// kiss from a spouse gives energy" implies work spends it).
+pub const WORK_COST: u8 = 4;
 
 impl Game {
     /// The tile the player faces (the Stardew use-tile): their tile plus
@@ -33,19 +36,27 @@ impl Game {
         if self.map.ground(t.0, t.1) != Ground::Soil {
             return;
         }
-        match self.map.crops.get(&t).copied().unwrap_or(0) {
-            0 => {
-                self.map.crops.insert(t, 1);
-                self.event_log
-                    .push(format!("day {} - planted a seed", self.day));
-            }
-            s if s >= MAX_STAGE => {
-                self.map.crops.remove(&t);
-                self.gold += CROP_PRICE;
-                self.event_log
-                    .push(format!("day {} - harvested a crop (+{}g)", self.day, CROP_PRICE));
-            }
-            _ => {} // still growing
+        let workable = match self.map.crops.get(&t).copied().unwrap_or(0) {
+            0 => true,
+            s => s >= MAX_STAGE,
+        };
+        if !workable {
+            return; // still growing
+        }
+        if self.player.energy < WORK_COST {
+            self.event_log
+                .push(format!("day {} - too tired to work the field", self.day));
+            return;
+        }
+        self.player.energy -= WORK_COST;
+        if self.map.crops.remove(&t).is_some() {
+            self.gold += CROP_PRICE;
+            self.event_log
+                .push(format!("day {} - harvested a crop (+{}g)", self.day, CROP_PRICE));
+        } else {
+            self.map.crops.insert(t, 1);
+            self.event_log
+                .push(format!("day {} - planted a seed", self.day));
         }
     }
 

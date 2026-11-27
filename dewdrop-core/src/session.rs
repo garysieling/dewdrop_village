@@ -2,6 +2,7 @@
 //! seeded, deterministic, and free of anything drawable. Clients see it
 //! through `ui_model()`; tests may use `probe`.
 
+pub mod events;
 pub mod farm;
 pub mod map;
 pub mod model;
@@ -36,6 +37,11 @@ pub const RUN_SPEED: f32 = 9.0;
 pub const CARTWHEEL_FRAMES: u8 = 27;
 /// Per-frame odds a running step starts a cartwheel.
 pub const CARTWHEEL_ODDS: f32 = 1.0 / (FPS as f32 * 5.0);
+/// The energy meter tops out here; sleep fills it (the design's spouse
+/// kiss adds a bonus once marriage lands).
+pub const MAX_ENERGY: u8 = 100;
+/// Running drains a point about once a second of sprint.
+pub const RUN_DRAIN_FRAMES: u64 = 60;
 
 /// Which way a sprite faces.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -107,6 +113,8 @@ pub struct Player {
     pub running: bool,
     /// Frames left in a running cartwheel flourish, 0 = not cartwheeling
     pub cartwheel: u8,
+    /// The energy meter - farm work and sprinting drain it, sleep refills
+    pub energy: u8,
     /// From the start-of-game picker
     pub name: String,
     pub look: Look,
@@ -139,6 +147,8 @@ pub struct Game {
     pub gold: u32,
     /// Farm-day happenings ("harvested a crop (+12g)"), day-prefixed
     pub event_log: Vec<String>,
+    /// Fired-once heart-event markers ("haveirs_letter", "room:2", ...)
+    pub flags: crate::engine::det::HashSet<String>,
     /// World-gen and event randomness - never OS entropy
     pub rng: Rng,
 }
@@ -167,6 +177,8 @@ impl Game {
             self.day += 1;
             self.roll_weather();
             self.grow_crops();
+            // sleep fills the meter (a spouse's kiss tops it up later)
+            self.player.energy = MAX_ENERGY;
         }
         self.step_player();
         npcs::step(self);
@@ -233,6 +245,7 @@ impl Game {
         let name = n.name;
         self.talk_log
             .push(format!("day {} - {}: {}", self.day, name, line));
+        events::check(self);
     }
 
     fn step_player(&mut self) {
@@ -260,7 +273,14 @@ impl Game {
         } else {
             Dir::Up
         };
+        // running costs energy; an exhausted farmer can't sprint
+        if self.player.energy == 0 {
+            self.player.running = false;
+        }
         let speed = if self.player.running { RUN_SPEED } else { WALK_SPEED };
+        if self.player.running && self.frame % RUN_DRAIN_FRAMES == 0 {
+            self.player.energy = self.player.energy.saturating_sub(1);
+        }
         // a running stride sometimes turns into a cartwheel
         if self.player.cartwheel > 0 {
             self.player.cartwheel -= 1;
@@ -328,6 +348,7 @@ impl Game {
                     facing: n.facing,
                     moving: n.moving,
                     stars: n.stars() as u8,
+                    dating: n.dating,
                     strip: n.strip,
                     palette: n.palette,
                 })
@@ -354,6 +375,7 @@ impl Game {
                 moving: self.player.moving,
                 running: self.player.running,
                 cartwheel: self.player.cartwheel,
+                energy: self.player.energy,
                 name: self.player.name.clone(),
                 look: self.player.look,
                 bag: self.player.bag.clone(),
@@ -380,9 +402,11 @@ impl Game {
         mix(self.player.moving as u64);
         mix(self.weather as u64);
         mix(self.gold as u64);
+        mix(self.flags.len() as u64);
         mix(self.player.held as u64);
         mix(self.player.running as u64);
         mix(self.player.cartwheel as u64);
+        mix(self.player.energy as u64);
         mix(self.player.look.skin as u64);
         mix(self.player.look.hair as u64);
         mix(self.player.look.hat as u64);
@@ -406,6 +430,8 @@ impl Game {
             mix(n.said as u64);
             mix(n.gifts_week);
             mix(n.gifts_used as u64);
+            mix(n.dating as u64);
+            mix(n.room_ok as u64);
         }
         // sorted so the digest doesn't depend on det-map insertion order
         let mut crops: Vec<(i32, i32, u8)> =

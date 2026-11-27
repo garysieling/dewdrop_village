@@ -28,6 +28,8 @@ pub struct NpcView {
     pub moving: bool,
     /// The design's star meter, 0-10
     pub stars: u8,
+    /// Flower-asked at 5+ stars - dates them (a heart tag in the view)
+    pub dating: bool,
     /// RD strip name ("marigold") or "" for a palette figure
     pub strip: &'static str,
     pub palette: u8,
@@ -53,6 +55,8 @@ pub struct PlayerView {
     pub running: bool,
     /// >0 while a running cartwheel plays out - the view rotates them
     pub cartwheel: u8,
+    /// 0-100 - farm work and sprinting drain it, sleep refills
+    pub energy: u8,
     /// From the start-of-game picker
     pub name: String,
     /// Their chosen appearance - indices into the client's look tables
