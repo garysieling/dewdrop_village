@@ -1,0 +1,165 @@
+//! Shops and the notice board: the design's "earn money" economy wired
+//! to commands. Haveir sells gift items by kind (flowers are his whole
+//! pitch for courting), Rin sells the double bed marriage needs, and
+//! the plaza board posts villager requests that pay gold on delivery.
+//!
+//! `Command::Buy` at a storefront buys one of the held item kind;
+//! `Command::Interact` on the board posts the open requests.
+
+use super::map::StructKind;
+use super::npcs::ItemKind;
+use super::Game;
+
+/// Haveir's prices per item kind.
+pub fn price(k: ItemKind) -> u32 {
+    match k {
+        ItemKind::Soda => 6,
+        ItemKind::Food => 8,
+        ItemKind::Flower => 10,
+        ItemKind::Fish => 10,
+        ItemKind::Tea => 12,
+        ItemKind::Art => 15,
+        ItemKind::Book => 15,
+        ItemKind::Doll => 20,
+        ItemKind::Weapon => 50,
+        ItemKind::Trash => 1,
+    }
+}
+
+/// Rin's double bed - the marriage requirement (marriage.jpg).
+pub const BED_PRICE: u32 = 500;
+/// How close the player must stand to a storefront, tiles.
+pub const SHOP_REACH: f32 = 2.8;
+
+/// A villager's posted request on the board: bring them an item for a
+/// gold reward (the Ideas page's "board with requests").
+pub struct Request {
+    pub npc: &'static str,
+    pub item: ItemKind,
+    pub reward: u32,
+    pub done: bool,
+}
+
+/// The board's postings - fixed from the sheets so tests can rely on
+/// them (request generation lands later).
+pub fn requests() -> Vec<Request> {
+    vec![
+        Request { npc: "Olivia", item: ItemKind::Doll, reward: 60, done: false },
+        Request { npc: "Josh", item: ItemKind::Soda, reward: 30, done: false },
+        Request { npc: "Austin", item: ItemKind::Weapon, reward: 80, done: false },
+        Request { npc: "Carlee", item: ItemKind::Tea, reward: 25, done: false },
+        Request { npc: "Nina", item: ItemKind::Book, reward: 35, done: false },
+    ]
+}
+
+/// The nearest storefront the player could be shopping at: the door
+/// tile is the structure's bottom-center.
+fn shop_at(game: &Game) -> Option<StructKind> {
+    let (px, py) = (game.player.x, game.player.y);
+    game.map
+        .structures
+        .iter()
+        .filter(|s| s.kind == StructKind::Shop || s.kind == StructKind::Furniture)
+        .map(|s| {
+            let dx = (s.x + s.w / 2) as f32 + 0.5 - px;
+            let dy = (s.y + s.h) as f32 - py;
+            (s.kind, dx * dx + dy * dy)
+        })
+        .filter(|(_, d)| *d <= SHOP_REACH * SHOP_REACH)
+        .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap())
+        .map(|(k, _)| k)
+}
+
+/// `Command::Buy`: at Haveir's, one of the held item kind goes into the
+/// bag for its price; at Rin's, the double bed (once).
+pub fn buy(game: &mut Game) {
+    match shop_at(game) {
+        Some(StructKind::Furniture) => {
+            if game.player.has_bed {
+                game.event_log
+                    .push(format!("day {} - Rin: that bed's already yours!", game.day));
+            } else if game.gold < BED_PRICE {
+                game.event_log.push(format!(
+                    "day {} - Rin: the double bed is {}g - come back richer.",
+                    game.day, BED_PRICE
+                ));
+            } else {
+                game.gold -= BED_PRICE;
+                game.player.has_bed = true;
+                game.event_log.push(format!(
+                    "day {} - bought Rin's double bed (-{}g)",
+                    game.day, BED_PRICE
+                ));
+            }
+        }
+        Some(StructKind::Shop) => {
+            let Some(&(item, _)) = game.player.bag.get(game.player.held) else {
+                game.event_log.push(format!(
+                    "day {} - Haveir: hold what you want more of (Q cycles).",
+                    game.day
+                ));
+                return;
+            };
+            let cost = price(item);
+            if game.gold < cost {
+                game.event_log.push(format!(
+                    "day {} - Haveir: that's {}g - you're short.",
+                    game.day, cost
+                ));
+                return;
+            }
+            game.gold -= cost;
+            if let Some(slot) = game.player.bag.iter_mut().find(|s| s.0 == item) {
+                slot.1 += 1;
+            } else {
+                game.player.bag.push((item, 1));
+            }
+            game.event_log.push(format!(
+                "day {} - bought {} (-{}g)",
+                game.day,
+                item.name(),
+                cost
+            ));
+        }
+        _ => {}
+    }
+}
+
+/// `Interact` on the notice board reads the open requests aloud.
+pub fn read_board(game: &mut Game) {
+    let open: Vec<String> = game
+        .requests
+        .iter()
+        .filter(|r| !r.done)
+        .map(|r| format!("{} wants {} - {}g", r.npc, r.item.name(), r.reward))
+        .collect();
+    if open.is_empty() {
+        game.talk_log
+            .push(format!("day {} - the board: nothing posted today.", game.day));
+    } else {
+        for line in open {
+            game.talk_log
+                .push(format!("day {} - board: {}", game.day, line));
+        }
+    }
+}
+
+/// After a gift lands: if it matches an open request for that villager,
+/// it pays its reward (the request completes either way the reaction
+/// goes - you brought the thing).
+pub fn check_request(game: &mut Game, npc_name: &'static str, item: ItemKind) {
+    let Some(r) = game
+        .requests
+        .iter_mut()
+        .find(|r| !r.done && r.npc == npc_name && r.item == item)
+    else {
+        return;
+    };
+    r.done = true;
+    let reward = r.reward;
+    game.gold += reward;
+    game.event_log.push(format!(
+        "day {} - delivered {}'s request (+{}g)",
+        game.day, npc_name, reward
+    ));
+}

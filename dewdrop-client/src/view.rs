@@ -55,6 +55,7 @@ impl View {
             StructKind::Bush => &art.bush,
             StructKind::Gate => &art.gate,
             StructKind::Shop => &art.shop,
+            StructKind::Furniture => &art.furniture,
             StructKind::VillageHouse => &art.village_house,
             StructKind::NoticeBoard => &art.notice_board,
         }

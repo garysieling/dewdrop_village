@@ -149,7 +149,10 @@ pub fn parse_script(text: &str) -> Result<Vec<(u64, ScriptOp)>, String> {
             "talk" => ScriptOp::Cmd(Command::Talk),
             "use" => ScriptOp::Cmd(Command::Interact),
             "give" => ScriptOp::Cmd(Command::Give),
+            "buy" => ScriptOp::Cmd(Command::Buy),
             "cycle" => ScriptOp::Cmd(Command::CycleItem),
+            "run" => ScriptOp::Cmd(Command::Run(true)),
+            "walk_on" => ScriptOp::Cmd(Command::Run(false)),
             "cancel" => ScriptOp::Cmd(Command::CancelApproach),
             _ => return Err(err("unknown verb")),
         };

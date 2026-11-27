@@ -33,6 +33,17 @@ impl Game {
     /// command later).
     pub(crate) fn interact(&mut self) {
         let t = self.faced_tile();
+        // the plaza notice board reads out its open requests
+        if self
+            .map
+            .structures
+            .iter()
+            .any(|s| s.kind == super::map::StructKind::NoticeBoard
+                && t.0 >= s.x && t.0 < s.x + s.w && t.1 >= s.y && t.1 < s.y + s.h)
+        {
+            super::shops::read_board(self);
+            return;
+        }
         if self.map.ground(t.0, t.1) != Ground::Soil {
             return;
         }

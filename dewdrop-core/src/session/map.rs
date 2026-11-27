@@ -30,8 +30,10 @@ pub enum StructKind {
     /// A closed farm gate over an exit gap - solid until the map it
     /// leads to exists
     Gate,
-    /// A village storefront - Haveir's grocery, Rin's furniture
+    /// A village storefront - Haveir's grocery
     Shop,
+    /// Rin's furniture store - sells the double bed for marriage
+    Furniture,
     /// A villager's home, smaller than the farmhouse
     VillageHouse,
     /// The notice board with requests (ideas.jpg)

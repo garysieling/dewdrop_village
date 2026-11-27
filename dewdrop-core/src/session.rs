@@ -9,6 +9,7 @@ pub mod model;
 pub mod npcs;
 pub mod probe;
 pub mod setup;
+pub mod shops;
 pub mod weather;
 
 #[cfg(test)]
@@ -89,6 +90,9 @@ pub enum Command {
     Give,
     /// Cycle which bag slot is held (skips empties)
     CycleItem,
+    /// Buy at a storefront: the held item kind at Haveir's, the double
+    /// bed at Rin's
+    Buy,
     /// Sprint while held (Shift / a touch Run toggle)
     Run(bool),
     /// Set the farmer's name and look - the start-of-game picker
@@ -122,6 +126,8 @@ pub struct Player {
     pub bag: Vec<(ItemKind, u8)>,
     /// Which bag slot a Give hands over
     pub held: usize,
+    /// Rin's double bed - a marriage requirement (marriage.jpg)
+    pub has_bed: bool,
 }
 
 /// The authoritative world state.
@@ -154,6 +160,8 @@ pub struct Game {
     pub event_log: Vec<String>,
     /// Fired-once heart-event markers ("haveirs_letter", "room:2", ...)
     pub flags: crate::engine::det::HashSet<String>,
+    /// Open postings on the village notice board
+    pub requests: Vec<shops::Request>,
     /// World-gen and event randomness - never OS entropy
     pub rng: Rng,
 }
@@ -252,6 +260,7 @@ impl Game {
             Command::Interact => self.interact(),
             Command::Give => npcs::give(self),
             Command::CycleItem => npcs::cycle_item(self),
+            Command::Buy => shops::buy(self),
             Command::Run(on) => self.player.running = on,
             Command::Customize { name, look } => {
                 self.player.name = name;
@@ -449,6 +458,10 @@ impl Game {
         mix(self.weather as u64);
         mix(self.gold as u64);
         mix(self.flags.len() as u64);
+        mix(self.player.has_bed as u64);
+        for r in &self.requests {
+            mix(r.done as u64);
+        }
         mix(self.loc.len() as u64);
         mix(self.away.as_ref().map(|a| a.1.structures.len() as u64).unwrap_or(0));
         mix(self.player.held as u64);

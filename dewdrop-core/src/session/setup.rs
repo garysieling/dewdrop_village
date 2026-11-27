@@ -127,7 +127,7 @@ pub fn new_seeded(seed: u64) -> Game {
             name: String::new(),
             // the design's farmer: straw hat, denim - the picker's default
             look: super::Look { skin: 1, hair: 2, hat: 1, shirt: 0, pants: 0, shoes: 0 },
-            // a starter satchel of gifts - Haveir's store comes later
+            // a starter satchel of gifts - Haveir's shop sells restocks
             bag: vec![
                 (super::npcs::ItemKind::Flower, 5),
                 (super::npcs::ItemKind::Food, 3),
@@ -140,6 +140,7 @@ pub fn new_seeded(seed: u64) -> Game {
                 (super::npcs::ItemKind::Trash, 2),
             ],
             held: 0,
+            has_bed: false,
         },
         frame: 0,
         tick_of_day: 0,
@@ -155,6 +156,7 @@ pub fn new_seeded(seed: u64) -> Game {
         gold: 2000,
         event_log: Vec::new(),
         flags: crate::engine::det::HashSet::default(),
+        requests: super::shops::requests(),
         // the village waits through the south gate with its own cast
         loc: "farm",
         away: Some(("village", village_map(), super::npcs::village_cast())),
@@ -180,7 +182,7 @@ fn village_map() -> Map {
 
     // shops face the street: Haveir's grocery west, Rin's furniture east
     map.add(StructKind::Shop, 12, 8, 8, 5);
-    map.add(StructKind::Shop, 28, 8, 8, 5);
+    map.add(StructKind::Furniture, 28, 8, 8, 5);
     // villager houses along the cross street + a back row
     for (x, y) in [(8, 21), (16, 21), (30, 21), (38, 21), (10, 29), (34, 29)] {
         map.add(StructKind::VillageHouse, x, y, 6, 5);

@@ -555,6 +555,7 @@ pub fn give(game: &mut super::Game) {
             game.player.held = game.player.bag.len().saturating_sub(1);
         }
     }
+    super::shops::check_request(game, name, item);
     super::events::after_gift(game, i, item);
 }
 

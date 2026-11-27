@@ -21,6 +21,8 @@ pub struct Art {
     pub gate: Buffer,
     /// A village storefront
     pub shop: Buffer,
+    /// Rin's furniture store - same bones, warmer awning
+    pub furniture: Buffer,
     /// A villager's home
     pub village_house: Buffer,
     /// The requests board on the plaza
@@ -90,6 +92,7 @@ impl Art {
             bush: asset(dir, "bush", sprite_bush),
             gate: asset(dir, "gate", sprite_gate),
             shop: asset(dir, "shop", sprite_shop),
+            furniture: asset(dir, "furniture", sprite_furniture),
             village_house: asset(dir, "village_house", sprite_village_house),
             notice_board: asset(dir, "notice_board", sprite_notice_board),
             player: load_png(&format!("{}/player-walk.png", dir))
@@ -505,6 +508,16 @@ fn sprite_shop() -> Buffer {
 /// the "SHOP" letters on the parapet, drawn with rects
 fn client_text_like_sign(b: &mut Buffer) {
     b.rect(52, 8, 24, 8, 240, 225, 180);
+}
+
+/// like sprite_shop but a warm-brown awning - Rin's furniture store
+fn sprite_furniture() -> Buffer {
+    let mut b = sprite_shop();
+    for x in (10..118).step_by(8) {
+        let c = if (x / 8) % 2 == 0 { (150, 96, 54) } else { (230, 218, 190) };
+        b.rect(x, 20, 8, 10, c.0, c.1, c.2);
+    }
+    b
 }
 
 /// 96x80 - a villager's home: a smaller cottage, whitewashed

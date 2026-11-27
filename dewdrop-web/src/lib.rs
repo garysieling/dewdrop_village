@@ -131,6 +131,11 @@ impl WasmGame {
         self.game.command(Command::CycleItem);
     }
 
+    /// Buy at a storefront: held item kind at Haveir's, the bed at Rin's.
+    pub fn buy(&mut self) {
+        self.game.command(Command::Buy);
+    }
+
     /// Sprint toggle for a Run button (hold-to-run like Shift).
     pub fn run(&mut self, on: bool) {
         self.game.command(Command::Run(on));

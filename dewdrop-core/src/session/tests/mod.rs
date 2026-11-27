@@ -7,5 +7,6 @@ mod gifts;
 mod map;
 mod npcs;
 mod play;
+mod shops;
 mod travel;
 mod weather;

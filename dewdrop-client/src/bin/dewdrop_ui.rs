@@ -283,6 +283,9 @@ fn window(args: &[String]) {
         if win.is_key_pressed(Key::G, minifb::KeyRepeat::No) {
             game.command(Command::Give);
         }
+        if win.is_key_pressed(Key::B, minifb::KeyRepeat::No) {
+            game.command(Command::Buy);
+        }
         if win.is_key_pressed(Key::Q, minifb::KeyRepeat::No) {
             game.command(Command::CycleItem);
         }
