@@ -221,6 +221,32 @@ The PR body carries the completed Ticket Form plus evidence: test
 commands run and pass, dump-frame BMP paths, bench numbers if relevant.
 End the body with `Closes #<N>`.
 
+### Required: visual evidence embedded in the PR body
+
+Gary reviews PRs on the web - "the code changed" is not evidence. Every
+PR body MUST contain at least one inline image; if the change is visible
+in motion, a GIF too. The recipe:
+
+```bash
+# screenshot (PNG) - pick the tick/flag combo that SHOWS the change
+cargo run -p dewdrop-client --bin dewdrop_ui -- --dump-frame <tick> --zoom 2 --focus <kind> --out evidence/pr-<slug>.png
+# GIF when it moves - a few seconds of sped-up play through it
+cargo run -p dewdrop-client --bin record_video -- --play-time 6 --speedup 2 --out evidence/pr-<slug>.gif
+git add evidence/ && git commit -m "PR evidence"   # on the PR branch, before pushing
+```
+
+Then embed them in the `--body` so they render inline - blob links with
+`?raw=true`, relative paths do NOT render in PR bodies:
+
+```markdown
+![frame](https://github.com/garysieling/dewdrop_village/blob/<branch>/evidence/pr-<slug>.png?raw=true)
+![walk](https://github.com/garysieling/dewdrop_village/blob/<branch>/evidence/pr-<slug>.gif?raw=true)
+```
+
+Exceptions are rare and stated outright in the body (e.g. a pure
+refactor where before/after frames are pixel-identical - still dump one
+and say that). A PR with no image gets sent back for evidence.
+
 ## Stage 7 - Review the diff yourself
 
 There is no automated review bot on this repo, so **the review is
