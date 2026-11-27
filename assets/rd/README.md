@@ -43,4 +43,6 @@ Gotchas learned: `rd_animation__four_angle_walking` order is
 **up, left, down, right** (verified against dumps); walk strips come out
 as animated gifs — `scripts/rd_walk_strip.py <gif> <out.png>` crops each
 frame to its figure, resizes to --height, and lays out uniform cells
-feet-anchored bottom-center.
+feet-anchored bottom-center. **Cells must be `--height 30 --cell-w 24`**:
+`WALK_CELL_W` in art.rs is 24, and a narrower strip slices into fewer
+than 16 cells, which silently falls back to the palette placeholder.

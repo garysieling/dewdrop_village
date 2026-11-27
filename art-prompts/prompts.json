@@ -75,6 +75,70 @@
    },
    "est_cost_usd": 0.06,
    "notes": "map-1's player house; two candidates so we can pick"
+  },
+  {
+   "id": "walk-olivia-v1",
+   "tier": "p0",
+   "group": "chars",
+   "title": "Olivia, 4-angle walk",
+   "prompt": "young woman, long blond hair down, bright blue eyes, flowery spring dress, gold sandals, fashionable and sassy, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "design/photos/chars-girls-1.jpg: Olivia (19), flowery dress + gold sandals"
+  },
+  {
+   "id": "walk-mary-v1",
+   "tier": "p0",
+   "group": "chars",
+   "title": "Mary the farmer neighbor, 4-angle walk",
+   "prompt": "woman farmer, very short wavy dark hair, dark brown eyes, red dress with white apron, high black laced boots, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "design/photos/chars-girls-1.jpg: Mary (34), red dress + apron + black boots"
+  },
+  {
+   "id": "walk-wizard-v1",
+   "tier": "p0",
+   "group": "chars",
+   "title": "The Wizard, 4-angle walk",
+   "prompt": "old wizard, gray white beard, blue eyes, long purple robes, mysterious, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "design/photos/chars-unmarriageable.jpg: The Wizard (82), purple robes + gray beard"
+  },
+  {
+   "id": "walk-haveir-v1",
+   "tier": "p0",
+   "group": "chars",
+   "title": "Haveir the grocer, 4-angle walk",
+   "prompt": "man shopkeeper, black hair, brown eyes, black jacket over navy shirt, blue jeans, friendly grocer, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "design/photos/chars-unmarriageable.jpg: Haveir (32), black jacket + navy shirt + jeans"
   }
  ]
 }

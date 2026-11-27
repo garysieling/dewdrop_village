@@ -356,7 +356,7 @@ pub fn cast() -> Vec<Npc> {
     vec![
         // Mary, the farmer neighbor - wanders by the coop end of the farm;
         // "u can't marry Mary!"
-        npc(0, "Mary", 9.0, 20.0, "", 0, false, &[
+        npc(0, "Mary", 9.0, 20.0, "mary", 0, false, &[
             "Mornin'! The chickens are in rare form today.",
             "Don't mind the mud - that's just honest work.",
             "If my hens like you, you're alright by me.",
@@ -411,7 +411,7 @@ pub fn village_cast() -> Vec<Npc> {
     };
     vec![
         // Olivia - fashionable, sassy; drifts the west houses
-        npc(4, "Olivia", 11.0, 19.0, "", 4, true, &[
+        npc(4, "Olivia", 11.0, 19.0, "olivia", 4, true, &[
             "Did you walk here from the FARM? Cute boots though.",
             "Someone should tell Haveir to sell better clothes.",
             "My sister Nora made something weird again. It's kind of nice?",
@@ -429,7 +429,7 @@ pub fn village_cast() -> Vec<Npc> {
             "I do 100 pushups every morning. Well, most mornings.",
         ]),
         // Haveir - minds the grocery, west side of the street
-        npc(7, "Haveir", 16.0, 14.5, "", 7, false, &[
+        npc(7, "Haveir", 16.0, 14.5, "haveir", 7, false, &[
             "Welcome to Haveir's! The flowers are by the door - perfect for courting.",
             "Business is slow today. Tell your friends about the store!",
             "Everything here, I picked myself. Quality matters.",
@@ -502,7 +502,7 @@ pub fn meadows_cast() -> Vec<Npc> {
             "Haveir is a good man. A very good man. Ask me nothing else.",
             "The stars watch you, little farmer. They watch us all.",
         ],
-        strip: "",
+        strip: "wizard",
         palette: 15,
     }]
 }
