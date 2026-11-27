@@ -145,10 +145,13 @@ pub struct Game {
     /// The village cast on this map
     pub npcs: Vec<npcs::Npc>,
     /// Which world `map`/`npcs` hold ("farm" / "village")
+    /// Every world but the current one, parked by name - the player
+    /// swaps one in when they walk through an open exit.
+    pub worlds: crate::engine::det::HashMap<&'static str, (Map, Vec<npcs::Npc>)>,
     pub loc: &'static str,
     /// The other world, swapped in when an exit is stepped on:
     /// (name, map, its cast)
-    pub away: Option<(&'static str, Map, Vec<npcs::Npc>)>,
+
     /// Every line spoken to the player (talk transcripts, day-prefixed)
     pub talk_log: Vec<String>,
     /// Today's sky - rolled at each midnight, Sunny on day 1
@@ -218,18 +221,14 @@ impl Game {
         else {
             return;
         };
-        let Some((name, map, npcs)) = self.away.take() else {
+        let Some((map, npcs)) = self.worlds.remove(e.to) else {
             return;
         };
-        if name != e.to {
-            self.away = Some((name, map, npcs));
-            return;
-        }
         let old_loc = self.loc;
         let old_map = std::mem::replace(&mut self.map, map);
         let old_npcs = std::mem::replace(&mut self.npcs, npcs);
-        self.loc = name;
-        self.away = Some((old_loc, old_map, old_npcs));
+        self.loc = e.to;
+        self.worlds.insert(old_loc, (old_map, old_npcs));
         self.player.x = e.ex;
         self.player.y = e.ey;
         self.player.target = None;
@@ -281,7 +280,7 @@ impl Game {
             .iter()
             .enumerate()
             .map(|(i, n)| (i, (n.x - px).hypot(n.y - py)))
-            .filter(|(_, d)| *d <= npcs::TALK_REACH)
+            .filter(|(i, d)| *d <= npcs::TALK_REACH && self.npcs[*i].active(self.weather))
             .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap())
             .map(|(i, _)| i)
         else {
@@ -291,6 +290,9 @@ impl Game {
         let line = n.lines[(n.said as usize) % n.lines.len()];
         n.said += 1;
         n.facing = npcs::facing_of(px - n.x, py - n.y);
+        // the design's spouse kiss: the first chat each day with your
+        // spouse restores a little energy (marriage.jpg)
+        let kissed = n.married && n.talk_pts_day != self.day;
         if n.talk_pts_day != self.day {
             n.talk_pts_day = self.day;
             n.friendship = (n.friendship + npcs::TALK_PTS).min(npcs::MAX_PTS);
@@ -299,6 +301,11 @@ impl Game {
         let name = n.name;
         self.talk_log
             .push(format!("day {} - {}: {}", self.day, name, line));
+        if kissed {
+            self.player.energy = (self.player.energy + 10).min(MAX_ENERGY);
+            self.talk_log
+                .push(format!("day {} - a kiss from your spouse (+10 energy)", self.day));
+        }
         events::check(self);
     }
 
@@ -395,6 +402,7 @@ impl Game {
             npcs: self
                 .npcs
                 .iter()
+                .filter(|n| n.active(self.weather))
                 .map(|n| NpcView {
                     id: n.id,
                     name: n.name,
@@ -404,6 +412,7 @@ impl Game {
                     moving: n.moving,
                     stars: n.stars() as u8,
                     dating: n.dating,
+                    married: n.married,
                     strip: n.strip,
                     palette: n.palette,
                 })
@@ -463,7 +472,7 @@ impl Game {
             mix(r.done as u64);
         }
         mix(self.loc.len() as u64);
-        mix(self.away.as_ref().map(|a| a.1.structures.len() as u64).unwrap_or(0));
+        mix(self.worlds.len() as u64);
         mix(self.player.held as u64);
         mix(self.player.running as u64);
         mix(self.player.cartwheel as u64);

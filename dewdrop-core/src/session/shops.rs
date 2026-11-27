@@ -23,9 +23,13 @@ pub fn price(k: ItemKind) -> u32 {
         ItemKind::Doll => 20,
         ItemKind::Weapon => 50,
         ItemKind::Trash => 1,
+        ItemKind::Ring => RING_PRICE,
     }
 }
 
+/// Yara's mermaid ring - the proposal item (marriage.jpg). Only she
+/// sells it, only in the rain.
+pub const RING_PRICE: u32 = 1000;
 /// Rin's double bed - the marriage requirement (marriage.jpg).
 pub const BED_PRICE: u32 = 500;
 /// How close the player must stand to a storefront, tiles.
@@ -100,6 +104,14 @@ pub fn buy(game: &mut Game) {
                 ));
                 return;
             };
+            if item == ItemKind::Ring {
+                game.event_log.push(format!(
+                    "day {} - Haveir: a mermaid ring? Only Yara at the beach \
+                     sells those - and only in the rain.",
+                    game.day
+                ));
+                return;
+            }
             let cost = price(item);
             if game.gold < cost {
                 game.event_log.push(format!(
@@ -121,7 +133,35 @@ pub fn buy(game: &mut Game) {
                 cost
             ));
         }
-        _ => {}
+        _ => {
+            // no storefront - maybe it's Yara's bush on the rainy beach
+            let (px, py) = (game.player.x, game.player.y);
+            let near_yara = game
+                .npcs
+                .iter()
+                .any(|n| n.rain_only && n.active(game.weather)
+                    && (n.x - px).hypot(n.y - py) <= SHOP_REACH);
+            if !near_yara {
+                return;
+            }
+            if game.gold < RING_PRICE {
+                game.talk_log.push(format!(
+                    "day {} - Yara: the mermaid ring is {}g, dear - come back richer.",
+                    game.day, RING_PRICE
+                ));
+                return;
+            }
+            game.gold -= RING_PRICE;
+            if let Some(slot) = game.player.bag.iter_mut().find(|s| s.0 == ItemKind::Ring) {
+                slot.1 += 1;
+            } else {
+                game.player.bag.push((ItemKind::Ring, 1));
+            }
+            game.event_log.push(format!(
+                "day {} - bought the mermaid ring from Yara (-{}g)",
+                game.day, RING_PRICE
+            ));
+        }
     }
 }
 

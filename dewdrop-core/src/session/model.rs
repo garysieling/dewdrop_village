@@ -30,6 +30,8 @@ pub struct NpcView {
     pub stars: u8,
     /// Flower-asked at 5+ stars - dates them (a heart tag in the view)
     pub dating: bool,
+    /// Ring-accepted at 10 stars - draws a second heart
+    pub married: bool,
     /// RD strip name ("marigold") or "" for a palette figure
     pub strip: &'static str,
     pub palette: u8,

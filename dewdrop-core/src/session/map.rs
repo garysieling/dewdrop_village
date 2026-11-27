@@ -10,6 +10,10 @@ pub enum Ground {
     Path,
     /// Tilled crop-plot soil
     Soil,
+    /// Beach sand - walkable
+    Sand,
+    /// Sea water - solid, the map's natural edge
+    Water,
 }
 
 /// A solid thing on the map. Kinds map 1:1 to the pieces on the
@@ -110,6 +114,9 @@ impl Map {
     /// Is the tile solid? Out of bounds counts (the map edge stops you).
     pub fn blocked(&self, tx: i32, ty: i32) -> bool {
         if tx < 0 || ty < 0 || tx >= self.w || ty >= self.h {
+            return true;
+        }
+        if self.ground(tx, ty) == Ground::Water {
             return true;
         }
         self.structures

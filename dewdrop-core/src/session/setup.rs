@@ -159,7 +159,12 @@ pub fn new_seeded(seed: u64) -> Game {
         requests: super::shops::requests(),
         // the village waits through the south gate with its own cast
         loc: "farm",
-        away: Some(("village", village_map(), super::npcs::village_cast())),
+        worlds: {
+            let mut w = crate::engine::det::HashMap::default();
+            w.insert("village", (village_map(), super::npcs::village_cast()));
+            w.insert("beach", (beach_map(), super::npcs::beach_cast()));
+            w
+        },
         rng,
     }
 }
@@ -202,19 +207,59 @@ fn village_map() -> Map {
         map.add(StructKind::Tree, 45, y, 1, 1);
     }
 
-    // exits: north back to the farm is the live one; east (beach, Yara's
-    // bush) and south (the wizard's woods) stand gated
+    // exits: north to the farm and east to the beach are live; the
+    // wizard's woods stay gated
     map.exits.push(Exit {
         x: 23, y: 1, w: 2, h: 1, label: "to the farm",
         to: "farm", ex: 24.0, ey: 31.5,
     });
     map.exits.push(Exit {
         x: 45, y: 15, w: 1, h: 3, label: "to the beach",
-        to: "", ex: 0.0, ey: 0.0,
+        to: "beach", ex: 3.5, ey: 16.0,
     });
-    for y in 15..=17 {
-        map.add(StructKind::Gate, 45, y, 1, 1);
+    map
+}
+
+/// The beach (marriage.jpg): grass approach from the village gate, a
+/// sand strip, then open water - and the bush cluster where Yara sells
+/// the mermaid ring in the rain.
+fn beach_map() -> Map {
+    let mut map = Map::new(40, 36);
+    // grass approach on the west, sand from x=12, open water past x=30
+    // (water tiles block, so the sea is the map's own edge)
+    for y in 0..36 {
+        for x in 0..40 {
+            map.set_ground(x, y, if x < 12 { Ground::Grass } else if x < 30 { Ground::Sand } else { Ground::Water });
+        }
     }
+    for y in 0..2 {
+        for x in 2..30 {
+            map.set_ground(x, y, Ground::Water);
+        }
+    }
+    for y in 34..36 {
+        for x in 2..30 {
+            map.set_ground(x, y, Ground::Water);
+        }
+    }
+    // the west border walks back to the village
+    for y in 2..34 {
+        if !(15..=17).contains(&y) {
+            map.add(StructKind::Fence, 2, y, 1, 1);
+        }
+    }
+    // Yara's bush cluster on the sand - "the bushes on the second beach"
+    for &(bx, by) in &[(24, 19), (26, 19), (23, 22), (27, 22), (25, 23)] {
+        map.add(StructKind::Bush, bx, by, 1, 1);
+    }
+    // driftwood rocks for texture
+    for &(rx, ry) in &[(14, 8), (20, 30), (16, 25), (28, 12)] {
+        map.add(StructKind::Rock, rx, ry, 1, 1);
+    }
+    map.exits.push(Exit {
+        x: 2, y: 15, w: 1, h: 3, label: "to the village",
+        to: "village", ex: 44.0, ey: 16.0,
+    });
     map
 }
 

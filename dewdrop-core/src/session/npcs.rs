@@ -39,6 +39,9 @@ pub enum ItemKind {
     Fish,
     Soda,
     Trash,
+    /// Yara's mermaid ring - the proposal item, only sold on the rainy
+    /// beach (marriage.jpg)
+    Ring,
 }
 
 impl ItemKind {
@@ -54,6 +57,7 @@ impl ItemKind {
             ItemKind::Fish => "a fish",
             ItemKind::Soda => "a soda",
             ItemKind::Trash => "a scrap of trash",
+            ItemKind::Ring => "the mermaid ring",
         }
     }
 }
@@ -106,6 +110,10 @@ pub struct Npc {
     pub marriageable: bool,
     /// Flower-asked at 5+ stars - the design's dating trigger.
     pub dating: bool,
+    /// Ring-accepted at 10 stars while dating (needs the double bed).
+    pub married: bool,
+    /// Only walks around in the rain (Yara's beach vendor rule).
+    pub rain_only: bool,
     /// At 3 stars they invite you into their room (enforced when
     /// interiors exist).
     pub room_ok: bool,
@@ -124,6 +132,12 @@ impl Npc {
     /// The design's star meter, 0-10.
     pub fn stars(&self) -> u32 {
         (self.friendship / PTS_PER_STAR).min(MAX_PTS / PTS_PER_STAR)
+    }
+
+    /// Whether the villager is out today - rain-only vendors vanish in
+    /// the sun (Yara). Inactive villagers don't walk, draw or talk.
+    pub fn active(&self, weather: super::weather::Weather) -> bool {
+        !self.rain_only || weather == super::weather::Weather::Rain
     }
 
     /// How a gift lands, by this villager's character-sheet tastes.
@@ -321,6 +335,8 @@ pub fn cast() -> Vec<Npc> {
         gifts_used: 0,
         marriageable,
         dating: false,
+        married: false,
+        rain_only: false,
         room_ok: false,
         said: 0,
         lines,
@@ -375,6 +391,8 @@ pub fn village_cast() -> Vec<Npc> {
         gifts_used: 0,
         marriageable,
         dating: false,
+        married: false,
+        rain_only: false,
         room_ok: false,
         said: 0,
         lines,
@@ -445,10 +463,48 @@ pub fn village_cast() -> Vec<Npc> {
     ]
 }
 
+/// The beach cast: just Yara, the mermaid-ring vendor who only stands
+/// in the bushes while it rains (marriage.jpg). `rain_only` keeps her
+/// off the map on clear days.
+pub fn beach_cast() -> Vec<Npc> {
+    vec![Npc {
+        id: 14,
+        name: "Yara",
+        x: 25.0,
+        y: 21.0,
+        facing: Dir::Down,
+        ax: 25.0,
+        ay: 21.0,
+        target: None,
+        moving: false,
+        friendship: 0,
+        talk_pts_day: 0,
+        gifts_week: 0,
+        gifts_used: 0,
+        marriageable: false,
+        dating: false,
+        married: false,
+        rain_only: true,
+        room_ok: false,
+        said: 0,
+        lines: &[
+            "Rain brings the tide, and the tide brings... interesting things.",
+            "The mermaid ring? 1000 gold, dear. Only works on someone you're courting.",
+            "They say whoever wears it promised the sea. I just sell them.",
+        ],
+        strip: "",
+        palette: 14,
+    }]
+}
+
 /// One frame of village life: stroll to a target or pick a new one near
 /// the anchor. Shares the player's slide-walk so walls behave the same.
 pub fn step(game: &mut super::Game) {
     for i in 0..game.npcs.len() {
+        // rain-only vendors stay home in the sun
+        if !game.npcs[i].active(game.weather) {
+            continue;
+        }
         // already strolling: step toward the target, drop it when stuck
         if let Some((tx, ty)) = game.npcs[i].target {
             let (x, y) = (game.npcs[i].x, game.npcs[i].y);
@@ -504,7 +560,7 @@ pub fn give(game: &mut super::Game) {
         .iter()
         .enumerate()
         .map(|(i, n)| (i, (n.x - px).hypot(n.y - py)))
-        .filter(|(_, d)| *d <= TALK_REACH)
+        .filter(|(i, d)| *d <= TALK_REACH && game.npcs[*i].active(game.weather))
         .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap())
         .map(|(i, _)| i)
     else {
@@ -520,7 +576,8 @@ pub fn give(game: &mut super::Game) {
         n.gifts_week = week;
         n.gifts_used = 0;
     }
-    if n.gifts_used >= GIFTS_PER_WEEK {
+    // the ring is a proposal, not a weekly gift - it bypasses the cap
+    if item != ItemKind::Ring && n.gifts_used >= GIFTS_PER_WEEK {
         let name = n.name;
         game.talk_log.push(format!(
             "day {} - {}: I can't take another gift this week!",
@@ -528,7 +585,9 @@ pub fn give(game: &mut super::Game) {
         ));
         return;
     }
-    n.gifts_used += 1;
+    if item != ItemKind::Ring {
+        n.gifts_used += 1;
+    }
     let reaction = n.reaction(item);
     let t = taste(n.id);
     let line = match reaction {

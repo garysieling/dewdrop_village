@@ -50,9 +50,39 @@ pub fn check(game: &mut Game) {
     }
 }
 
-/// Runs when a gift lands on npc `i`: the dating ask and the jealousy
-/// beat. Called from `npcs::give` after the points are scored.
+/// Runs when a gift lands on npc `i`: the dating ask, the mermaid-ring
+/// proposal, and the jealousy beat. Called from `npcs::give` after the
+/// points are scored.
 pub fn after_gift(game: &mut Game, i: usize, item: ItemKind) {
+    // The mermaid ring: a proposal. It lands only on a dating,
+    // marriageable 10-star partner once the double bed is bought
+    // (marriage.jpg); otherwise Yara's warning about courting applies.
+    if item == ItemKind::Ring && !game.npcs[i].married {
+        let n = &game.npcs[i];
+        let name = n.name;
+        if n.dating && n.marriageable && n.stars() >= 10 && game.player.has_bed {
+            let line = match n.id {
+                1 => "Marigold: A MERMAID RING?! You're stuck with me now. Forever.",
+                2 => "Cleo: For me? I'll paint us on every wall we ever have. Yes!",
+                3 => "Lena: I dreamed this would happen. Yes, yes, YES!",
+                _ => "They take the ring, crying happy tears - it's done!",
+            };
+            game.talk_log.push(format!("day {} - {}", game.day, line));
+            game.event_log
+                .push(format!("day {} - you married {}!", game.day, name));
+            game.npcs[i].married = true;
+        } else {
+            let why = if !n.marriageable {
+                format!("{} isn't the marrying kind, dear.", name)
+            } else if !n.dating || n.stars() < 10 {
+                format!("{} doesn't seem ready - court them to 10 stars first.", name)
+            } else {
+                "Rin would say you need a bigger bed first.".to_string()
+            };
+            game.talk_log
+                .push(format!("day {} - Yara's ring fades unused: {}", game.day, why));
+        }
+    }
     // A flower to a marriageable 5+ star villager is the design's ask.
     if item == ItemKind::Flower && !game.npcs[i].dating {
         let n = &mut game.npcs[i];

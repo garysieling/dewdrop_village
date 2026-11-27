@@ -5,6 +5,7 @@ mod events;
 mod farm;
 mod gifts;
 mod map;
+mod marriage;
 mod npcs;
 mod play;
 mod shops;

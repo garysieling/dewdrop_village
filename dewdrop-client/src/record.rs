@@ -154,6 +154,13 @@ pub fn parse_script(text: &str) -> Result<Vec<(u64, ScriptOp)>, String> {
             "run" => ScriptOp::Cmd(Command::Run(true)),
             "walk_on" => ScriptOp::Cmd(Command::Run(false)),
             "cancel" => ScriptOp::Cmd(Command::CancelApproach),
+            "weather" => {
+                let w = match it.next().ok_or_else(|| err("bad weather"))? {
+                    "rain" => dewdrop_core::session::Weather::Rain,
+                    _ => dewdrop_core::session::Weather::Sunny,
+                };
+                ScriptOp::Cmd(Command::SetWeather(w))
+            }
             _ => return Err(err("unknown verb")),
         };
         out.push((frame, op));

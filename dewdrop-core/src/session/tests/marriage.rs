@@ -1,0 +1,131 @@
+//! The beach + marriage (marriage.jpg): the village's east gate opens
+//! onto the sand, Yara sells the mermaid ring only in the rain, the
+//! ring lands only on a dating 10-star partner with the double bed,
+//! and a spouse's first daily hello is the design's energy kiss.
+
+use crate::session::*;
+
+fn run(g: &mut Game, frames: u64) {
+    for _ in 0..frames {
+        g.update();
+    }
+}
+
+/// Walk the player to the beach through both gates.
+fn go_to_beach(g: &mut Game) {
+    g.command(Command::MoveTo(24.0, 33.5));
+    run(g, 900);
+    assert_eq!(g.loc, "village");
+    g.command(Command::MoveTo(45.5, 16.0));
+    run(g, 900);
+    assert_eq!(g.loc, "beach", "never crossed: at {:?}", (g.player.x, g.player.y));
+}
+
+#[test]
+fn the_east_gate_opens_onto_the_beach() {
+    let mut g = Game::new_seeded(1);
+    go_to_beach(&mut g);
+    assert!(g.player.x < 6.0, "arrived at x={}", g.player.x);
+    // and walks back
+    g.command(Command::MoveTo(1.5, 16.0));
+    run(&mut g, 900);
+    assert_eq!(g.loc, "village", "never came back: at {:?}", (g.player.x, g.player.y));
+    assert!(g.player.x > 42.0, "arrived back at x={}", g.player.x);
+}
+
+#[test]
+fn the_sea_is_solid() {
+    let mut g = Game::new_seeded(1);
+    go_to_beach(&mut g);
+    g.command(Command::MoveTo(35.0, 16.0));
+    run(&mut g, 900);
+    assert_eq!(g.loc, "beach");
+    assert!(g.player.x < 30.5, "walked into the sea: x={}", g.player.x);
+}
+
+#[test]
+fn yara_only_stands_in_the_rain() {
+    let mut g = Game::new_seeded(1);
+    go_to_beach(&mut g);
+    g.command(Command::SetWeather(Weather::Sunny));
+    let names: Vec<&str> = g.ui_model().npcs.iter().map(|n| n.name).collect();
+    assert!(!names.contains(&"Yara"), "Yara out in the sun: {:?}", names);
+    g.command(Command::SetWeather(Weather::Rain));
+    let names: Vec<&str> = g.ui_model().npcs.iter().map(|n| n.name).collect();
+    assert!(names.contains(&"Yara"), "Yara missing in the rain");
+}
+
+#[test]
+fn yara_sells_the_mermaid_ring_only_in_the_rain() {
+    let mut g = Game::new_seeded(1);
+    go_to_beach(&mut g);
+    g.player.x = 25.5;
+    g.player.y = 21.0;
+    let gold0 = g.gold;
+    g.command(Command::SetWeather(Weather::Sunny));
+    g.command(Command::Buy);
+    assert_eq!(g.gold, gold0, "sold in the sun");
+    assert!(!g.player.bag.iter().any(|s| s.0 == ItemKind::Ring));
+    g.command(Command::SetWeather(Weather::Rain));
+    g.command(Command::Buy);
+    assert_eq!(g.gold, gold0 - shops::RING_PRICE);
+    assert_eq!(g.player.bag.iter().find(|s| s.0 == ItemKind::Ring).map(|s| s.1), Some(1));
+}
+
+#[test]
+fn the_ring_marries_a_dating_ten_star_partner_with_the_bed() {
+    let mut g = Game::new_seeded(1);
+    // court Marigold all the way: 10 stars, dating, the bed bought
+    let i = g.npcs.iter().position(|n| n.name == "Marigold").unwrap();
+    g.npcs[i].friendship = 1000;
+    g.npcs[i].dating = true;
+    g.player.has_bed = true;
+    g.player.bag.push((ItemKind::Ring, 1));
+    g.player.held = g.player.bag.len() - 1;
+    g.player.x = g.npcs[i].x + 1.0;
+    g.player.y = g.npcs[i].y;
+    g.command(Command::Give);
+    assert!(g.npcs[i].married, "the proposal didn't land");
+    assert!(!g.player.bag.iter().any(|s| s.0 == ItemKind::Ring), "ring kept");
+    assert!(g.event_log.iter().any(|l| l.contains("married Marigold")));
+}
+
+#[test]
+fn the_ring_waits_on_stars_dating_and_the_bed() {
+    let mut g = Game::new_seeded(1);
+    let i = g.npcs.iter().position(|n| n.name == "Marigold").unwrap();
+    g.player.bag.push((ItemKind::Ring, 1));
+    g.player.held = g.player.bag.len() - 1;
+    g.player.x = g.npcs[i].x + 1.0;
+    g.player.y = g.npcs[i].y;
+    // 10 stars but no bed, not dating
+    g.npcs[i].friendship = 1000;
+    g.command(Command::Give);
+    assert!(!g.npcs[i].married);
+    // dating + stars but still no bed
+    g.npcs[i].dating = true;
+    g.player.bag.push((ItemKind::Ring, 1));
+    g.player.held = g.player.bag.len() - 1;
+    g.command(Command::Give);
+    assert!(!g.npcs[i].married, "married without the bed");
+    // bed at last
+    g.player.has_bed = true;
+    g.player.bag.push((ItemKind::Ring, 1));
+    g.player.held = g.player.bag.len() - 1;
+    g.command(Command::Give);
+    assert!(g.npcs[i].married);
+}
+
+#[test]
+fn a_spouse_kiss_gives_energy_once_a_day() {
+    let mut g = Game::new_seeded(1);
+    let i = g.npcs.iter().position(|n| n.name == "Lena").unwrap();
+    g.npcs[i].married = true;
+    g.player.energy = 50;
+    g.player.x = g.npcs[i].x + 1.0;
+    g.player.y = g.npcs[i].y;
+    g.command(Command::Talk);
+    assert_eq!(g.player.energy, 60, "no kiss on the first hello");
+    g.command(Command::Talk);
+    assert_eq!(g.player.energy, 60, "double kissed the same day");
+}

@@ -76,6 +76,14 @@ impl View {
                 let shades = [(112, 80, 52), (104, 74, 48), (120, 86, 56)];
                 shades[(j % 3) as usize]
             }
+            Ground::Sand => {
+                let shades = [(228, 208, 156), (220, 200, 148), (234, 216, 164)];
+                shades[(j % 3) as usize]
+            }
+            Ground::Water => {
+                let shades = [(64, 112, 188), (58, 106, 182), (72, 120, 196)];
+                shades[(j % 3) as usize]
+            }
         }
     }
 
@@ -222,14 +230,23 @@ impl View {
         };
         for n in &m.npcs {
             name_at(&mut out, n.x, n.y, 20, n.name);
-            // a little heart tag over a dating partner
-            if n.dating {
+            // a little heart tag over a dating partner (two for a spouse)
+            if n.dating || n.married {
                 let hx = ((n.x * TILE as f32 - self.cam_x) * z) as i32 + 6;
                 let hy = ((n.y * TILE as f32 - self.cam_y) * z) as i32 - 34;
                 for (dy, row) in ["# #", "###", " # "].iter().enumerate() {
                     for (dx, p) in row.chars().enumerate() {
                         if p == '#' {
                             out.set(hx + dx as i32, hy + dy as i32, 240, 80, 110);
+                        }
+                    }
+                }
+                if n.married {
+                    for (dy, row) in ["# #", "###", " # "].iter().enumerate() {
+                        for (dx, p) in row.chars().enumerate() {
+                            if p == '#' {
+                                out.set(hx + dx as i32 - 4, hy + dy as i32, 240, 160, 60);
+                            }
                         }
                     }
                 }
