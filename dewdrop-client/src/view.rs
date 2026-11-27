@@ -158,6 +158,30 @@ impl View {
                 out.pixels[di..di + 4].copy_from_slice(&world.pixels[si..si + 4]);
             }
         }
+
+        // weather: a gloom tint + falling streaks, screen-space so the
+        // rain reads the same at any zoom (integer maths, per the render
+        // rules - no floats per pixel)
+        if m.weather == Weather::Rain {
+            for i in 0..out.pixels.len() / 4 {
+                let p = i * 4;
+                out.pixels[p] = (out.pixels[p] as u16 * 200 / 255) as u8;
+                out.pixels[p + 1] = (out.pixels[p + 1] as u16 * 210 / 255) as u8;
+                let b = out.pixels[p + 2] as u16;
+                out.pixels[p + 2] = (b * 235 / 255 + 10).min(255) as u8;
+            }
+            // ~150 drops falling down-left, lanes fixed per seed
+            let lane_of = |i: u64| (tile_jitter(m.seed, i as i32, 0) % self.w as u64) as i32;
+            let off_of = |i: u64| (tile_jitter(m.seed, i as i32, 1) % (self.h as u64 + 16)) as i32;
+            let fall = (m.tick_of_day * 3) as i32;
+            for d in 0..150u64 {
+                let x0 = lane_of(d);
+                let y0 = ((off_of(d) + fall) % (self.h as i32 + 16)) - 16;
+                for k in 0..5 {
+                    out.set_blend(x0 - k / 2, y0 + k, 200, 215, 235, 95);
+                }
+            }
+        }
         out
     }
 }

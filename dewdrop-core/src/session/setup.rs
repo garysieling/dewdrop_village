@@ -120,6 +120,8 @@ pub fn new_seeded(seed: u64) -> Game {
         // the starter cast - anchors authored in npcs::cast()
         npcs: super::npcs::cast(),
         talk_log: Vec::new(),
+        // day 1 dawns clear - the first rain rolls at the next midnight
+        weather: super::weather::Weather::Sunny,
         rng,
     }
 }

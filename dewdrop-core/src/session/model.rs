@@ -3,6 +3,7 @@
 //! data - no `Game` internals, no probe truth.
 
 use super::map::{Exit, Ground, StructKind};
+use super::weather::{Season, Weather};
 use super::Dir;
 
 #[derive(Debug, Clone)]
@@ -47,6 +48,11 @@ pub struct UiModel {
     pub day: u64,
     pub tick_of_day: u64,
     pub day_frames: u64,
+    /// Calendar: which quarter of the year, and the 1-28 day inside it
+    pub season: Season,
+    pub day_of_season: u64,
+    /// Today's sky
+    pub weather: Weather,
     pub map_w: i32,
     pub map_h: i32,
     /// row-major grounds[y * map_w + x]

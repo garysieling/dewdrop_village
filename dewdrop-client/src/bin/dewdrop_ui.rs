@@ -14,7 +14,7 @@
 //!        like game2's GAME2_DUMP_WALK
 
 use dewdrop_client::{self as client, Art, View};
-use dewdrop_core::session::{Command, Game, StructKind};
+use dewdrop_core::session::{Command, Game, StructKind, Weather};
 
 fn arg<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
     args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).map(|s| s.as_str())
@@ -25,6 +25,13 @@ fn dump_frame(args: &[String]) -> ! {
     let seed: u64 = arg(args, "--seed").and_then(|v| v.parse().ok()).unwrap_or(1);
     let out = arg(args, "--out").unwrap_or("dump.png").to_string();
     let mut game = Game::new_seeded(seed);
+    if let Some(w) = arg(args, "--weather") {
+        let w = match w {
+            "rain" => Weather::Rain,
+            _ => Weather::Sunny,
+        };
+        game.command(Command::SetWeather(w));
+    }
     let mut view = View::new(Art::load_fs("assets/rd", seed));
     view.zoom = arg(args, "--zoom").and_then(|v| v.parse().ok()).unwrap_or(2.0);
 

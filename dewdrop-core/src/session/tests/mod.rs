@@ -4,3 +4,4 @@
 mod map;
 mod npcs;
 mod play;
+mod weather;

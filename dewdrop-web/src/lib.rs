@@ -87,6 +87,20 @@ impl WasmGame {
         self.game.day
     }
 
+    /// "Spring 12"-style label pieces for the HUD.
+    pub fn season(&self) -> String {
+        format!("{:?}", self.game.season())
+    }
+
+    pub fn day_of_season(&self) -> u64 {
+        self.game.day_of_season()
+    }
+
+    /// "Sunny"/"Rain" for the HUD (and the future Yara gate).
+    pub fn weather(&self) -> String {
+        format!("{:?}", self.game.weather)
+    }
+
     /// Where the player stands, in tile coords, for a minimap or debug.
     pub fn player_at(&self) -> Vec<f32> {
         vec![self.game.player.x, self.game.player.y]

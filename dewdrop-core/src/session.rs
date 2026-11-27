@@ -7,6 +7,7 @@ pub mod model;
 pub mod npcs;
 pub mod probe;
 pub mod setup;
+pub mod weather;
 
 #[cfg(test)]
 pub mod tests;
@@ -14,6 +15,7 @@ pub mod tests;
 pub use map::{Exit, Ground, Map, StructKind, Structure};
 pub use model::{NpcView, PlayerView, StructView, UiModel};
 pub use npcs::Npc;
+pub use weather::{Season, Weather};
 
 use crate::engine::Rng;
 
@@ -51,6 +53,9 @@ pub enum Command {
     CancelApproach,
     /// Say hello to the nearest villager in reach
     Talk,
+    /// Harness/debug only: force the sky (dump-frame --weather, tests).
+    /// Never produced by real player input.
+    SetWeather(Weather),
     TogglePause,
 }
 
@@ -82,6 +87,8 @@ pub struct Game {
     pub npcs: Vec<npcs::Npc>,
     /// Every line spoken to the player (talk transcripts, day-prefixed)
     pub talk_log: Vec<String>,
+    /// Today's sky - rolled at each midnight, Sunny on day 1
+    pub weather: Weather,
     /// World-gen and event randomness - never OS entropy
     pub rng: Rng,
 }
@@ -108,6 +115,7 @@ impl Game {
         if self.tick_of_day >= DAY_FRAMES {
             self.tick_of_day -= DAY_FRAMES;
             self.day += 1;
+            self.roll_weather();
         }
         self.step_player();
         npcs::step(self);
@@ -133,6 +141,7 @@ impl Game {
                 self.player.walk = (0.0, 0.0);
             }
             Command::Talk => self.talk(),
+            Command::SetWeather(w) => self.weather = w,
             Command::TogglePause => self.paused = !self.paused,
         }
     }
@@ -223,6 +232,9 @@ impl Game {
             day: self.day,
             tick_of_day: self.tick_of_day,
             day_frames: DAY_FRAMES,
+            season: self.season(),
+            day_of_season: self.day_of_season(),
+            weather: self.weather,
             map_w: self.map.w,
             map_h: self.map.h,
             grounds: self.map.grounds.clone(),
@@ -280,6 +292,7 @@ impl Game {
         mix(self.player.x.to_bits() as u64);
         mix(self.player.y.to_bits() as u64);
         mix(self.player.moving as u64);
+        mix(self.weather as u64);
         for (i, g) in self.map.grounds.iter().enumerate() {
             if i % 37 == 0 {
                 mix(i as u64 ^ (*g as u64) << 8);
