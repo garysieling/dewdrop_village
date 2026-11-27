@@ -34,5 +34,13 @@ Never commit it. `art-prompts/raw/` is gitignored (paid output is large).
 
 ## Status
 
-First batch (player + twins walks, farmhouse) is queued in prompts.json,
-~$0.33, dry-run clean — blocked on an account top-up (balance was $0.01).
+First batch landed: `player-walk.png` (16-frame 4-dir strip, wired into
+`Art::player_frame`), `marigold-walk.png` + `cleo-walk.png` (exported,
+unwired until NPCs exist), `house.png` (wired). The account is a
+subscription — the `balance` field reads ~$0 but generations run free.
+
+Gotchas learned: `rd_animation__four_angle_walking` order is
+**up, left, down, right** (verified against dumps); walk strips come out
+as animated gifs — `scripts/rd_walk_strip.py <gif> <out.png>` crops each
+frame to its figure, resizes to --height, and lays out uniform cells
+feet-anchored bottom-center.

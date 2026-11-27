@@ -106,17 +106,16 @@ impl View {
         for i in order {
             let s = &m.structures[i];
             let spr = Self::sprite(&self.art, s.kind);
-            let dx = s.x * TILE;
-            // sprite bottoms sit on the footprint's bottom edge; canopies
-            // and roofs rise above their tile, like the sketch's trees
+            // sprite centres on the footprint, bottom on its bottom edge;
+            // canopies and roofs rise above their tile, like the sketch
+            let dx = s.x * TILE + (s.w * TILE - spr.width as i32) / 2;
             let dy = (s.y + s.h) * TILE - spr.height as i32;
             world.blit_from(spr, 0, 0, dx, dy, spr.width as i32, spr.height as i32);
         }
 
-        // the player: feet at their tile point, legs alternate when moving
+        // the player: feet at their tile point, facing picks the strip row
         let p = &m.player;
-        let step = p.moving && (m.tick_of_day / 10) % 2 == 0;
-        let spr = &self.art.player[step as usize];
+        let spr = self.art.player_frame(p.facing, p.moving, m.tick_of_day);
         let px = (p.x * TILE as f32) as i32 - spr.width as i32 / 2;
         let py = (p.y * TILE as f32) as i32 - spr.height as i32 + 2;
         world.blit_from(spr, 0, 0, px, py, spr.width as i32, spr.height as i32);

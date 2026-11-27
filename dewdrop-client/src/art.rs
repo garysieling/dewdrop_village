@@ -4,7 +4,7 @@
 //! placeholder", matching game2's fallback rule.
 
 use dewdrop_core::engine::Buffer;
-use dewdrop_core::session::TILE;
+use dewdrop_core::session::{Dir, TILE};
 
 /// Named sprite sets the view asks for.
 pub struct Art {
@@ -17,8 +17,26 @@ pub struct Art {
     pub pet_bowl: Buffer,
     pub seed_box: Buffer,
     pub bush: Buffer,
-    /// (idle, step) - the two-frame walk
-    pub player: [Buffer; 2],
+    /// Walk frames: 16 cells (4 dirs x 4 frames, RD order up/left/down/right)
+    /// when assets/rd/player-walk.png exists, else the 2-frame procedural
+    /// (idle, step) pair.
+    pub player: Vec<Buffer>,
+}
+
+/// The cell width rd_walk_strip.py writes strips at (height = strip height).
+pub const WALK_CELL_W: usize = 24;
+
+/// Cut a uniform-cell horizontal strip into per-frame buffers.
+fn slice_strip(strip: &Buffer, cell_w: usize) -> Vec<Buffer> {
+    let n = strip.width / cell_w;
+    (0..n)
+        .map(|i| {
+            let mut b = Buffer::new(cell_w, strip.height);
+            b.blit_from(strip, i as i32 * cell_w as i32, 0, 0, 0,
+                        cell_w as i32, strip.height as i32);
+            b
+        })
+        .collect()
 }
 
 fn load_png(path: &str) -> Option<Buffer> {
@@ -56,10 +74,26 @@ impl Art {
             pet_bowl: asset(dir, "pet_bowl", sprite_bowl),
             seed_box: asset(dir, "seed_box", sprite_seedbox),
             bush: asset(dir, "bush", sprite_bush),
-            player: [
-                asset(dir, "player0", || sprite_player(false)),
-                asset(dir, "player1", || sprite_player(true)),
-            ],
+            player: load_png(&format!("{}/player-walk.png", dir))
+                .map(|s| slice_strip(&s, WALK_CELL_W))
+                .unwrap_or_else(|| vec![sprite_player(false), sprite_player(true)]),
+        }
+    }
+
+    /// The frame to draw for a facing + gait. With the RD strip: 4 frames
+    /// per direction in up/left/down/right order, frame 0 the stand. With
+    /// the fallback pair: idle/step.
+    pub fn player_frame(&self, facing: Dir, moving: bool, tick: u64) -> &Buffer {
+        if self.player.len() >= 16 {
+            let d = match facing {
+                Dir::Up => 0,
+                Dir::Left => 1,
+                Dir::Down => 2,
+                Dir::Right => 3,
+            };
+            &self.player[d * 4 + if moving { (tick / 6) % 4 } else { 0 } as usize]
+        } else {
+            &self.player[(moving && (tick / 10) % 2 == 0) as usize]
         }
     }
 }
