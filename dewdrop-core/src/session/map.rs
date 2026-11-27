@@ -1,0 +1,104 @@
+//! The world map: ground tiles + structures + exits. Ground is what you
+//! walk on (grass, paths, tilled soil); structures are solid things with a
+//! footprint (the house, the coop, trees, fences); exits are named map
+//! edges (the path to the village, the path to the Meadows).
+
+/// What's under a tile's feet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ground {
+    Grass,
+    Path,
+    /// Tilled crop-plot soil
+    Soil,
+}
+
+/// A solid thing on the map. Kinds map 1:1 to the pieces on the
+/// designer's Map 1 (`design/photos/map-1-farm.jpg`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StructKind {
+    House,
+    /// The chicken coop - human door + small chicken door per the sketch
+    Coop,
+    Well,
+    Tree,
+    Rock,
+    Fence,
+    PetBowl,
+    /// The "supply seed" crate by the house
+    SeedBox,
+    Bush,
+}
+
+/// A placed structure: a tile-aligned footprint. All are solid for now.
+#[derive(Debug, Clone)]
+pub struct Structure {
+    pub kind: StructKind,
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
+}
+
+/// A named map edge the paths lead to.
+#[derive(Debug, Clone)]
+pub struct Exit {
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
+    pub label: &'static str,
+}
+
+pub struct Map {
+    pub w: i32,
+    pub h: i32,
+    /// row-major grounds[y * w + x]
+    pub grounds: Vec<Ground>,
+    pub structures: Vec<Structure>,
+    pub exits: Vec<Exit>,
+}
+
+impl Map {
+    pub fn new(w: i32, h: i32) -> Map {
+        Map {
+            w,
+            h,
+            grounds: vec![Ground::Grass; (w * h) as usize],
+            structures: Vec::new(),
+            exits: Vec::new(),
+        }
+    }
+
+    pub fn ground(&self, x: i32, y: i32) -> Ground {
+        if x < 0 || y < 0 || x >= self.w || y >= self.h {
+            return Ground::Grass;
+        }
+        self.grounds[(y * self.w + x) as usize]
+    }
+
+    pub fn set_ground(&mut self, x: i32, y: i32, g: Ground) {
+        if x >= 0 && y >= 0 && x < self.w && y < self.h {
+            self.grounds[(y * self.w + x) as usize] = g;
+        }
+    }
+
+    pub fn add(&mut self, kind: StructKind, x: i32, y: i32, w: i32, h: i32) {
+        self.structures.push(Structure { kind, x, y, w, h });
+    }
+
+    /// Is the tile solid? Out of bounds counts (the map edge stops you).
+    pub fn blocked(&self, tx: i32, ty: i32) -> bool {
+        if tx < 0 || ty < 0 || tx >= self.w || ty >= self.h {
+            return true;
+        }
+        self.structures
+            .iter()
+            .any(|s| tx >= s.x && tx < s.x + s.w && ty >= s.y && ty < s.y + s.h)
+    }
+
+    /// Is a tile-coord point solid? Point collision - the player's feet
+    /// are a point, which keeps walls feeling right under a top-down view.
+    pub fn blocked_point(&self, x: f32, y: f32) -> bool {
+        self.blocked(x.floor() as i32, y.floor() as i32)
+    }
+}

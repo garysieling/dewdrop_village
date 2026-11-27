@@ -1,0 +1,12 @@
+[package]
+name = "dewdrop-core"
+version = "0.1.0"
+edition = "2021"
+
+# The sim: world, map, player, day/frame loop. Authoritative and
+# deterministic per seed. No art, no camera, no window - it never draws.
+
+[dependencies]
+
+[lints.rust]
+warnings = "deny"

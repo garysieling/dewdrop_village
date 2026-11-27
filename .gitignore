@@ -1,0 +1,6 @@
+target/
+dist/
+art-prompts/raw/
+*.tmpvideo
+*.tmpsound.wav
+.create_issues.sh

@@ -1,0 +1,144 @@
+//! The View: turns a `UiModel` into a `Buffer`. Owns the camera and the
+//! art; knows nothing of `Game`. The window, `--dump-frame`, the recorder
+//! and the wasm page all call `render` the same way.
+
+use dewdrop_core::engine::Buffer;
+use dewdrop_core::session::*;
+use super::art::Art;
+use super::draw::tile_jitter;
+
+/// Screen output size in pixels.
+pub const SCREEN_W: usize = 960;
+pub const SCREEN_H: usize = 540;
+
+pub struct View {
+    pub art: Art,
+    /// Camera position in world pixels (top-left of the frame)
+    pub cam_x: f32,
+    pub cam_y: f32,
+    pub zoom: f32,
+    pub w: usize,
+    pub h: usize,
+}
+
+/// Camera coordinates that center a map tile on screen.
+pub fn camera_on(tx: f32, ty: f32, zoom: f32) -> (f32, f32) {
+    (
+        tx * TILE as f32 + TILE as f32 / 2.0 - SCREEN_W as f32 / (2.0 * zoom.max(0.05)),
+        ty * TILE as f32 + TILE as f32 / 2.0 - SCREEN_H as f32 / (2.0 * zoom.max(0.05)),
+    )
+}
+
+impl View {
+    pub fn new(art: Art) -> View {
+        View { art, cam_x: 0.0, cam_y: 0.0, zoom: 1.0, w: SCREEN_W, h: SCREEN_H }
+    }
+
+    /// Center the camera on a tile.
+    pub fn look_at(&mut self, tx: f32, ty: f32) {
+        let (cx, cy) = camera_on(tx, ty, self.zoom);
+        self.cam_x = cx;
+        self.cam_y = cy;
+    }
+
+    fn sprite<'a>(art: &'a Art, kind: StructKind) -> &'a Buffer {
+        match kind {
+            StructKind::House => &art.house,
+            StructKind::Coop => &art.coop,
+            StructKind::Well => &art.well,
+            StructKind::Tree => &art.tree,
+            StructKind::Rock => &art.rock,
+            StructKind::Fence => &art.fence,
+            StructKind::PetBowl => &art.pet_bowl,
+            StructKind::SeedBox => &art.seed_box,
+            StructKind::Bush => &art.bush,
+        }
+    }
+
+    fn ground_rgb(kind: Ground, j: u64) -> (u8, u8, u8) {
+        match kind {
+            Ground::Grass => {
+                // three shades + the occasional blade mark
+                let shades = [(96, 168, 70), (90, 160, 66), (102, 176, 76)];
+                shades[(j % 3) as usize]
+            }
+            Ground::Path => {
+                let shades = [(178, 154, 108), (170, 146, 100), (184, 160, 114)];
+                shades[(j % 3) as usize]
+            }
+            Ground::Soil => {
+                let shades = [(112, 80, 52), (104, 74, 48), (120, 86, 56)];
+                shades[(j % 3) as usize]
+            }
+        }
+    }
+
+    /// Draw one frame from the model alone. `mouse` reserved for hover
+    /// effects later.
+    pub fn render(&mut self, m: &UiModel, _mouse: (i32, i32)) -> Buffer {
+        let world_w = m.map_w * TILE;
+        let world_h = m.map_h * TILE;
+        let mut world = Buffer::new(world_w as usize, world_h as usize);
+
+        // ground tiles
+        for ty in 0..m.map_h {
+            for tx in 0..m.map_w {
+                let g = m.grounds[(ty * m.map_w + tx) as usize];
+                let j = tile_jitter(m.seed, tx, ty);
+                let (r, gg, b) = Self::ground_rgb(g, j);
+                world.rect(tx * TILE, ty * TILE, TILE, TILE, r, gg, b);
+                // soil rows: two darker furrows per tile
+                if g == Ground::Soil {
+                    world.rect(tx * TILE, ty * TILE + 4, TILE, 2, r - 26, gg - 20, b - 14);
+                    world.rect(tx * TILE, ty * TILE + 10, TILE, 2, r - 26, gg - 20, b - 14);
+                }
+                // sparse grass blades
+                if g == Ground::Grass && j % 5 == 0 {
+                    world.set(tx * TILE + 4 + (j % 7) as i32, ty * TILE + 5, r - 20, gg + 14, b - 10);
+                    world.set(tx * TILE + 4 + (j % 7) as i32, ty * TILE + 4, r - 16, gg + 18, b - 8);
+                }
+            }
+        }
+
+        // structures, sorted bottom-up so taller sprites overlap right
+        let mut order: Vec<usize> = (0..m.structures.len()).collect();
+        order.sort_by_key(|&i| (m.structures[i].y + m.structures[i].h, m.structures[i].x));
+        for i in order {
+            let s = &m.structures[i];
+            let spr = Self::sprite(&self.art, s.kind);
+            let dx = s.x * TILE;
+            // sprite bottoms sit on the footprint's bottom edge; canopies
+            // and roofs rise above their tile, like the sketch's trees
+            let dy = (s.y + s.h) * TILE - spr.height as i32;
+            world.blit_from(spr, 0, 0, dx, dy, spr.width as i32, spr.height as i32);
+        }
+
+        // the player: feet at their tile point, legs alternate when moving
+        let p = &m.player;
+        let step = p.moving && (m.tick_of_day / 10) % 2 == 0;
+        let spr = &self.art.player[step as usize];
+        let px = (p.x * TILE as f32) as i32 - spr.width as i32 / 2;
+        let py = (p.y * TILE as f32) as i32 - spr.height as i32 + 2;
+        world.blit_from(spr, 0, 0, px, py, spr.width as i32, spr.height as i32);
+
+        // crop the camera view out of the world at zoom
+        let mut out = Buffer::filled(self.w, self.h, 20, 24, 20);
+        let z = self.zoom.max(0.05);
+        for y in 0..self.h {
+            let sy = self.cam_y + y as f32 / z;
+            if sy < 0.0 || sy >= world_h as f32 {
+                continue;
+            }
+            for x in 0..self.w {
+                let sx = self.cam_x + x as f32 / z;
+                if sx < 0.0 || sx >= world_w as f32 {
+                    continue;
+                }
+                let si = (sy as usize * world.width + sx as usize) * 4;
+                let di = (y * self.w + x) * 4;
+                out.pixels[di..di + 4].copy_from_slice(&world.pixels[si..si + 4]);
+            }
+        }
+        out
+    }
+}

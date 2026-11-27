@@ -1,0 +1,3 @@
+[workspace]
+members = ["dewdrop-core", "dewdrop-client", "dewdrop-web"]
+resolver = "2"

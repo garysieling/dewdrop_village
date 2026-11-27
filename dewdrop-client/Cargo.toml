@@ -1,0 +1,22 @@
+[package]
+name = "dewdrop-client"
+version = "0.1.0"
+edition = "2021"
+
+# The client: draws a UiModel (the View, art), the desktop window
+# (dewdrop_ui), headless dumps and video recordings. It sits on
+# dewdrop-core and sees only its public API; dewdrop-core never depends
+# on it.
+
+[dependencies]
+dewdrop-core = { path = "../dewdrop-core" }
+gif = "0.13"
+png = "0.18.1"
+
+# The desktop window only: wasm blits the Buffer to a canvas itself, and
+# wasm32 has no minifb to build against
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+minifb = "0.29.0"
+
+[lints.rust]
+warnings = "deny"

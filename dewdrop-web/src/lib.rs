@@ -1,0 +1,99 @@
+//! dewdrop-web: the wasm shell. The same `dewdrop-core` sim + the same
+//! `dewdrop-client` render, exposed to a `<canvas>`: `tick` advances a
+//! frame, `render` fills the pixel buffer JS blits, `frame_ptr/len` hand
+//! it over. Input comes in as taps (tap-to-move) and steer directions
+//! (drag) - the page's touch controls map onto the sim's Commands.
+
+use dewdrop_client::{Art, View};
+use dewdrop_core::session::{Command, Game};
+use wasm_bindgen::prelude::*;
+
+#[wasm_bindgen]
+pub struct WasmGame {
+    game: Game,
+    view: View,
+    frame: Option<dewdrop_core::engine::Buffer>,
+}
+
+#[wasm_bindgen]
+impl WasmGame {
+    #[wasm_bindgen(constructor)]
+    pub fn new(seed: u32) -> WasmGame {
+        let game = Game::new_seeded(seed as u64);
+        let mut view = View::new(Art::load_fs("assets/rd", seed as u64));
+        view.zoom = 2.0;
+        let m = game.ui_model();
+        view.look_at(m.player.x, m.player.y);
+        WasmGame { game, view, frame: None }
+    }
+
+    /// Advance one sim frame and render it.
+    pub fn tick(&mut self) {
+        self.game.update();
+        self.frame = Some(self.view.render(&self.game.ui_model(), (-1, -1)));
+    }
+
+    /// Render without advancing (first paint).
+    pub fn render(&mut self) {
+        self.frame = Some(self.view.render(&self.game.ui_model(), (-1, -1)));
+    }
+
+    /// The frame's pixels, RGBA row-major, valid until the next render.
+    pub fn frame_ptr(&self) -> *const u8 {
+        self.frame.as_ref().map(|f| f.pixels.as_ptr()).unwrap_or(std::ptr::null())
+    }
+
+    pub fn frame_len(&self) -> usize {
+        self.frame.as_ref().map(|f| f.pixels.len()).unwrap_or(0)
+    }
+
+    pub fn frame_width(&self) -> usize {
+        self.frame.as_ref().map(|f| f.width).unwrap_or(0)
+    }
+
+    pub fn frame_height(&self) -> usize {
+        self.frame.as_ref().map(|f| f.height).unwrap_or(0)
+    }
+
+    /// A map tap in canvas pixels: walk there (tap-to-move).
+    pub fn tap(&mut self, x: f32, y: f32) {
+        self.game.command(Command::ClickMap {
+            mx: x as i32,
+            my: y as i32,
+            cam_x: self.view.cam_x,
+            cam_y: self.view.cam_y,
+            zoom: self.view.zoom,
+        });
+    }
+
+    /// Held steering: drag gives a direction; (0,0) lifts it.
+    pub fn steer(&mut self, dx: f32, dy: f32) {
+        self.game.command(Command::Walk(dx, dy));
+    }
+
+    /// Zoom the camera (pinch maps to this).
+    pub fn set_zoom(&mut self, z: f32) {
+        self.view.zoom = z.clamp(0.5, 4.0);
+    }
+
+    /// Centre the camera on the player (also the boot framing).
+    pub fn center_player(&mut self) {
+        let m = self.game.ui_model();
+        self.view.look_at(m.player.x, m.player.y);
+    }
+
+    /// Day number for a HUD label in the page.
+    pub fn day(&self) -> u64 {
+        self.game.day
+    }
+
+    /// Where the player stands, in tile coords, for a minimap or debug.
+    pub fn player_at(&self) -> Vec<f32> {
+        vec![self.game.player.x, self.game.player.y]
+    }
+
+    /// Toggle pause.
+    pub fn toggle_pause(&mut self) {
+        self.game.command(Command::TogglePause);
+    }
+}

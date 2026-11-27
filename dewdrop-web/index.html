@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Dewdrop Village</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #142114; overflow: hidden;
+    touch-action: none; overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none; }
+  #wrap { position: relative; width: 100%; height: 100%; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: contain; image-rendering: pixelated; }
+  #boot { position: absolute; inset: 0; display: flex; align-items: center;
+    justify-content: center; color: #d8e8c8; font: 16px/1.6 Georgia, serif;
+    text-align: center; pointer-events: none; }
+  #day { position: absolute; top: 8px; left: 10px; color: #f0e8c8;
+    font: 15px/1 Georgia, serif; text-shadow: 0 1px 2px #000;
+    pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="screen"></canvas>
+  <div id="boot">the dew is still on the grass&hellip;</div>
+  <div id="day"></div>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
