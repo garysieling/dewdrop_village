@@ -113,12 +113,32 @@ impl View {
             world.blit_from(spr, 0, 0, dx, dy, spr.width as i32, spr.height as i32);
         }
 
-        // the player: feet at their tile point, facing picks the strip row
+        // walkers: villagers + player drawn feet-sorted so whoever's
+        // lower on screen overlaps the other correctly
+        let mut walkers: Vec<(f32, &Buffer, i32, i32)> = m
+            .npcs
+            .iter()
+            .map(|n| {
+                let spr = self
+                    .art
+                    .npc_frame(n.strip, n.palette, n.facing, n.moving, m.tick_of_day);
+                let dx = (n.x * TILE as f32) as i32 - spr.width as i32 / 2;
+                let dy = (n.y * TILE as f32) as i32 - spr.height as i32 + 2;
+                (n.y, spr, dx, dy)
+            })
+            .collect();
         let p = &m.player;
         let spr = self.art.player_frame(p.facing, p.moving, m.tick_of_day);
-        let px = (p.x * TILE as f32) as i32 - spr.width as i32 / 2;
-        let py = (p.y * TILE as f32) as i32 - spr.height as i32 + 2;
-        world.blit_from(spr, 0, 0, px, py, spr.width as i32, spr.height as i32);
+        walkers.push((
+            p.y,
+            spr,
+            (p.x * TILE as f32) as i32 - spr.width as i32 / 2,
+            (p.y * TILE as f32) as i32 - spr.height as i32 + 2,
+        ));
+        walkers.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+        for (_, spr, dx, dy) in walkers {
+            world.blit_from(spr, 0, 0, dx, dy, spr.width as i32, spr.height as i32);
+        }
 
         // crop the camera view out of the world at zoom
         let mut out = Buffer::filled(self.w, self.h, 20, 24, 20);

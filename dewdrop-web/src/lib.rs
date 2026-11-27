@@ -96,4 +96,14 @@ impl WasmGame {
     pub fn toggle_pause(&mut self) {
         self.game.command(Command::TogglePause);
     }
+
+    /// Say hello to the nearest villager in reach (the touch Talk button).
+    pub fn talk(&mut self) {
+        self.game.command(Command::Talk);
+    }
+
+    /// Talk transcript lines, newest last - for a HUD/dialog box later.
+    pub fn talk_log(&self) -> Vec<String> {
+        self.game.talk_log.clone()
+    }
 }

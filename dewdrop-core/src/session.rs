@@ -4,6 +4,7 @@
 
 pub mod map;
 pub mod model;
+pub mod npcs;
 pub mod probe;
 pub mod setup;
 
@@ -11,7 +12,8 @@ pub mod setup;
 pub mod tests;
 
 pub use map::{Exit, Ground, Map, StructKind, Structure};
-pub use model::{PlayerView, StructView, UiModel};
+pub use model::{NpcView, PlayerView, StructView, UiModel};
+pub use npcs::Npc;
 
 use crate::engine::Rng;
 
@@ -47,6 +49,8 @@ pub enum Command {
     ClickMap { mx: i32, my: i32, cam_x: f32, cam_y: f32, zoom: f32 },
     /// Cancel a MoveTo in progress
     CancelApproach,
+    /// Say hello to the nearest villager in reach
+    Talk,
     TogglePause,
 }
 
@@ -74,6 +78,10 @@ pub struct Game {
     pub day: u64,
     pub speed: u32,
     pub paused: bool,
+    /// The village cast on this map
+    pub npcs: Vec<npcs::Npc>,
+    /// Every line spoken to the player (talk transcripts, day-prefixed)
+    pub talk_log: Vec<String>,
     /// World-gen and event randomness - never OS entropy
     pub rng: Rng,
 }
@@ -102,6 +110,7 @@ impl Game {
             self.day += 1;
         }
         self.step_player();
+        npcs::step(self);
     }
 
     pub fn command(&mut self, cmd: Command) {
@@ -123,8 +132,39 @@ impl Game {
                 self.player.target = None;
                 self.player.walk = (0.0, 0.0);
             }
+            Command::Talk => self.talk(),
             Command::TogglePause => self.paused = !self.paused,
         }
+    }
+
+    /// Say hello to the nearest villager in reach. They answer with a
+    /// sheet line; the first talk of each day earns TALK_PTS (the canon
+    /// once-a-day rule), and both sides turn to face each other.
+    fn talk(&mut self) {
+        let (px, py) = (self.player.x, self.player.y);
+        let Some(i) = self
+            .npcs
+            .iter()
+            .enumerate()
+            .map(|(i, n)| (i, (n.x - px).hypot(n.y - py)))
+            .filter(|(_, d)| *d <= npcs::TALK_REACH)
+            .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap())
+            .map(|(i, _)| i)
+        else {
+            return;
+        };
+        let n = &mut self.npcs[i];
+        let line = n.lines[(n.said as usize) % n.lines.len()];
+        n.said += 1;
+        n.facing = npcs::facing_of(px - n.x, py - n.y);
+        if n.talk_pts_day != self.day {
+            n.talk_pts_day = self.day;
+            n.friendship = (n.friendship + npcs::TALK_PTS).min(npcs::MAX_PTS);
+        }
+        self.player.facing = npcs::facing_of(n.x - px, n.y - py);
+        let name = n.name;
+        self.talk_log
+            .push(format!("day {} - {}: {}", self.day, name, line));
     }
 
     fn step_player(&mut self) {
@@ -199,6 +239,22 @@ impl Game {
                 })
                 .collect(),
             exits: self.map.exits.clone(),
+            npcs: self
+                .npcs
+                .iter()
+                .map(|n| NpcView {
+                    id: n.id,
+                    name: n.name,
+                    x: n.x,
+                    y: n.y,
+                    facing: n.facing,
+                    moving: n.moving,
+                    stars: n.stars() as u8,
+                    strip: n.strip,
+                    palette: n.palette,
+                })
+                .collect(),
+            talk_log: self.talk_log.clone(),
             player: PlayerView {
                 x: self.player.x,
                 y: self.player.y,
@@ -230,6 +286,12 @@ impl Game {
             }
         }
         mix(self.map.structures.len() as u64);
+        for n in &self.npcs {
+            mix(n.x.to_bits() as u64);
+            mix(n.y.to_bits() as u64);
+            mix(n.friendship as u64);
+            mix(n.said as u64);
+        }
         h
     }
 }

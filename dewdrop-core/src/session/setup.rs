@@ -117,6 +117,9 @@ pub fn new_seeded(seed: u64) -> Game {
         day: 1,
         speed: 1,
         paused: false,
+        // the starter cast - anchors authored in npcs::cast()
+        npcs: super::npcs::cast(),
+        talk_log: Vec::new(),
         rng,
     }
 }

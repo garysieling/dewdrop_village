@@ -21,6 +21,12 @@ pub struct Art {
     /// when assets/rd/player-walk.png exists, else the 2-frame procedural
     /// (idle, step) pair.
     pub player: Vec<Buffer>,
+    /// Villager walk strips by name ("marigold"), same 16-cell layout -
+    /// loaded from assets/rd/<name>-walk.png when the file exists.
+    pub npc_strips: std::collections::HashMap<String, Vec<Buffer>>,
+    /// Pre-rendered palette figures (idle, step) for villagers without a
+    /// strip - built once so `npc_frame` can hand out references.
+    pub npc_figs: Vec<[Buffer; 2]>,
 }
 
 /// The cell width rd_walk_strip.py writes strips at (height = strip height).
@@ -77,7 +83,36 @@ impl Art {
             player: load_png(&format!("{}/player-walk.png", dir))
                 .map(|s| slice_strip(&s, WALK_CELL_W))
                 .unwrap_or_else(|| vec![sprite_player(false), sprite_player(true)]),
+            npc_strips: std::fs::read_dir(dir)
+                .map(|rd| {
+                    rd.flatten()
+                        .filter_map(|e| {
+                            let n = e.file_name().to_string_lossy().to_string();
+                            let name = n.strip_suffix("-walk.png")?;
+                            (name != "player")
+                                .then(|| load_png(&format!("{}/{}", dir, n)))
+                                .flatten()
+                                .map(|s| (name.to_string(), slice_strip(&s, WALK_CELL_W)))
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
+            npc_figs: NPC_LOOKS
+                .iter()
+                .map(|l| [sprite_npc(*l, false), sprite_npc(*l, true)])
+                .collect(),
         }
+    }
+
+    /// Strip cell for a facing + gait (RD order up/left/down/right).
+    fn dir_frame<'a>(frames: &'a [Buffer], facing: Dir, moving: bool, tick: u64) -> &'a Buffer {
+        let d = match facing {
+            Dir::Up => 0,
+            Dir::Left => 1,
+            Dir::Down => 2,
+            Dir::Right => 3,
+        };
+        &frames[d * 4 + if moving { (tick / 6) % 4 } else { 0 } as usize]
     }
 
     /// The frame to draw for a facing + gait. With the RD strip: 4 frames
@@ -85,18 +120,35 @@ impl Art {
     /// the fallback pair: idle/step.
     pub fn player_frame(&self, facing: Dir, moving: bool, tick: u64) -> &Buffer {
         if self.player.len() >= 16 {
-            let d = match facing {
-                Dir::Up => 0,
-                Dir::Left => 1,
-                Dir::Down => 2,
-                Dir::Right => 3,
-            };
-            &self.player[d * 4 + if moving { (tick / 6) % 4 } else { 0 } as usize]
+            Self::dir_frame(&self.player, facing, moving, tick)
         } else {
             &self.player[(moving && (tick / 10) % 2 == 0) as usize]
         }
     }
+
+    /// A villager's frame: their RD strip when it exists, else a
+    /// sheet-palette placeholder figure.
+    pub fn npc_frame(&self, strip: &str, palette: u8, facing: Dir, moving: bool, tick: u64) -> &Buffer {
+        if let Some(frames) = self.npc_strips.get(strip) {
+            if frames.len() >= 16 {
+                return Self::dir_frame(frames, facing, moving, tick);
+            }
+        }
+        let fig = &self.npc_figs[palette as usize % self.npc_figs.len()];
+        &fig[(moving && (tick / 10) % 2 == 0) as usize]
+    }
 }
+
+/// Placeholder looks for villagers without RD strips: (shirt, hair) RGB,
+/// tuned per character sheet. Index = Npc.palette.
+const NPC_LOOKS: &[((u8, u8, u8), (u8, u8, u8))] = &[
+    ((190, 60, 60), (60, 40, 30)),    // 0 Mary: red dress, dark wavy hair
+    ((150, 60, 160), (40, 30, 80)),   // 1 Marigold: purple shirt, blue hair
+    ((240, 240, 230), (30, 25, 30)),  // 2 Cleo: paint shirt, black hair
+    ((240, 240, 240), (170, 130, 80)),// 3 Lena: white shirt, light-brown bun
+    ((240, 190, 220), (240, 220, 120)),// 4 Olivia: flowery dress, blond
+    ((80, 140, 220), (200, 170, 90)), // 5 Nora: blue dress, dirty blond
+];
 
 // ---- procedural placeholders -------------------------------------------
 // Each fills a Buffer with simple shapes. They stand in until the
@@ -237,6 +289,23 @@ fn sprite_player(step: bool) -> Buffer {
         b.rect(7, 13, 2, 5, 60, 60, 80);
     } else {
         b.rect(3, 13, 6, 5, 60, 60, 80);
+    }
+    b
+}
+
+/// 12x18 - a villager placeholder: like sprite_player but in their
+/// sheet's shirt + hair colours, hair shown as a cap over the head.
+fn sprite_npc(look: ((u8, u8, u8), (u8, u8, u8)), step: bool) -> Buffer {
+    let (shirt, hair) = look;
+    let mut b = Buffer::new(12, 18);
+    ellipse(&mut b, 6, 4, 4, 4, 230, 190, 150); // head
+    ellipse(&mut b, 6, 3, 4, 3, hair.0, hair.1, hair.2); // hair
+    b.rect(3, 8, 6, 6, shirt.0, shirt.1, shirt.2); // shirt
+    if step {
+        b.rect(3, 14, 2, 4, 60, 60, 80);
+        b.rect(7, 14, 2, 4, 60, 60, 80);
+    } else {
+        b.rect(3, 14, 6, 4, 60, 60, 80);
     }
     b
 }

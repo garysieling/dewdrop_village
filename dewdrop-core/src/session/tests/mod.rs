@@ -2,4 +2,5 @@
 //! session items; start each with `use crate::session::*;`.
 
 mod map;
+mod npcs;
 mod play;

@@ -14,6 +14,23 @@ pub struct StructView {
     pub h: i32,
 }
 
+/// A villager as the client may draw them.
+#[derive(Debug, Clone)]
+pub struct NpcView {
+    pub id: u8,
+    pub name: &'static str,
+    /// Feet position, tile coords
+    pub x: f32,
+    pub y: f32,
+    pub facing: Dir,
+    pub moving: bool,
+    /// The design's star meter, 0-10
+    pub stars: u8,
+    /// RD strip name ("marigold") or "" for a palette figure
+    pub strip: &'static str,
+    pub palette: u8,
+}
+
 #[derive(Debug, Clone)]
 pub struct PlayerView {
     /// Feet position, tile coords
@@ -36,6 +53,9 @@ pub struct UiModel {
     pub grounds: Vec<Ground>,
     pub structures: Vec<StructView>,
     pub exits: Vec<Exit>,
+    pub npcs: Vec<NpcView>,
+    /// Talk transcripts, oldest first (day-prefixed lines)
+    pub talk_log: Vec<String>,
     pub player: PlayerView,
     pub paused: bool,
 }

@@ -112,6 +112,7 @@ fn window(args: &[String]) {
     win.set_target_fps(60);
 
     let mut frame: u64 = 0;
+    let mut spoken = 0usize;
     while win.is_open() && !win.is_key_down(Key::Escape) && cap.map_or(true, |c| frame < c) {
         // WASD / arrows: held-direction walk, like the game2 window
         let mut d = (0.0f32, 0.0f32);
@@ -131,6 +132,9 @@ fn window(args: &[String]) {
         if win.is_key_pressed(Key::P, minifb::KeyRepeat::No) {
             game.command(Command::TogglePause);
         }
+        if win.is_key_pressed(Key::E, minifb::KeyRepeat::No) {
+            game.command(Command::Talk);
+        }
         // click-to-move, through the camera
         if win.get_mouse_down(MouseButton::Left) {
             if let Some((mx, my)) = win.get_mouse_pos(MouseMode::Clamp) {
@@ -144,7 +148,13 @@ fn window(args: &[String]) {
             }
         }
         game.update();
-        let buf = view.render(&game.ui_model(), (-1, -1));
+        let m = game.ui_model();
+        // talk transcript prints to the console until a HUD lands
+        for line in &m.talk_log[spoken..] {
+            client::sayln!("  {}", line);
+        }
+        spoken = m.talk_log.len();
+        let buf = view.render(&m, (-1, -1));
         win.update_with_buffer(&client::to_u32(&buf), buf.width, buf.height)
             .unwrap_or(());
         frame += 1;
