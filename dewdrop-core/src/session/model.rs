@@ -37,6 +37,15 @@ pub struct NpcView {
     pub palette: u8,
 }
 
+/// A farm animal, as drawn.
+#[derive(Debug, Clone)]
+pub struct CritterView {
+    pub x: f32,
+    pub y: f32,
+    pub facing: Dir,
+    pub moving: bool,
+}
+
 /// A planted crop on a soil tile, as drawn.
 #[derive(Debug, Clone)]
 pub struct CropView {
@@ -90,6 +99,8 @@ pub struct UiModel {
     pub structures: Vec<StructView>,
     pub exits: Vec<Exit>,
     pub npcs: Vec<NpcView>,
+    /// The coop hens and other critters on this map
+    pub critters: Vec<CritterView>,
     /// Talk transcripts, oldest first (day-prefixed lines)
     pub talk_log: Vec<String>,
     /// Planted crops by tile, sorted for a stable draw order

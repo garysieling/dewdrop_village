@@ -618,6 +618,81 @@ pub fn give(game: &mut super::Game) {
     super::events::after_gift(game, i, item);
 }
 
+/// A farm animal - amble-only, no friendship or lines. The coop's hens
+/// (map-1-farm.jpg) give the farm some life before ranching exists.
+pub struct Critter {
+    pub x: f32,
+    pub y: f32,
+    pub facing: Dir,
+    /// The spot it pecks around (the coop yard)
+    pub ax: f32,
+    pub ay: f32,
+    pub target: Option<(f32, f32)>,
+    pub moving: bool,
+}
+
+/// The farm's chickens by the coop door.
+pub fn farm_critters() -> Vec<Critter> {
+    let c = |x: f32, y: f32| Critter {
+        x,
+        y,
+        facing: Dir::Down,
+        ax: x,
+        ay: y,
+        target: None,
+        moving: false,
+    };
+    vec![c(9.0, 19.5), c(11.5, 21.5), c(7.5, 22.0)]
+}
+
+/// One frame of hen life - the same wander as villagers but slower and
+/// closer to home.
+pub fn step_critters(game: &mut super::Game) {
+    const HEN_SPEED: f32 = 1.2;
+    const HEN_ODDS: f32 = 1.0 / 90.0;
+    const HEN_RANGE: i32 = 2;
+    for i in 0..game.critters.len() {
+        if let Some((tx, ty)) = game.critters[i].target {
+            let (x, y) = (game.critters[i].x, game.critters[i].y);
+            let (dx, dy) = (tx - x, ty - y);
+            let dist = (dx * dx + dy * dy).sqrt();
+            if dist < 0.1 {
+                game.critters[i].target = None;
+                game.critters[i].moving = false;
+                continue;
+            }
+            let (ux, uy) = (dx / dist, dy / dist);
+            game.critters[i].facing = facing_of(ux, uy);
+            let step = HEN_SPEED / super::FPS as f32;
+            let mut moved = false;
+            if !game.map.blocked_point(x + ux * step, y) {
+                game.critters[i].x += ux * step;
+                moved = true;
+            }
+            if !game.map.blocked_point(game.critters[i].x, y + uy * step) {
+                game.critters[i].y += uy * step;
+                moved = true;
+            }
+            game.critters[i].moving = moved;
+            if !moved {
+                game.critters[i].target = None;
+            }
+            continue;
+        }
+        game.critters[i].moving = false;
+        if game.rng.chance(HEN_ODDS) {
+            let (ax, ay) = (game.critters[i].ax, game.critters[i].ay);
+            let tx = ax + game.rng.gen_range(-HEN_RANGE, HEN_RANGE + 1) as f32;
+            let ty = ay + game.rng.gen_range(-HEN_RANGE, HEN_RANGE + 1) as f32;
+            if !game.map.blocked_point(tx, ty)
+                && game.map.ground(tx.floor() as i32, ty.floor() as i32) != Ground::Soil
+            {
+                game.critters[i].target = Some((tx, ty));
+            }
+        }
+    }
+}
+
 /// Cycle which bag slot the player is holding (skips empties).
 pub fn cycle_item(game: &mut super::Game) {
     if game.player.bag.is_empty() {

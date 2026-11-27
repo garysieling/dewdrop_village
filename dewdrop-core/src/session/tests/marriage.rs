@@ -117,6 +117,61 @@ fn the_ring_waits_on_stars_dating_and_the_bed() {
 }
 
 #[test]
+fn a_spouse_moves_onto_the_farm() {
+    let mut g = Game::new_seeded(1);
+    // propose on the farm: Marigold re-anchors to the farmhouse door
+    let i = g.npcs.iter().position(|n| n.name == "Marigold").unwrap();
+    g.npcs[i].friendship = 1000;
+    g.npcs[i].dating = true;
+    g.player.has_bed = true;
+    g.player.bag.push((ItemKind::Ring, 1));
+    g.player.held = g.player.bag.len() - 1;
+    g.player.x = g.npcs[i].x + 1.0;
+    g.player.y = g.npcs[i].y;
+    g.command(Command::Give);
+    let i = g.npcs.iter().position(|n| n.name == "Marigold").unwrap();
+    assert!(g.npcs[i].married);
+    assert!((g.npcs[i].ax - 24.0).abs() < 1.0, "didn't move to the farmhouse");
+}
+
+#[test]
+fn a_village_spouse_moves_home() {
+    let mut g = Game::new_seeded(1);
+    g.command(Command::MoveTo(24.0, 33.5));
+    run(&mut g, 900);
+    assert_eq!(g.loc, "village");
+    let i = g.npcs.iter().position(|n| n.name == "Olivia").unwrap();
+    g.npcs[i].friendship = 1000;
+    g.npcs[i].dating = true;
+    g.player.has_bed = true;
+    g.player.bag.push((ItemKind::Ring, 1));
+    g.player.held = g.player.bag.len() - 1;
+    g.player.x = g.npcs[i].x + 1.0;
+    g.player.y = g.npcs[i].y;
+    g.command(Command::Give);
+    assert!(!g.npcs.iter().any(|n| n.name == "Olivia"), "spouse stayed in the village");
+    let (_, cast, _) = g.worlds.get("farm").unwrap();
+    assert!(cast.iter().any(|n| n.name == "Olivia" && n.married));
+    // walking home, she's on the doorstep
+    g.command(Command::MoveTo(23.5, 0.5));
+    run(&mut g, 900);
+    assert_eq!(g.loc, "farm");
+    assert!(g.npcs.iter().any(|n| n.name == "Olivia" && n.married));
+}
+
+#[test]
+fn the_hens_wander_the_coop_yard() {
+    let mut g = Game::new_seeded(1);
+    let (x0, y0) = (g.critters[0].x, g.critters[0].y);
+    run(&mut g, 3000);
+    let moved = (g.critters[0].x - x0).abs() + (g.critters[0].y - y0).abs();
+    assert!(moved > 0.3, "the hen never moved");
+    // ...but stays near the coop
+    assert!((g.critters[0].x - 9.0).abs() < 5.0 && (g.critters[0].y - 19.5).abs() < 6.0,
+        "hen wandered off at {:?}", (g.critters[0].x, g.critters[0].y));
+}
+
+#[test]
 fn a_spouse_kiss_gives_energy_once_a_day() {
     let mut g = Game::new_seeded(1);
     let i = g.npcs.iter().position(|n| n.name == "Lena").unwrap();

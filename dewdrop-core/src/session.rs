@@ -16,7 +16,7 @@ pub mod weather;
 pub mod tests;
 
 pub use map::{Exit, Ground, Map, StructKind, Structure};
-pub use model::{CropView, NpcView, PlayerView, StructView, UiModel};
+pub use model::{CropView, CritterView, NpcView, PlayerView, StructView, UiModel};
 pub use npcs::{ItemKind, Npc};
 pub use weather::{Season, Weather};
 
@@ -144,13 +144,14 @@ pub struct Game {
     pub paused: bool,
     /// The village cast on this map
     pub npcs: Vec<npcs::Npc>,
-    /// Which world `map`/`npcs` hold ("farm" / "village")
+    /// The farm animals on this map (the coop's hens on the farm)
+    pub critters: Vec<npcs::Critter>,
+    /// Which world `map`/`npcs` hold ("farm" / "village" / "beach")
+    pub loc: &'static str,
     /// Every world but the current one, parked by name - the player
     /// swaps one in when they walk through an open exit.
-    pub worlds: crate::engine::det::HashMap<&'static str, (Map, Vec<npcs::Npc>)>,
-    pub loc: &'static str,
-    /// The other world, swapped in when an exit is stepped on:
-    /// (name, map, its cast)
+    pub worlds:
+        crate::engine::det::HashMap<&'static str, (Map, Vec<npcs::Npc>, Vec<npcs::Critter>)>,
 
     /// Every line spoken to the player (talk transcripts, day-prefixed)
     pub talk_log: Vec<String>,
@@ -198,6 +199,7 @@ impl Game {
         }
         self.step_player();
         npcs::step(self);
+        npcs::step_critters(self);
         self.check_exit();
     }
 
@@ -221,14 +223,15 @@ impl Game {
         else {
             return;
         };
-        let Some((map, npcs)) = self.worlds.remove(e.to) else {
+        let Some((map, npcs, critters)) = self.worlds.remove(e.to) else {
             return;
         };
         let old_loc = self.loc;
         let old_map = std::mem::replace(&mut self.map, map);
         let old_npcs = std::mem::replace(&mut self.npcs, npcs);
+        let old_critters = std::mem::replace(&mut self.critters, critters);
         self.loc = e.to;
-        self.worlds.insert(old_loc, (old_map, old_npcs));
+        self.worlds.insert(old_loc, (old_map, old_npcs, old_critters));
         self.player.x = e.ex;
         self.player.y = e.ey;
         self.player.target = None;
@@ -372,6 +375,23 @@ impl Game {
         }
     }
 
+    /// A married villager moves onto the farm - they live at the
+    /// farmhouse now, anchored on the door path. If the proposal
+    /// happened off-farm they're pulled into the farm's parked cast.
+    pub fn adopt_spouse(&mut self, i: usize) {
+        let n = &mut self.npcs[i];
+        n.ax = 24.0;
+        n.ay = 10.5;
+        n.target = None;
+        if self.loc == "farm" {
+            return;
+        }
+        let n = self.npcs.remove(i);
+        if let Some((_, cast, _)) = self.worlds.get_mut("farm") {
+            cast.push(n);
+        }
+    }
+
     /// What a client may draw: the public view of the seat.
     pub fn ui_model(&self) -> UiModel {
         UiModel {
@@ -415,6 +435,16 @@ impl Game {
                     married: n.married,
                     strip: n.strip,
                     palette: n.palette,
+                })
+                .collect(),
+            critters: self
+                .critters
+                .iter()
+                .map(|c| CritterView {
+                    x: c.x,
+                    y: c.y,
+                    facing: c.facing,
+                    moving: c.moving,
                 })
                 .collect(),
             talk_log: self.talk_log.clone(),
@@ -473,6 +503,7 @@ impl Game {
         }
         mix(self.loc.len() as u64);
         mix(self.worlds.len() as u64);
+        mix(self.critters.len() as u64);
         mix(self.player.held as u64);
         mix(self.player.running as u64);
         mix(self.player.cartwheel as u64);

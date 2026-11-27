@@ -37,6 +37,8 @@ pub struct Art {
     /// Pre-rendered palette figures (idle, step) for villagers without a
     /// strip - built once so `npc_frame` can hand out references.
     pub npc_figs: Vec<[Buffer; 2]>,
+    /// The coop hens: [stand, step]
+    pub critter: [Buffer; 2],
 }
 
 /// The cell width rd_walk_strip.py writes strips at (height = strip height).
@@ -116,6 +118,7 @@ impl Art {
                 .iter()
                 .map(|l| [sprite_npc(*l, false), sprite_npc(*l, true)])
                 .collect(),
+            critter: [sprite_chicken(false), sprite_chicken(true)],
         }
     }
 
@@ -587,6 +590,23 @@ fn sprite_npc(look: ((u8, u8, u8), (u8, u8, u8)), step: bool) -> Buffer {
         b.rect(7, 14, 2, 4, 60, 60, 80);
     } else {
         b.rect(3, 14, 6, 4, 60, 60, 80);
+    }
+    b
+}
+
+/// A small hen: white body, red comb, orange beak, tiny feet.
+fn sprite_chicken(step: bool) -> Buffer {
+    let mut b = Buffer::new(10, 9);
+    ellipse(&mut b, 5, 5, 4, 3, 245, 244, 236); // body
+    ellipse(&mut b, 7, 3, 2, 2, 245, 244, 236); // head
+    b.rect(6, 0, 2, 2, 220, 60, 50); // comb
+    b.set(9, 4, 230, 150, 40); // beak
+    b.set(8, 3, 30, 30, 30); // eye
+    if step {
+        b.set(3, 8, 230, 150, 40);
+        b.set(6, 8, 230, 150, 40);
+    } else {
+        b.rect(4, 8, 3, 1, 230, 150, 40);
     }
     b
 }

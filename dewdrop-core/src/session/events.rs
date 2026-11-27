@@ -71,6 +71,11 @@ pub fn after_gift(game: &mut Game, i: usize, item: ItemKind) {
             game.event_log
                 .push(format!("day {} - you married {}!", game.day, name));
             game.npcs[i].married = true;
+            // they move onto the farm - which may move them out of this
+            // world's cast, so the jealousy sweep below can't index them
+            game.adopt_spouse(i);
+            check(game);
+            return;
         } else {
             let why = if !n.marriageable {
                 format!("{} isn't the marrying kind, dear.", name)

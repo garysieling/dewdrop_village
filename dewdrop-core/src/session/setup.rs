@@ -161,10 +161,11 @@ pub fn new_seeded(seed: u64) -> Game {
         loc: "farm",
         worlds: {
             let mut w = crate::engine::det::HashMap::default();
-            w.insert("village", (village_map(), super::npcs::village_cast()));
-            w.insert("beach", (beach_map(), super::npcs::beach_cast()));
+            w.insert("village", (village_map(), super::npcs::village_cast(), Vec::new()));
+            w.insert("beach", (beach_map(), super::npcs::beach_cast(), Vec::new()));
             w
         },
+        critters: super::npcs::farm_critters(),
         rng,
     }
 }

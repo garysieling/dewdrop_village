@@ -156,6 +156,12 @@ impl View {
                 (n.y, spr, dx, dy)
             })
             .collect();
+        for c in &m.critters {
+            let spr = &self.art.critter[if c.moving { (m.tick_of_day / 8) % 2 } else { 0 } as usize];
+            let dx = (c.x * TILE as f32) as i32 - spr.width as i32 / 2;
+            let dy = (c.y * TILE as f32) as i32 - spr.height as i32;
+            walkers.push((c.y, spr, dx, dy));
+        }
         let p = &m.player;
         let raw = self.art.player_frame(p.facing, p.moving, m.tick_of_day);
         // a running cartwheel spins the sprite through a full turn
