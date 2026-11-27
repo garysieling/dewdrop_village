@@ -121,6 +121,38 @@ impl WasmGame {
         self.game.command(Command::Interact);
     }
 
+    /// Offer the held bag item to the nearest villager in reach.
+    pub fn give(&mut self) {
+        self.game.command(Command::Give);
+    }
+
+    /// Cycle which bag slot is held.
+    pub fn cycle_item(&mut self) {
+        self.game.command(Command::CycleItem);
+    }
+
+    /// Sprint toggle for a Run button (hold-to-run like Shift).
+    pub fn run(&mut self, on: bool) {
+        self.game.command(Command::Run(on));
+    }
+
+    /// The picker's choice: name + look-slot indices.
+    pub fn customize(&mut self, name: String, skin: u8, hair: u8, hat: u8,
+                     shirt: u8, pants: u8, shoes: u8) {
+        self.game.command(Command::Customize {
+            name,
+            look: dewdrop_core::session::Look { skin, hair, hat, shirt, pants, shoes },
+        });
+    }
+
+    /// What's held, for a bag line on the HUD ("a flower x5").
+    pub fn holding(&self) -> String {
+        match self.game.player.bag.get(self.game.player.held) {
+            Some((k, n)) => format!("{} x{}", k.name(), n),
+            None => String::new(),
+        }
+    }
+
     /// The purse, for the HUD.
     pub fn gold(&self) -> u32 {
         self.game.gold

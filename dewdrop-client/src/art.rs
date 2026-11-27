@@ -4,7 +4,7 @@
 //! placeholder", matching game2's fallback rule.
 
 use dewdrop_core::engine::Buffer;
-use dewdrop_core::session::{Dir, TILE};
+use dewdrop_core::session::{Dir, Look, TILE};
 
 /// Named sprite sets the view asks for.
 pub struct Art {
@@ -17,6 +17,8 @@ pub struct Art {
     pub pet_bowl: Buffer,
     pub seed_box: Buffer,
     pub bush: Buffer,
+    /// The closed farm gate over an exit gap
+    pub gate: Buffer,
     /// Walk frames: 16 cells (4 dirs x 4 frames, RD order up/left/down/right)
     /// when assets/rd/player-walk.png exists, else the 2-frame procedural
     /// (idle, step) pair.
@@ -80,6 +82,7 @@ impl Art {
             pet_bowl: asset(dir, "pet_bowl", sprite_bowl),
             seed_box: asset(dir, "seed_box", sprite_seedbox),
             bush: asset(dir, "bush", sprite_bush),
+            gate: asset(dir, "gate", sprite_gate),
             player: load_png(&format!("{}/player-walk.png", dir))
                 .map(|s| slice_strip(&s, WALK_CELL_W))
                 .unwrap_or_else(|| vec![sprite_player(false), sprite_player(true)]),
@@ -108,9 +111,10 @@ impl Art {
     fn dir_frame<'a>(frames: &'a [Buffer], facing: Dir, moving: bool, tick: u64) -> &'a Buffer {
         let d = match facing {
             Dir::Up => 0,
-            Dir::Left => 1,
+            // RD's side cells run mirrored vs our map: block 3 faces left
+            Dir::Left => 3,
             Dir::Down => 2,
-            Dir::Right => 3,
+            Dir::Right => 1,
         };
         &frames[d * 4 + if moving { (tick / 6) % 4 } else { 0 } as usize]
     }
@@ -137,6 +141,172 @@ impl Art {
         let fig = &self.npc_figs[palette as usize % self.npc_figs.len()];
         &fig[(moving && (tick / 10) % 2 == 0) as usize]
     }
+
+    /// Rebuild the player's 16-cell walk strip for a chosen look - the
+    /// picker's paper doll replaces whatever strip `load` found.
+    pub fn set_player_look(&mut self, look: &Look) {
+        self.player = (0..4)
+            .flat_map(|d| {
+                let dir = [Dir::Up, Dir::Left, Dir::Down, Dir::Right][d];
+                (0..4).map(move |f| figure(look, dir, f))
+            })
+            .collect();
+    }
+}
+
+// ---- the paper doll -----------------------------------------------------
+// The picker's option tables; `session::LOOK_OPTIONS` holds the counts.
+
+/// (label, rgb) per slot: skin tone, hair, hat, shirt, pants, shoes.
+pub const LOOK_TABLES: &[(&str, &[(&str, (u8, u8, u8))])] = &[
+    ("SKIN", &[
+        ("PALE", (250, 222, 190)),
+        ("TAN", (228, 178, 132)),
+        ("BROWN", (168, 114, 70)),
+        ("DEEP", (104, 66, 44)),
+    ]),
+    ("HAIR", &[
+        ("BROWN", (74, 48, 30)),
+        ("BLACK", (26, 20, 22)),
+        ("BLOND", (216, 178, 84)),
+        ("RED", (178, 68, 40)),
+    ]),
+    ("HAT", &[
+        ("NONE", (0, 0, 0)),
+        ("STRAW", (222, 196, 122)),
+        ("CAP", (64, 116, 196)),
+        ("BEANIE", (186, 64, 74)),
+    ]),
+    ("SHIRT", &[
+        ("DENIM", (70, 110, 170)),
+        ("RED", (198, 70, 70)),
+        ("GREEN", (66, 158, 90)),
+        ("GOLD", (218, 188, 78)),
+        ("PURPLE", (150, 84, 178)),
+        ("WHITE", (238, 236, 230)),
+        ("TEAL", (44, 160, 170)),
+        ("ORANGE", (230, 122, 60)),
+    ]),
+    ("PANTS", &[
+        ("JEANS", (58, 62, 86)),
+        ("BROWN", (88, 64, 44)),
+        ("BLACK", (48, 48, 56)),
+        ("PURPLE", (120, 80, 150)),
+        ("GREEN", (62, 92, 62)),
+        ("SKIRT", (176, 84, 110)),
+    ]),
+    ("SHOES", &[
+        ("BOOTS", (92, 62, 40)),
+        ("SNEAKERS", (224, 222, 216)),
+        ("SANDALS", (172, 128, 80)),
+        ("RED", (170, 52, 52)),
+        ("GREEN", (54, 112, 62)),
+        ("GOLD", (238, 200, 66)),
+    ]),
+];
+
+fn look_rgb(look: &Look) -> ((u8,u8,u8),(u8,u8,u8),(u8,u8,u8),(u8,u8,u8),(u8,u8,u8)) {
+    let pick = |slot: usize, i: u8| {
+        let t = LOOK_TABLES[slot].1;
+        t[i as usize % t.len()].1
+    };
+    (pick(0, look.skin), pick(1, look.hair), pick(3, look.shirt),
+     pick(4, look.pants), pick(5, look.shoes))
+}
+
+/// 16x24 paper-doll cell for the player - the picker's look drawn as a
+/// little farmer. `frame` 0 stands, 1-3 stride; `dir` shifts the hair and
+/// face so each way reads.
+pub fn figure(look: &Look, dir: Dir, frame: u8) -> Buffer {
+    let (skin, hair, shirt, pants, shoes) = look_rgb(look);
+    let hat = look.hat as usize % LOOK_TABLES[2].1.len();
+    let mut b = Buffer::new(16, 24);
+    // legs: stride frames swing them apart
+    let (l0, l1) = match frame % 4 {
+        1 => ((4, 16, 2, 5), (10, 15, 2, 6)),
+        3 => ((4, 15, 2, 6), (10, 16, 2, 5)),
+        _ => ((4, 16, 2, 5), (10, 16, 2, 5)),
+    };
+    b.rect(l0.0, l0.1, l0.2, l0.3, pants.0, pants.1, pants.2);
+    b.rect(l1.0, l1.1, l1.2, l1.3, pants.0, pants.1, pants.2);
+    // shoes under each leg
+    b.rect(l0.0 - 1, l0.1 + l0.3, 4, 3, shoes.0, shoes.1, shoes.2);
+    b.rect(l1.0 - 1, l1.1 + l1.3, 4, 3, shoes.0, shoes.1, shoes.2);
+    // torso + little arms
+    b.rect(3, 9, 10, 7, shirt.0, shirt.1, shirt.2);
+    let swing = if frame % 4 == 1 { 1 } else if frame % 4 == 3 { -1 } else { 0 };
+    b.rect(1, 10 + swing, 2, 5, skin.0, skin.1, skin.2);
+    b.rect(13, 10 - swing, 2, 5, skin.0, skin.1, skin.2);
+    // head
+    ellipse(&mut b, 8, 6, 5, 5, skin.0, skin.1, skin.2);
+    match dir {
+        Dir::Down => {
+            // face: two eyes; hair across the crown
+            ellipse(&mut b, 8, 4, 5, 3, hair.0, hair.1, hair.2);
+            b.set(6, 6, 30, 26, 30);
+            b.set(10, 6, 30, 26, 30);
+        }
+        Dir::Up => {
+            // back of the head is all hair
+            ellipse(&mut b, 8, 6, 5, 5, hair.0, hair.1, hair.2);
+        }
+        Dir::Left => {
+            ellipse(&mut b, 9, 4, 5, 3, hair.0, hair.1, hair.2);
+            b.set(4, 6, 30, 26, 30);
+        }
+        Dir::Right => {
+            ellipse(&mut b, 7, 4, 5, 3, hair.0, hair.1, hair.2);
+            b.set(11, 6, 30, 26, 30);
+        }
+    }
+    // hat sits over the hair: straw brim / cap / beanie
+    match hat {
+        1 => {
+            let h = LOOK_TABLES[2].1[1].1;
+            b.rect(1, 2, 14, 2, h.0, h.1, h.2);
+            b.rect(4, 0, 8, 3, h.0, h.1, h.2);
+        }
+        2 => {
+            let h = LOOK_TABLES[2].1[2].1;
+            b.rect(4, 0, 8, 3, h.0, h.1, h.2);
+            let brim = if dir == Dir::Left { 1 } else { 10 };
+            b.rect(brim, 2, 5, 2, h.0, h.1, h.2);
+        }
+        3 => {
+            let h = LOOK_TABLES[2].1[3].1;
+            b.rect(4, 0, 8, 4, h.0, h.1, h.2);
+            b.set(8, 0, 240, 240, 240);
+        }
+        _ => {}
+    }
+    b
+}
+
+/// A sprite rotated by `deg` (0-360) about its centre - the cartwheel.
+/// Integer-free on pixels is impossible here; one sprite per frame of a
+/// rare flourish, so a float rotate is cheap enough.
+pub fn rotated(src: &Buffer, deg: f32) -> Buffer {
+    let mut out = Buffer::new(src.width, src.height);
+    let (cx, cy) = (src.width as f32 / 2.0, src.height as f32 / 2.0);
+    let a = deg.to_radians();
+    let (sa, ca) = (a.sin(), a.cos());
+    for y in 0..src.height as i32 {
+        for x in 0..src.width as i32 {
+            let (dx, dy) = (x as f32 - cx, y as f32 - cy);
+            let sx = (ca * dx + sa * dy + cx) as i32;
+            let sy = (-sa * dx + ca * dy + cy) as i32;
+            if sx < 0 || sy < 0 || sx >= src.width as i32 || sy >= src.height as i32 {
+                continue;
+            }
+            let si = (sy as usize * src.width + sx as usize) * 4;
+            if src.pixels[si + 3] == 0 {
+                continue;
+            }
+            let di = (y as usize * src.width + x as usize) * 4;
+            out.pixels[di..di + 4].copy_from_slice(&src.pixels[si..si + 4]);
+        }
+    }
+    out
 }
 
 /// Placeholder looks for villagers without RD strips: (shirt, hair) RGB,
@@ -268,6 +438,23 @@ fn sprite_seedbox() -> Buffer {
     b.rect(1, 1, 14, 2, 122, 88, 44);
     b.rect(3, 4, 10, 1, 122, 88, 44);
     b.rect(3, 7, 10, 1, 122, 88, 44);
+    b
+}
+
+/// 16x16 - a closed farm gate: posts + a cross-brace, lighter wood than
+/// the fence so the exit still reads as a way out
+fn sprite_gate() -> Buffer {
+    let mut b = Buffer::new(16, 16);
+    for x in [1, 12] {
+        b.rect(x, 1, 3, 14, 150, 104, 58);
+        b.rect(x, 1, 3, 2, 122, 82, 46);
+    }
+    b.rect(0, 4, 16, 2, 170, 120, 70);
+    b.rect(0, 10, 16, 2, 170, 120, 70);
+    // diagonal brace
+    for k in 0..8 {
+        b.rect(4 + k, 5 + k / 2, 2, 1, 170, 120, 70);
+    }
     b
 }
 

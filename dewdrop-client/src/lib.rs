@@ -16,12 +16,13 @@ macro_rules! sayln {
 mod art;
 mod draw;
 pub mod record;
+pub mod text;
 mod view;
 
 #[cfg(test)]
 mod tests;
 
-pub use art::Art;
+pub use art::{figure, Art, LOOK_TABLES};
 pub use draw::{save_png, to_u32};
 pub use record::{
     capture_every, default_out, parse_script, run_recording, speed_preset, Format, RecordOpts,

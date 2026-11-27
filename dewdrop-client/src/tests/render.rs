@@ -85,6 +85,44 @@ fn recorder_writes_gif_and_apng() {
 }
 
 #[test]
+fn dialog_box_and_hud_draw() {
+    let mut game = Game::new_seeded(MAP_SEED);
+    let mut view = View::new(Art::load_fs("assets/rd", MAP_SEED));
+    let m0 = game.ui_model();
+    view.look_at(m0.player.x, m0.player.y);
+    let quiet = view.render(&m0, (-1, -1));
+    // stand beside a villager and talk - the box should appear
+    game.player.x = game.npcs[0].x + 1.0;
+    game.player.y = game.npcs[0].y;
+    game.command(dewdrop_core::session::Command::Talk);
+    let m1 = game.ui_model();
+    assert!(!m1.talk_log.is_empty(), "talk should have landed");
+    let chatted = view.render(&m1, (-1, -1));
+    // the bottom strip (the box) differs once a line shows
+    let band0 = &quiet.pixels[(quiet.height - 40) * quiet.width * 4..];
+    let band1 = &chatted.pixels[(chatted.height - 40) * chatted.width * 4..];
+    assert_ne!(band0, band1, "no dialogue box in the bottom band");
+    // the HUD day line drew ink in the top-left corner either way
+    let top0 = &quiet.pixels[..8 * quiet.width * 4];
+    assert!(top0.chunks_exact(4).any(|p| p[0] > 200 && p[1] > 200),
+        "HUD day text missing");
+}
+
+#[test]
+fn the_picker_look_builds_a_walk_strip() {
+    let mut art = Art::load_fs("assets/rd", MAP_SEED);
+    art.set_player_look(&dewdrop_core::session::Look {
+        skin: 2, hair: 3, hat: 1, shirt: 4, pants: 2, shoes: 1,
+    });
+    assert_eq!(art.player.len(), 16, "paper doll builds a full strip");
+    let f = art.player_frame(dewdrop_core::session::Dir::Down, true, 6);
+    assert!(f.pixels.chunks_exact(4).any(|p| p[3] > 0), "empty frame");
+    // and the look actually colours it: shirt purple-ish somewhere
+    assert!(f.pixels.chunks_exact(4).any(|p| p[0] > 120 && p[2] > 120),
+        "look colours missing");
+}
+
+#[test]
 fn recorder_writes_frame_sequences() {
     let dir = std::env::temp_dir().join(format!("dewdrop-frames-{}", std::process::id()));
     let out = dir.to_string_lossy().to_string();

@@ -15,7 +15,7 @@ pub mod tests;
 
 pub use map::{Exit, Ground, Map, StructKind, Structure};
 pub use model::{CropView, NpcView, PlayerView, StructView, UiModel};
-pub use npcs::Npc;
+pub use npcs::{ItemKind, Npc};
 pub use weather::{Season, Weather};
 
 use crate::engine::Rng;
@@ -28,7 +28,14 @@ pub const DAY_FRAMES: u64 = FPS as u64 * 120;
 /// World pixels per map tile.
 pub const TILE: i32 = 16;
 /// Player speed in tiles per second.
-pub const WALK_SPEED: f32 = 4.5;
+pub const WALK_SPEED: f32 = 5.5;
+/// Holding run nearly doubles it.
+pub const RUN_SPEED: f32 = 9.0;
+/// A running cartwheel lasts this many frames (~0.45s) and rolls roughly
+/// every few seconds of sustained sprint - pure flourish, no speed bonus.
+pub const CARTWHEEL_FRAMES: u8 = 27;
+/// Per-frame odds a running step starts a cartwheel.
+pub const CARTWHEEL_ODDS: f32 = 1.0 / (FPS as f32 * 5.0);
 
 /// Which way a sprite faces.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,6 +45,22 @@ pub enum Dir {
     Down,
     Left,
 }
+
+/// The player's chosen look - opaque indices into the client's option
+/// tables (skin tone, hair, hat, shirt, pants, shoes). The sim only
+/// stores it; `Command::Customize` sets it from the picker.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Look {
+    pub skin: u8,
+    pub hair: u8,
+    pub hat: u8,
+    pub shirt: u8,
+    pub pants: u8,
+    pub shoes: u8,
+}
+
+/// How many choices each look slot offers (the picker cycles these).
+pub const LOOK_OPTIONS: [u8; 6] = [4, 4, 4, 8, 6, 6];
 
 /// Everything a player can ask the sim to do. `command()` is the only way
 /// a client changes the world.
@@ -56,6 +79,14 @@ pub enum Command {
     Talk,
     /// Work the faced tile: plant empty soil, harvest a ripe crop
     Interact,
+    /// Offer the held bag item to the nearest villager in reach
+    Give,
+    /// Cycle which bag slot is held (skips empties)
+    CycleItem,
+    /// Sprint while held (Shift / a touch Run toggle)
+    Run(bool),
+    /// Set the farmer's name and look - the start-of-game picker
+    Customize { name: String, look: Look },
     /// Harness/debug only: force the sky (dump-frame --weather, tests).
     /// Never produced by real player input.
     SetWeather(Weather),
@@ -72,6 +103,17 @@ pub struct Player {
     /// A MoveTo/ClickMap target in tile coords
     pub target: Option<(f32, f32)>,
     pub moving: bool,
+    /// Shift-run is on (set by Command::Run)
+    pub running: bool,
+    /// Frames left in a running cartwheel flourish, 0 = not cartwheeling
+    pub cartwheel: u8,
+    /// From the start-of-game picker
+    pub name: String,
+    pub look: Look,
+    /// The gift satchel: (item, count) slots
+    pub bag: Vec<(ItemKind, u8)>,
+    /// Which bag slot a Give hands over
+    pub held: usize,
 }
 
 /// The authoritative world state.
@@ -151,6 +193,13 @@ impl Game {
             }
             Command::Talk => self.talk(),
             Command::Interact => self.interact(),
+            Command::Give => npcs::give(self),
+            Command::CycleItem => npcs::cycle_item(self),
+            Command::Run(on) => self.player.running = on,
+            Command::Customize { name, look } => {
+                self.player.name = name;
+                self.player.look = look;
+            }
             Command::SetWeather(w) => self.weather = w,
             Command::TogglePause => self.paused = !self.paused,
         }
@@ -211,7 +260,14 @@ impl Game {
         } else {
             Dir::Up
         };
-        let step = WALK_SPEED / FPS as f32;
+        let speed = if self.player.running { RUN_SPEED } else { WALK_SPEED };
+        // a running stride sometimes turns into a cartwheel
+        if self.player.cartwheel > 0 {
+            self.player.cartwheel -= 1;
+        } else if self.player.running && self.rng.chance(CARTWHEEL_ODDS) {
+            self.player.cartwheel = CARTWHEEL_FRAMES;
+        }
+        let step = speed / FPS as f32;
         let (ox, oy) = (self.player.x, self.player.y);
         let nx = ox + dir.0 * step;
         let ny = oy + dir.1 * step;
@@ -296,6 +352,12 @@ impl Game {
                 y: self.player.y,
                 facing: self.player.facing,
                 moving: self.player.moving,
+                running: self.player.running,
+                cartwheel: self.player.cartwheel,
+                name: self.player.name.clone(),
+                look: self.player.look,
+                bag: self.player.bag.clone(),
+                held: self.player.held,
             },
             paused: self.paused,
         }
@@ -318,6 +380,19 @@ impl Game {
         mix(self.player.moving as u64);
         mix(self.weather as u64);
         mix(self.gold as u64);
+        mix(self.player.held as u64);
+        mix(self.player.running as u64);
+        mix(self.player.cartwheel as u64);
+        mix(self.player.look.skin as u64);
+        mix(self.player.look.hair as u64);
+        mix(self.player.look.hat as u64);
+        mix(self.player.look.shirt as u64);
+        mix(self.player.look.pants as u64);
+        mix(self.player.look.shoes as u64);
+        for &(item, count) in &self.player.bag {
+            mix(item as u64);
+            mix(count as u64);
+        }
         for (i, g) in self.map.grounds.iter().enumerate() {
             if i % 37 == 0 {
                 mix(i as u64 ^ (*g as u64) << 8);
@@ -329,6 +404,8 @@ impl Game {
             mix(n.y.to_bits() as u64);
             mix(n.friendship as u64);
             mix(n.said as u64);
+            mix(n.gifts_week);
+            mix(n.gifts_used as u64);
         }
         // sorted so the digest doesn't depend on det-map insertion order
         let mut crops: Vec<(i32, i32, u8)> =

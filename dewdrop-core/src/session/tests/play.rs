@@ -73,3 +73,64 @@ fn days_advance() {
     assert_eq!(g.day, 2);
     assert!(g.tick_of_day < DAY_FRAMES);
 }
+
+#[test]
+fn the_farm_edge_can_t_be_walked_off() {
+    let mut g = Game::new_seeded(1);
+    // the closed gates stand in the exit gaps - walking south down the
+    // village path must stop at the gate, not wander off the world
+    g.command(Command::MoveTo(24.0, 35.0));
+    run(&mut g, 900);
+    assert!(g.player.y < 33.5, "walked through the south gate (y={})", g.player.y);
+    // and the meadow gate too
+    let mut g = Game::new_seeded(1);
+    g.command(Command::MoveTo(47.0, 10.0));
+    run(&mut g, 900);
+    assert!(g.player.x < 45.5, "walked through the meadow gate (x={})", g.player.x);
+}
+
+#[test]
+fn shift_runs_faster() {
+    let mut g = Game::new_seeded(1);
+    g.command(Command::Walk(0.0, 1.0));
+    run(&mut g, 60);
+    let walked = g.player.y - 10.0;
+    let mut g = Game::new_seeded(1);
+    g.command(Command::Run(true));
+    g.command(Command::Walk(0.0, 1.0));
+    run(&mut g, 60);
+    let ran = g.player.y - 10.0;
+    assert!(ran > walked * 1.5, "run {} vs walk {}", ran, walked);
+}
+
+#[test]
+fn running_eventually_cartwheels() {
+    let mut g = Game::new_seeded(1);
+    g.command(Command::Run(true));
+    g.command(Command::Walk(0.0, 1.0));
+    let mut saw = false;
+    for _ in 0..(FPS * 12) {
+        g.update();
+        if g.player.cartwheel > 0 {
+            saw = true;
+        }
+        // keep moving the whole time - a cartwheel doesn't stop the run
+    }
+    assert!(saw, "12s of running should cartwheel at least once");
+    // and the model exposes it so the view can spin the sprite
+    let m = g.ui_model();
+    assert!(m.player.cartwheel <= CARTWHEEL_FRAMES);
+}
+
+#[test]
+fn customize_sets_name_and_look() {
+    let mut g = Game::new_seeded(1);
+    g.command(Command::Customize {
+        name: "willow".into(),
+        look: Look { skin: 3, hair: 1, hat: 0, shirt: 5, pants: 2, shoes: 4 },
+    });
+    let m = g.ui_model();
+    assert_eq!(m.player.name, "willow");
+    assert_eq!(m.player.look.hat, 0);
+    assert_eq!(m.player.look.shirt, 5);
+}

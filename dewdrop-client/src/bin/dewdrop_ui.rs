@@ -14,7 +14,8 @@
 //!        like game2's GAME2_DUMP_WALK
 
 use dewdrop_client::{self as client, Art, View};
-use dewdrop_core::session::{Command, Game, StructKind, Weather};
+use dewdrop_core::engine::Buffer;
+use dewdrop_core::session::{Command, Dir, Game, Look, StructKind, Weather, LOOK_OPTIONS};
 
 fn arg<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
     args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).map(|s| s.as_str())
@@ -25,6 +26,18 @@ fn dump_frame(args: &[String]) -> ! {
     let seed: u64 = arg(args, "--seed").and_then(|v| v.parse().ok()).unwrap_or(1);
     let out = arg(args, "--out").unwrap_or("dump.png").to_string();
     let mut game = Game::new_seeded(seed);
+    // DEWDROP_LOOK=name,skin,hair,hat,shirt,pants,shoes - shot a custom farmer
+    if let Ok(v) = std::env::var("DEWDROP_LOOK") {
+        let p: Vec<u8> = v.split(',').skip(1).filter_map(|s| s.parse().ok()).collect();
+        if p.len() == 6 {
+            let name = v.split(',').next().unwrap_or("").to_string();
+            let look = Look {
+                skin: p[0], hair: p[1], hat: p[2],
+                shirt: p[3], pants: p[4], shoes: p[5],
+            };
+            game.command(Command::Customize { name, look });
+        }
+    }
     if let Some(w) = arg(args, "--weather") {
         let w = match w {
             "rain" => Weather::Rain,
@@ -33,6 +46,7 @@ fn dump_frame(args: &[String]) -> ! {
         game.command(Command::SetWeather(w));
     }
     let mut view = View::new(Art::load_fs("assets/rd", seed));
+    view.art.set_player_look(&game.player.look);
     view.zoom = arg(args, "--zoom").and_then(|v| v.parse().ok()).unwrap_or(2.0);
 
     // camera: --cam, else --focus, else the player
@@ -90,6 +104,115 @@ fn dump_frame(args: &[String]) -> ! {
     }
 }
 
+/// The start-of-game screen: type a name, cycle the look rows, watch the
+/// paper doll walk. Enter starts with the pick; Escape skips it (the
+/// design's default farmer).
+#[cfg(not(target_arch = "wasm32"))]
+fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
+    use minifb::Key;
+    const KEYS: &[(Key, char)] = &[
+        (Key::A, 'a'), (Key::B, 'b'), (Key::C, 'c'), (Key::D, 'd'), (Key::E, 'e'),
+        (Key::F, 'f'), (Key::G, 'g'), (Key::H, 'h'), (Key::I, 'i'), (Key::J, 'j'),
+        (Key::K, 'k'), (Key::L, 'l'), (Key::M, 'm'), (Key::N, 'n'), (Key::O, 'o'),
+        (Key::P, 'p'), (Key::Q, 'q'), (Key::R, 'r'), (Key::S, 's'), (Key::T, 't'),
+        (Key::U, 'u'), (Key::V, 'v'), (Key::W, 'w'), (Key::X, 'x'), (Key::Y, 'y'),
+        (Key::Z, 'z'), (Key::Space, ' '),
+    ];
+    let mut name = String::new();
+    let mut look = Look { skin: 1, hair: 2, hat: 1, shirt: 0, pants: 0, shoes: 0 };
+    let mut sel = 0usize; // 0 = name row, then the six look slots
+    let rows = ["NAME", "SKIN", "HAIR", "HAT", "SHIRT", "PANTS", "SHOES"];
+    let mut f = 0u64;
+    while win.is_open() {
+        if win.is_key_pressed(Key::Enter, minifb::KeyRepeat::No)
+            || win.is_key_pressed(Key::Escape, minifb::KeyRepeat::No)
+        {
+            return (name.trim().to_string(), look);
+        }
+        if win.is_key_pressed(Key::Up, minifb::KeyRepeat::No) {
+            sel = (sel + rows.len() - 1) % rows.len();
+        }
+        if win.is_key_pressed(Key::Down, minifb::KeyRepeat::No) {
+            sel = (sel + 1) % rows.len();
+        }
+        let (l, r) = (
+            win.is_key_pressed(Key::Left, minifb::KeyRepeat::No),
+            win.is_key_pressed(Key::Right, minifb::KeyRepeat::No),
+        );
+        if sel > 0 && (l || r) {
+            let slot = sel - 1;
+            let n = LOOK_OPTIONS[slot];
+            let cur = match slot {
+                0 => &mut look.skin,
+                1 => &mut look.hair,
+                2 => &mut look.hat,
+                3 => &mut look.shirt,
+                4 => &mut look.pants,
+                _ => &mut look.shoes,
+            };
+            *cur = if r { (*cur + 1) % n } else { (*cur + n - 1) % n };
+        }
+        if sel == 0 {
+            for &(k, c) in KEYS {
+                if win.is_key_pressed(k, minifb::KeyRepeat::No) && name.len() < 12 {
+                    name.push(c);
+                }
+            }
+            if win.is_key_pressed(Key::Backspace, minifb::KeyRepeat::No) {
+                name.pop();
+            }
+        }
+
+        // draw the screen
+        let mut b = Buffer::filled(w, h, 26, 40, 30);
+        b.rect(0, h as i32 - 90, w as i32, 90, 36, 52, 36);
+        client::text::text_sh(&mut b, 24, 18, 4, (252, 240, 180), "WHO ARE YOU?");
+        for (i, row) in rows.iter().enumerate() {
+            let y = 90 + i as i32 * 26;
+            let on = i == sel;
+            let rgb = if on { (252, 224, 110) } else { (214, 216, 204) };
+            if on {
+                client::text::text_sh(&mut b, 26, y, 2, (252, 224, 110), ">");
+            }
+            client::text::text_sh(&mut b, 44, y, 2, rgb, row);
+            let value = if i == 0 {
+                let caret = if f / 30 % 2 == 0 { "_" } else { "" };
+                if name.is_empty() { format!("{}", caret) } else { format!("{}{}", name, caret) }
+            } else {
+                let slot = i - 1;
+                let cur = match slot {
+                    0 => look.skin, 1 => look.hair, 2 => look.hat,
+                    3 => look.shirt, 4 => look.pants, _ => look.shoes,
+                };
+                let t = client::LOOK_TABLES[slot].1;
+                format!("< {} >", t[cur as usize % t.len()].0)
+            };
+            client::text::text_sh(&mut b, 150, y, 2, rgb, &value);
+        }
+        // the paper doll, walking in place
+        let fr = (f / 12 % 4) as u8;
+        let doll = client::figure(&look, Dir::Down, fr);
+        let scale = 7;
+        let px = w as i32 - doll.width as i32 * scale - 80;
+        let py = h as i32 - doll.height as i32 * scale - 120;
+        for yy in 0..doll.height as i32 * scale {
+            for xx in 0..doll.width as i32 * scale {
+                let si = ((yy / scale) as usize * doll.width + (xx / scale) as usize) * 4;
+                if doll.pixels[si + 3] == 0 {
+                    continue;
+                }
+                let di = ((py + yy) as usize * w + (px + xx) as usize) * 4;
+                b.pixels[di..di + 4].copy_from_slice(&doll.pixels[si..si + 4]);
+            }
+        }
+        client::text::text_sh(&mut b, 24, h as i32 - 34, 2, (200, 208, 190),
+            "ARROWS CHOOSE - TYPE YOUR NAME - ENTER STARTS");
+        let _ = win.update_with_buffer(&client::to_u32(&b), w, h);
+        f += 1;
+    }
+    (String::new(), look)
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 fn window(args: &[String]) {
     use minifb::{Key, MouseButton, MouseMode, Window, WindowOptions};
@@ -118,6 +241,13 @@ fn window(args: &[String]) {
     };
     win.set_target_fps(60);
 
+    // who are you? - unless --no-pick (scripted/screenshot runs)
+    if !args.iter().any(|a| a == "--no-pick") {
+        let (name, look) = pick_farmer(&mut win, view.w, view.h);
+        game.command(Command::Customize { name, look });
+        view.art.set_player_look(&look);
+    }
+
     let mut frame: u64 = 0;
     let mut spoken = 0usize;
     let mut happened = 0usize;
@@ -137,6 +267,10 @@ fn window(args: &[String]) {
             d.0 += 1.0;
         }
         game.command(Command::Walk(d.0, d.1));
+        // Shift runs (and running sometimes turns into a cartwheel)
+        game.command(Command::Run(
+            win.is_key_down(Key::LeftShift) || win.is_key_down(Key::RightShift),
+        ));
         if win.is_key_pressed(Key::P, minifb::KeyRepeat::No) {
             game.command(Command::TogglePause);
         }
@@ -145,6 +279,12 @@ fn window(args: &[String]) {
         }
         if win.is_key_pressed(Key::F, minifb::KeyRepeat::No) {
             game.command(Command::Interact);
+        }
+        if win.is_key_pressed(Key::G, minifb::KeyRepeat::No) {
+            game.command(Command::Give);
+        }
+        if win.is_key_pressed(Key::Q, minifb::KeyRepeat::No) {
+            game.command(Command::CycleItem);
         }
         // click-to-move, through the camera
         if win.get_mouse_down(MouseButton::Left) {

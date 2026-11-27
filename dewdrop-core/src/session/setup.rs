@@ -65,9 +65,16 @@ pub fn new_seeded(seed: u64) -> Game {
         }
     }
 
-    // Exits: where the paths lead when more maps land
+    // Exits: where the paths lead when more maps land. Closed gates stand
+    // in them for now - solid, so the farm's edge can't be walked off.
     map.exits.push(Exit { x: 23, y: 33, w: 3, h: 1, label: "to the village" });
     map.exits.push(Exit { x: 45, y: 9, w: 1, h: 3, label: "to the Meadows" });
+    for x in 23..=25 {
+        map.add(StructKind::Gate, x, 33, 1, 1);
+    }
+    for y in 9..=11 {
+        map.add(StructKind::Gate, 45, y, 1, 1);
+    }
 
     // --- seeded scatter (cosmetic only) ---
     // trees: thick along the top band, sparser down the left edge -
@@ -111,6 +118,24 @@ pub fn new_seeded(seed: u64) -> Game {
             walk: (0.0, 0.0),
             target: None,
             moving: false,
+            running: false,
+            cartwheel: 0,
+            name: String::new(),
+            // the design's farmer: straw hat, denim - the picker's default
+            look: super::Look { skin: 1, hair: 2, hat: 1, shirt: 0, pants: 0, shoes: 0 },
+            // a starter satchel of gifts - Haveir's store comes later
+            bag: vec![
+                (super::npcs::ItemKind::Flower, 5),
+                (super::npcs::ItemKind::Food, 3),
+                (super::npcs::ItemKind::Art, 2),
+                (super::npcs::ItemKind::Weapon, 1),
+                (super::npcs::ItemKind::Doll, 1),
+                (super::npcs::ItemKind::Book, 1),
+                (super::npcs::ItemKind::Tea, 1),
+                (super::npcs::ItemKind::Soda, 1),
+                (super::npcs::ItemKind::Trash, 2),
+            ],
+            held: 0,
         },
         frame: 0,
         tick_of_day: 0,

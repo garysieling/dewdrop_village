@@ -27,6 +27,9 @@ pub enum StructKind {
     /// The "supply seed" crate by the house
     SeedBox,
     Bush,
+    /// A closed farm gate over an exit gap - solid until the map it
+    /// leads to exists
+    Gate,
 }
 
 /// A placed structure: a tile-aligned footprint. All are solid for now.

@@ -22,6 +22,64 @@ pub const AMBLE_SPEED: f32 = 2.0;
 pub const AMBLE_ODDS: f32 = 1.0 / 240.0;
 /// How far from their anchor a stroll may wander, tiles.
 pub const AMBLE_RANGE: i32 = 3;
+/// Canon's gift cadence: two per villager per week.
+pub const GIFTS_PER_WEEK: u8 = 2;
+
+/// Gift categories - the sheets' likes/dislikes translated into
+/// giveable things (design/npcs.md). A held item is one of these.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ItemKind {
+    Flower,
+    Art,
+    Food,
+    Weapon,
+    Book,
+    Doll,
+    Tea,
+    Fish,
+    Soda,
+    Trash,
+}
+
+impl ItemKind {
+    pub fn name(&self) -> &'static str {
+        match self {
+            ItemKind::Flower => "a flower",
+            ItemKind::Art => "a sketch",
+            ItemKind::Food => "a snack",
+            ItemKind::Weapon => "a little sword",
+            ItemKind::Book => "a book",
+            ItemKind::Doll => "a doll",
+            ItemKind::Tea => "some tea",
+            ItemKind::Fish => "a fish",
+            ItemKind::Soda => "a soda",
+            ItemKind::Trash => "a scrap of trash",
+        }
+    }
+}
+
+/// How a gift lands, with canon point values (+80/-40 scale, our meter
+/// is 100 pts a star).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reaction {
+    Loved,
+    Liked,
+    Neutral,
+    Disliked,
+    Hated,
+}
+
+impl Reaction {
+    pub fn points(&self) -> i32 {
+        match self {
+            Reaction::Loved => 80,
+            Reaction::Liked => 45,
+            Reaction::Neutral => 20,
+            Reaction::Disliked => -20,
+            Reaction::Hated => -40,
+        }
+    }
+}
 
 /// A villager on the map.
 pub struct Npc {
@@ -40,6 +98,10 @@ pub struct Npc {
     pub friendship: u32,
     /// The last day a talk gave points - the once-a-day rule.
     pub talk_pts_day: u64,
+    /// The week `gifts_used` counts (day-1)/7 - the 2/week rule.
+    pub gifts_week: u64,
+    /// Gifts accepted this week.
+    pub gifts_used: u8,
     /// Lines said so far; picks round-robin so repeats are deterministic.
     pub said: u32,
     /// Things they say, grounded in their character sheet.
@@ -55,6 +117,85 @@ impl Npc {
     /// The design's star meter, 0-10.
     pub fn stars(&self) -> u32 {
         (self.friendship / PTS_PER_STAR).min(MAX_PTS / PTS_PER_STAR)
+    }
+
+    /// How a gift lands, by this villager's character-sheet tastes.
+    pub fn reaction(&self, item: ItemKind) -> Reaction {
+        let t = taste(self.id);
+        if t.loves.contains(&item) {
+            Reaction::Loved
+        } else if t.hates.contains(&item) {
+            Reaction::Hated
+        } else if t.dislikes.contains(&item) {
+            Reaction::Disliked
+        } else if t.likes.contains(&item) {
+            Reaction::Liked
+        } else {
+            Reaction::Neutral
+        }
+    }
+}
+
+/// A villager's tastes, translated from their character sheet's
+/// likes/dislikes (design/npcs.md) into gift categories. `love_line` and
+/// `hate_line` are the flavor they answer with; middling reactions get
+/// generic lines.
+pub struct Taste {
+    pub loves: &'static [ItemKind],
+    pub likes: &'static [ItemKind],
+    pub dislikes: &'static [ItemKind],
+    pub hates: &'static [ItemKind],
+    pub love_line: &'static str,
+    pub hate_line: &'static str,
+}
+
+pub fn taste(id: u8) -> Taste {
+    let t = |loves: &'static [ItemKind], likes: &'static [ItemKind],
+             dislikes: &'static [ItemKind], hates: &'static [ItemKind],
+             love_line, hate_line| Taste {
+        loves, likes, dislikes, hates, love_line, hate_line,
+    };
+    match id {
+        // Mary: likes animals/friends/nature; dislikes trash, dead things,
+        // weeds, upsetting her animals
+        0 => t(
+            &[ItemKind::Flower],
+            &[ItemKind::Food],
+            &[ItemKind::Weapon],
+            &[ItemKind::Trash],
+            "For me? That's real sweet - the hens will hear about this.",
+            "A piece of junk? Mary doesn't keep trash, dear.",
+        ),
+        // Marigold: monster things, food, swords; hates ladylike + fish
+        1 => t(
+            &[ItemKind::Weapon],
+            &[ItemKind::Food],
+            &[ItemKind::Doll, ItemKind::Fish],
+            &[],
+            "Whoa - is that a real blade? Okay, you're officially cool.",
+            "...What am I supposed to do with this?",
+        ),
+        // Cleo: art, drawing, nature, fancy talk; dislikes dead nature +
+        // fish
+        2 => t(
+            &[ItemKind::Art],
+            &[ItemKind::Flower, ItemKind::Book],
+            &[ItemKind::Fish, ItemKind::Trash],
+            &[],
+            "You drew this?! The lines are amazing - I'm keeping it forever.",
+            "Oh... um. It's very, uh, you. Thanks anyway?",
+        ),
+        // Lena: flowers, handmade art, talking; dislikes soda, trash,
+        // daffodils, being lonely
+        3 => t(
+            &[ItemKind::Flower],
+            &[ItemKind::Art],
+            &[ItemKind::Soda],
+            &[ItemKind::Trash],
+            "A flower! You remembered - this is going on my desk!",
+            "That's... a weird gift, honestly. I still like you though.",
+        ),
+        _ => t(&[], &[], &[], &[], "Thanks!", "Oh."),
     }
 }
 
@@ -74,6 +215,8 @@ pub fn cast() -> Vec<Npc> {
         moving: false,
         friendship: 0,
         talk_pts_day: 0,
+        gifts_week: 0,
+        gifts_used: 0,
         said: 0,
         lines,
         strip,
@@ -153,6 +296,79 @@ pub fn step(game: &mut super::Game) {
             }
         }
     }
+}
+
+/// Offer the held item to the nearest villager in talk reach. Canon's
+/// cadence: two gifts a week each; the reaction follows their character
+/// sheet, scoring canon points (+80 loved .. -40 hated). The item is only
+/// consumed when the gift lands.
+pub fn give(game: &mut super::Game) {
+    let (px, py) = (game.player.x, game.player.y);
+    let Some(i) = game
+        .npcs
+        .iter()
+        .enumerate()
+        .map(|(i, n)| (i, (n.x - px).hypot(n.y - py)))
+        .filter(|(_, d)| *d <= TALK_REACH)
+        .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap())
+        .map(|(i, _)| i)
+    else {
+        return;
+    };
+    let Some(&(item, _)) = game.player.bag.get(game.player.held) else {
+        game.event_log.push(format!("day {} - your bag is empty", game.day));
+        return;
+    };
+    let week = (game.day - 1) / 7;
+    let n = &mut game.npcs[i];
+    if n.gifts_week != week {
+        n.gifts_week = week;
+        n.gifts_used = 0;
+    }
+    if n.gifts_used >= GIFTS_PER_WEEK {
+        let name = n.name;
+        game.talk_log.push(format!(
+            "day {} - {}: I can't take another gift this week!",
+            game.day, name
+        ));
+        return;
+    }
+    n.gifts_used += 1;
+    let reaction = n.reaction(item);
+    let t = taste(n.id);
+    let line = match reaction {
+        Reaction::Loved => t.love_line,
+        Reaction::Hated => t.hate_line,
+        Reaction::Liked => "Oh, nice - I like this!",
+        Reaction::Disliked => "Hm. Not really my thing, sorry.",
+        Reaction::Neutral => "Oh, thanks.",
+    };
+    let pts = reaction.points();
+    n.friendship = (n.friendship as i64 + pts as i64).clamp(0, MAX_PTS as i64) as u32;
+    n.facing = facing_of(px - n.x, py - n.y);
+    game.player.facing = facing_of(n.x - px, n.y - py);
+    let name = n.name;
+    game.talk_log
+        .push(format!("day {} - {}: {}", game.day, name, line));
+    // consume one of the held item
+    let held = game.player.held;
+    let slot = &mut game.player.bag[held];
+    slot.1 -= 1;
+    if slot.1 == 0 {
+        game.player.bag.remove(held);
+        if game.player.held >= game.player.bag.len() {
+            game.player.held = game.player.bag.len().saturating_sub(1);
+        }
+    }
+}
+
+/// Cycle which bag slot the player is holding (skips empties).
+pub fn cycle_item(game: &mut super::Game) {
+    if game.player.bag.is_empty() {
+        game.player.held = 0;
+        return;
+    }
+    game.player.held = (game.player.held + 1) % game.player.bag.len();
 }
 
 /// The coarse 4-way facing for a unit direction.

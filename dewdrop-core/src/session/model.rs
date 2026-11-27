@@ -3,8 +3,9 @@
 //! data - no `Game` internals, no probe truth.
 
 use super::map::{Exit, Ground, StructKind};
+use super::npcs::ItemKind;
 use super::weather::{Season, Weather};
-use super::Dir;
+use super::{Dir, Look};
 
 #[derive(Debug, Clone)]
 pub struct StructView {
@@ -48,6 +49,18 @@ pub struct PlayerView {
     pub y: f32,
     pub facing: Dir,
     pub moving: bool,
+    /// Sprint is on (Shift)
+    pub running: bool,
+    /// >0 while a running cartwheel plays out - the view rotates them
+    pub cartwheel: u8,
+    /// From the start-of-game picker
+    pub name: String,
+    /// Their chosen appearance - indices into the client's look tables
+    pub look: Look,
+    /// The gift satchel (item, count) - G gives the held slot
+    pub bag: Vec<(ItemKind, u8)>,
+    /// Which bag slot Give hands over
+    pub held: usize,
 }
 
 /// One frame, as a player is allowed to see it.

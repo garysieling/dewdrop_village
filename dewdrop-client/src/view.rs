@@ -6,6 +6,7 @@ use dewdrop_core::engine::Buffer;
 use dewdrop_core::session::*;
 use super::art::Art;
 use super::draw::tile_jitter;
+use super::text;
 
 /// Screen output size in pixels.
 pub const SCREEN_W: usize = 960;
@@ -52,6 +53,7 @@ impl View {
             StructKind::PetBowl => &art.pet_bowl,
             StructKind::SeedBox => &art.seed_box,
             StructKind::Bush => &art.bush,
+            StructKind::Gate => &art.gate,
         }
     }
 
@@ -143,7 +145,16 @@ impl View {
             })
             .collect();
         let p = &m.player;
-        let spr = self.art.player_frame(p.facing, p.moving, m.tick_of_day);
+        let raw = self.art.player_frame(p.facing, p.moving, m.tick_of_day);
+        // a running cartwheel spins the sprite through a full turn
+        let spun;
+        let spr = if p.cartwheel > 0 {
+            let prog = 1.0 - p.cartwheel as f32 / CARTWHEEL_FRAMES as f32;
+            spun = super::art::rotated(raw, prog * 360.0);
+            &spun
+        } else {
+            raw
+        };
         walkers.push((
             p.y,
             spr,
@@ -196,6 +207,50 @@ impl View {
                     out.set_blend(x0 - k / 2, y0 + k, 200, 215, 235, 95);
                 }
             }
+        }
+
+        // name tags over the villagers + the player's picked name
+        let z = self.zoom.max(0.05);
+        let name_at = |out: &mut Buffer, wx: f32, wy: f32, spr_h: i32, name: &str| {
+            let sx = ((wx * TILE as f32 - self.cam_x) * z) as i32;
+            let sy = ((wy * TILE as f32 - self.cam_y) * z) as i32 - spr_h - 10;
+            text::text_sh(out, sx - text::text_w(name) / 2, sy, 1, (250, 246, 230), name);
+        };
+        for n in &m.npcs {
+            name_at(&mut out, n.x, n.y, 20, n.name);
+        }
+        if !m.player.name.is_empty() {
+            name_at(&mut out, m.player.x, m.player.y, 24, &m.player.name);
+        }
+
+        // HUD: the day, the purse, and what's held for gifting
+        let day_line = format!("DAY {} OF {:?}", m.day_of_season, m.season).to_uppercase();
+        text::text_sh(&mut out, 6, 4, 2, (252, 246, 220), &day_line);
+        let purse = format!("{}G", m.gold);
+        text::text_sh(&mut out, self.w as i32 - text::text_w(&purse) * 2 - 8, 4, 2,
+                      (252, 220, 110), &purse);
+        if let Some(&(item, n)) = m.player.bag.get(m.player.held) {
+            let held = format!("HOLDING {} X{} - G GIVE - Q NEXT", item.name(), n).to_uppercase();
+            text::text_sh(&mut out, 6, 16, 1, (220, 224, 210), &held);
+        }
+
+        // the dialogue box: the last thing said, where a player can see it
+        if let Some(last) = m.talk_log.last() {
+            let bh = 34;
+            let by = self.h as i32 - bh - 6;
+            for yy in by..by + bh {
+                for xx in 6..self.w as i32 - 6 {
+                    out.set_blend(xx, yy, 24, 28, 40, 210);
+                }
+            }
+            out.rect(6, by, self.w as i32 - 12, 1, 140, 150, 170);
+            let tail = m.talk_log.len().saturating_sub(2);
+            for (row, line) in m.talk_log[tail..].iter().enumerate() {
+                let s: String = line.chars().take(150).collect();
+                text::text_sh(&mut out, 12, by + 5 + row as i32 * 12, 2,
+                              (248, 244, 228), &s);
+            }
+            let _ = last;
         }
         out
     }
