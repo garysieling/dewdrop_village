@@ -138,6 +138,11 @@ pub struct Game {
     pub paused: bool,
     /// The village cast on this map
     pub npcs: Vec<npcs::Npc>,
+    /// Which world `map`/`npcs` hold ("farm" / "village")
+    pub loc: &'static str,
+    /// The other world, swapped in when an exit is stepped on:
+    /// (name, map, its cast)
+    pub away: Option<(&'static str, Map, Vec<npcs::Npc>)>,
     /// Every line spoken to the player (talk transcripts, day-prefixed)
     pub talk_log: Vec<String>,
     /// Today's sky - rolled at each midnight, Sunny on day 1
@@ -182,6 +187,46 @@ impl Game {
         }
         self.step_player();
         npcs::step(self);
+        self.check_exit();
+    }
+
+    /// Standing on an open exit swaps worlds: the current map + cast go
+    /// into `away`, the other world comes back, and the player lands at
+    /// the exit's entry point.
+    fn check_exit(&mut self) {
+        let (px, py) = (self.player.x as i32, self.player.y as i32);
+        let Some(e) = self
+            .map
+            .exits
+            .iter()
+            .find(|e| {
+                !e.to.is_empty()
+                    && px >= e.x
+                    && px < e.x + e.w
+                    && py >= e.y
+                    && py < e.y + e.h
+            })
+            .cloned()
+        else {
+            return;
+        };
+        let Some((name, map, npcs)) = self.away.take() else {
+            return;
+        };
+        if name != e.to {
+            self.away = Some((name, map, npcs));
+            return;
+        }
+        let old_loc = self.loc;
+        let old_map = std::mem::replace(&mut self.map, map);
+        let old_npcs = std::mem::replace(&mut self.npcs, npcs);
+        self.loc = name;
+        self.away = Some((old_loc, old_map, old_npcs));
+        self.player.x = e.ex;
+        self.player.y = e.ey;
+        self.player.target = None;
+        self.player.walk = (0.0, 0.0);
+        self.event_log.push(format!("day {} - {}", self.day, e.label));
     }
 
     pub fn command(&mut self, cmd: Command) {
@@ -315,6 +360,7 @@ impl Game {
     pub fn ui_model(&self) -> UiModel {
         UiModel {
             seed: self.seed,
+            loc: self.loc,
             day: self.day,
             tick_of_day: self.tick_of_day,
             day_frames: DAY_FRAMES,
@@ -403,6 +449,8 @@ impl Game {
         mix(self.weather as u64);
         mix(self.gold as u64);
         mix(self.flags.len() as u64);
+        mix(self.loc.len() as u64);
+        mix(self.away.as_ref().map(|a| a.1.structures.len() as u64).unwrap_or(0));
         mix(self.player.held as u64);
         mix(self.player.running as u64);
         mix(self.player.cartwheel as u64);

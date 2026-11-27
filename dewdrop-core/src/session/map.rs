@@ -30,6 +30,12 @@ pub enum StructKind {
     /// A closed farm gate over an exit gap - solid until the map it
     /// leads to exists
     Gate,
+    /// A village storefront - Haveir's grocery, Rin's furniture
+    Shop,
+    /// A villager's home, smaller than the farmhouse
+    VillageHouse,
+    /// The notice board with requests (ideas.jpg)
+    NoticeBoard,
 }
 
 /// A placed structure: a tile-aligned footprint. All are solid for now.
@@ -42,7 +48,9 @@ pub struct Structure {
     pub h: i32,
 }
 
-/// A named map edge the paths lead to.
+/// A named map edge the paths lead to. `to` is the destination world's
+/// name; `ex`/`ey` where the player lands inside it. A `Gate` structure
+/// over the tiles keeps it closed until that world exists.
 #[derive(Debug, Clone)]
 pub struct Exit {
     pub x: i32,
@@ -50,6 +58,11 @@ pub struct Exit {
     pub w: i32,
     pub h: i32,
     pub label: &'static str,
+    /// Destination world name, or "" for a gated stub
+    pub to: &'static str,
+    /// Where you arrive in the destination, tile coords
+    pub ex: f32,
+    pub ey: f32,
 }
 
 pub struct Map {

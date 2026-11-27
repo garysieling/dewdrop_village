@@ -202,6 +202,101 @@ pub fn taste(id: u8) -> Taste {
             "A flower! You remembered - this is going on my desk!",
             "That's... a weird gift, honestly. I still like you though.",
         ),
+        // Olivia: clothes, flowers, makeup, compliments; hates ugly/dirt/
+        // old things/trash/fish
+        4 => t(
+            &[ItemKind::Doll],
+            &[ItemKind::Flower],
+            &[ItemKind::Fish, ItemKind::Trash],
+            &[],
+            "For me? It matches my dress PERFECTLY.",
+            "Ew. That's... actually kind of ugly? Keep it.",
+        ),
+        // Nora: art, friends, animals, crafts; hates anything that harms
+        // nature, fish, weeds
+        5 => t(
+            &[ItemKind::Art],
+            &[ItemKind::Flower],
+            &[ItemKind::Trash],
+            &[ItemKind::Fish],
+            "You made this? Handmade gifts are the BEST kind.",
+            "This... hurt something to exist, didn't it.",
+        ),
+        // Jackson: food, dogs, Olivia, basketball; hates cats/trash
+        6 => t(
+            &[ItemKind::Food],
+            &[ItemKind::Weapon],
+            &[ItemKind::Doll],
+            &[ItemKind::Trash],
+            "Whoa, FOOD?! You're the best. Second best after Olivia.",
+            "Uh. That's garbage, man. Literally.",
+        ),
+        // Haveir: family, his store, food from his ingredients; hates
+        // the "Fast Mart" and empty shelves
+        7 => t(
+            &[ItemKind::Food],
+            &[ItemKind::Flower],
+            &[],
+            &[ItemKind::Trash],
+            "You brought me FOOD? Ha! A grocer's dream customer.",
+            "I sell goods, not garbage, friend.",
+        ),
+        // Carlee: her family, flowers, tea, plants; hates weapons in the
+        // house, fish
+        8 => t(
+            &[ItemKind::Tea],
+            &[ItemKind::Flower],
+            &[ItemKind::Weapon, ItemKind::Fish],
+            &[],
+            "Tea! You remembered. Sit, sit - tell me everything.",
+            "Oh... please keep those things away from the house.",
+        ),
+        // Josh: drinks, pizza, being alone; hates tea/flowers/talking
+        9 => t(
+            &[ItemKind::Soda],
+            &[ItemKind::Food],
+            &[ItemKind::Flower, ItemKind::Tea],
+            &[],
+            "Soda. Huh. You may continue existing near me.",
+            "...Why would you give me this.",
+        ),
+        // Adrian: math, jokes; hates bullies/unfair things/cats
+        10 => t(
+            &[ItemKind::Book],
+            &[ItemKind::Food],
+            &[ItemKind::Doll],
+            &[],
+            "A book! The best gift is a bound collection of pages.",
+            "Is this a joke? Because I respect a good joke.",
+        ),
+        // Nina: books, flowers, friends; hates trash/bullies/fighting
+        11 => t(
+            &[ItemKind::Book],
+            &[ItemKind::Flower],
+            &[ItemKind::Weapon],
+            &[ItemKind::Trash],
+            "A book! I - yes. I will treasure it. Thank you.",
+            "That's not a gift. That's littering with extra steps.",
+        ),
+        // Austin: swords, Nina, Vivian, Adrian; hates fish/trash
+        12 => t(
+            &[ItemKind::Weapon],
+            &[ItemKind::Doll],
+            &[ItemKind::Fish, ItemKind::Trash],
+            &[],
+            "A SWORD?! A REAL-ish SWORD?! Best. Day. EVER.",
+            "Eww. Dad says real gifts are better than this.",
+        ),
+        // Vivian: dolls, purple, Aunt Mary, Austin; hates bullies/
+        // attention/trash
+        13 => t(
+            &[ItemKind::Doll],
+            &[ItemKind::Flower],
+            &[],
+            &[ItemKind::Trash],
+            "...Violet says thank you. So do I.",
+            "...this is garbage. You're not a bully, are you?",
+        ),
         _ => t(&[], &[], &[], &[], "Thanks!", "Oh."),
     }
 }
@@ -257,6 +352,95 @@ pub fn cast() -> Vec<Npc> {
             "Hi!! I made you something - well, I will. Someday.",
             "You seem nice. The village is going to love you.",
             "Don't be a stranger, okay?",
+        ]),
+    ]
+}
+
+/// The village cast (ids 4+), anchored by their shops and homes. Kids
+/// amble near the plaza; Haveir minds his store.
+pub fn village_cast() -> Vec<Npc> {
+    let npc = |id, name, x, y, strip, palette, marriageable, lines| Npc {
+        id,
+        name,
+        x: x as f32,
+        y: y as f32,
+        facing: Dir::Down,
+        ax: x as f32,
+        ay: y as f32,
+        target: None,
+        moving: false,
+        friendship: 0,
+        talk_pts_day: 0,
+        gifts_week: 0,
+        gifts_used: 0,
+        marriageable,
+        dating: false,
+        room_ok: false,
+        said: 0,
+        lines,
+        strip,
+        palette,
+    };
+    vec![
+        // Olivia - fashionable, sassy; drifts the west houses
+        npc(4, "Olivia", 11.0, 19.0, "", 4, true, &[
+            "Did you walk here from the FARM? Cute boots though.",
+            "Someone should tell Haveir to sell better clothes.",
+            "My sister Nora made something weird again. It's kind of nice?",
+        ]),
+        // Nora - creative, kind to everyone
+        npc(5, "Nora", 19.0, 19.0, "", 5, true, &[
+            "I made this from things I found by the street. Want to see?",
+            "Please don't step on the flowers - they're doing their best.",
+            "Olivia's in a mood today. She's still the best sister.",
+        ]),
+        // Jackson - sporty, likes Olivia; by the plaza
+        npc(6, "Jackson", 24.0, 14.0, "", 6, true, &[
+            "Hey! You play basketball? Everyone should play basketball.",
+            "Olivia talked to me today. BEST day ever.",
+            "I do 100 pushups every morning. Well, most mornings.",
+        ]),
+        // Haveir - minds the grocery, west side of the street
+        npc(7, "Haveir", 16.0, 14.5, "", 7, false, &[
+            "Welcome to Haveir's! The flowers are by the door - perfect for courting.",
+            "Business is slow today. Tell your friends about the store!",
+            "Everything here, I picked myself. Quality matters.",
+        ]),
+        // Carlee - graceful; shops the street near the store
+        npc(8, "Carlee", 20.0, 12.0, "", 8, false, &[
+            "Oh, hello dear! The twins haven't bothered you, I hope.",
+            "Such a lovely town. You'll grow to love it here.",
+            "Haveir works so hard. Someone should say so more often.",
+        ]),
+        // Josh - mean, likes being alone; far corner
+        npc(9, "Josh", 37.0, 28.0, "", 9, true, &[
+            "...What.",
+            "I was enjoying being alone. Still am, actually.",
+            "The soda's the only good thing in this village.",
+        ]),
+        // Adrian - smart, funny; near the east houses
+        npc(10, "Adrian", 33.0, 19.0, "", 10, true, &[
+            "Knock knock. Okay, I'm still working on the rest.",
+            "Statistically you're the most interesting person here.",
+            "I'm teaching Austin math. It's going... creatively.",
+        ]),
+        // Nina - the shy teacher; strolls the cross street
+        npc(11, "Nina", 30.0, 18.0, "", 11, true, &[
+            "Oh! Hello. I teach the little ones - have you met Austin?",
+            "I was just reading. It's a very good book.",
+            "Adrian tells the worst jokes. I laugh anyway.",
+        ]),
+        // Austin - 8, sword-kid; plays by the plaza
+        npc(12, "Austin", 23.0, 16.0, "", 12, false, &[
+            "Did you see my sword?! It's imaginary but it's REALLY cool.",
+            "My dad's a soldier. He's coming back someday.",
+            "Nina says if I do my math I get a sticker. I have SO many.",
+        ]),
+        // Vivian - shy, carries her doll; tags along near Austin
+        npc(13, "Vivian", 22.0, 15.0, "", 13, false, &[
+            "...hi.",
+            "This is Violet. She's a doll. She says hi too.",
+            "Aunt Mary has chickens. I like the little yellow ones.",
         ]),
     ]
 }

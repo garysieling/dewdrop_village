@@ -107,16 +107,19 @@ fn shift_runs_faster() {
 fn running_eventually_cartwheels() {
     let mut g = Game::new_seeded(1);
     g.command(Command::Run(true));
-    g.command(Command::Walk(0.0, 1.0));
+    // sprint north into the house wall - pushing against it still counts
+    // as running, so the tumble keeps rolling. (Walking south would
+    // transit to the village, which drops the held walk.)
+    g.command(Command::Walk(0.0, -1.0));
     let mut saw = false;
-    for _ in 0..(FPS * 12) {
+    // 30s of sprinting: at ~1/300 odds a miss here is ~0.2% - near-sure
+    for _ in 0..(FPS * 30) {
         g.update();
         if g.player.cartwheel > 0 {
             saw = true;
         }
-        // keep moving the whole time - a cartwheel doesn't stop the run
     }
-    assert!(saw, "12s of running should cartwheel at least once");
+    assert!(saw, "30s of running should cartwheel at least once");
     // and the model exposes it so the view can spin the sprite
     let m = g.ui_model();
     assert!(m.player.cartwheel <= CARTWHEEL_FRAMES);

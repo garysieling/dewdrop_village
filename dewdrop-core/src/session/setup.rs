@@ -65,13 +65,16 @@ pub fn new_seeded(seed: u64) -> Game {
         }
     }
 
-    // Exits: where the paths lead when more maps land. Closed gates stand
-    // in them for now - solid, so the farm's edge can't be walked off.
-    map.exits.push(Exit { x: 23, y: 33, w: 3, h: 1, label: "to the village" });
-    map.exits.push(Exit { x: 45, y: 9, w: 1, h: 3, label: "to the Meadows" });
-    for x in 23..=25 {
-        map.add(StructKind::Gate, x, 33, 1, 1);
-    }
+    // Exits: south to the village is open (the gates came down when the
+    // village map landed); east to the Meadows stays gated for now.
+    map.exits.push(Exit {
+        x: 23, y: 33, w: 3, h: 1, label: "to the village",
+        to: "village", ex: 24.0, ey: 2.0,
+    });
+    map.exits.push(Exit {
+        x: 45, y: 9, w: 1, h: 3, label: "to the Meadows",
+        to: "", ex: 0.0, ey: 0.0,
+    });
     for y in 9..=11 {
         map.add(StructKind::Gate, 45, y, 1, 1);
     }
@@ -152,6 +155,69 @@ pub fn new_seeded(seed: u64) -> Game {
         gold: 2000,
         event_log: Vec::new(),
         flags: crate::engine::det::HashSet::default(),
+        // the village waits through the south gate with its own cast
+        loc: "farm",
+        away: Some(("village", village_map(), super::npcs::village_cast())),
         rng,
     }
+}
+
+/// The village at the end of the south path (#14): a main street down
+/// the middle, Haveir's grocery and Rin's furniture on it, houses for
+/// the cast, the notice board, and the plaza the kids orbit.
+fn village_map() -> Map {
+    let mut map = Map::new(MAP_W, MAP_H);
+
+    // main street runs south from the farm gate; a cross street at the
+    // plaza
+    for y in 1..34 {
+        map.set_ground(23, y, Ground::Path);
+        map.set_ground(24, y, Ground::Path);
+    }
+    for x in 6..42 {
+        map.set_ground(x, 17, Ground::Path);
+    }
+
+    // shops face the street: Haveir's grocery west, Rin's furniture east
+    map.add(StructKind::Shop, 12, 8, 8, 5);
+    map.add(StructKind::Shop, 28, 8, 8, 5);
+    // villager houses along the cross street + a back row
+    for (x, y) in [(8, 21), (16, 21), (30, 21), (38, 21), (10, 29), (34, 29)] {
+        map.add(StructKind::VillageHouse, x, y, 6, 5);
+    }
+    // the notice board on the plaza's east edge (ideas.jpg's requests)
+    map.add(StructKind::NoticeBoard, 26, 15, 2, 2);
+
+    // a few trees dress the edges; the border stays walkable only to
+    // the north farm exit - beach + woods stay gated stubs
+    for x in (2..46).step_by(2) {
+        if rng_like(x, 0) {
+            map.add(StructKind::Tree, x, 34, 1, 1);
+        }
+    }
+    for y in (4..16).step_by(3) {
+        map.add(StructKind::Tree, 2, y, 1, 1);
+        map.add(StructKind::Tree, 45, y, 1, 1);
+    }
+
+    // exits: north back to the farm is the live one; east (beach, Yara's
+    // bush) and south (the wizard's woods) stand gated
+    map.exits.push(Exit {
+        x: 23, y: 1, w: 2, h: 1, label: "to the farm",
+        to: "farm", ex: 24.0, ey: 31.5,
+    });
+    map.exits.push(Exit {
+        x: 45, y: 15, w: 1, h: 3, label: "to the beach",
+        to: "", ex: 0.0, ey: 0.0,
+    });
+    for y in 15..=17 {
+        map.add(StructKind::Gate, 45, y, 1, 1);
+    }
+    map
+}
+
+/// A cheap repeatable pattern for the village's edge trees - cosmetic
+/// scatter, no rng needed (the farm map owns the real stream).
+fn rng_like(x: i32, salt: i32) -> bool {
+    (x * 31 + salt * 17) % 3 == 0
 }

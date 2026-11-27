@@ -19,6 +19,12 @@ pub struct Art {
     pub bush: Buffer,
     /// The closed farm gate over an exit gap
     pub gate: Buffer,
+    /// A village storefront
+    pub shop: Buffer,
+    /// A villager's home
+    pub village_house: Buffer,
+    /// The requests board on the plaza
+    pub notice_board: Buffer,
     /// Walk frames: 16 cells (4 dirs x 4 frames, RD order up/left/down/right)
     /// when assets/rd/player-walk.png exists, else the 2-frame procedural
     /// (idle, step) pair.
@@ -83,6 +89,9 @@ impl Art {
             seed_box: asset(dir, "seed_box", sprite_seedbox),
             bush: asset(dir, "bush", sprite_bush),
             gate: asset(dir, "gate", sprite_gate),
+            shop: asset(dir, "shop", sprite_shop),
+            village_house: asset(dir, "village_house", sprite_village_house),
+            notice_board: asset(dir, "notice_board", sprite_notice_board),
             player: load_png(&format!("{}/player-walk.png", dir))
                 .map(|s| slice_strip(&s, WALK_CELL_W))
                 .unwrap_or_else(|| vec![sprite_player(false), sprite_player(true)]),
@@ -318,6 +327,14 @@ const NPC_LOOKS: &[((u8, u8, u8), (u8, u8, u8))] = &[
     ((240, 240, 240), (170, 130, 80)),// 3 Lena: white shirt, light-brown bun
     ((240, 190, 220), (240, 220, 120)),// 4 Olivia: flowery dress, blond
     ((80, 140, 220), (200, 170, 90)), // 5 Nora: blue dress, dirty blond
+    ((235, 235, 235), (235, 205, 110)),// 6 Jackson: white shirt, blond
+    ((60, 80, 140), (30, 25, 25)),    // 7 Haveir: navy shirt + jacket, black hair
+    ((90, 170, 90), (150, 200, 140)), // 8 Carlee: green dress, green hair
+    ((45, 50, 75), (25, 25, 30)),     // 9 Josh: dark-blue shirt, black hair
+    ((230, 130, 60), (35, 30, 30)),   // 10 Adrian: orange shirt, black hair
+    ((230, 200, 90), (190, 80, 50)),  // 11 Nina: yellow dress, red hair
+    ((235, 210, 90), (30, 28, 30)),   // 12 Austin: yellow shirt, black hair
+    ((160, 100, 180), (35, 30, 35)),  // 13 Vivian: purple dress, black hair
 ];
 
 // ---- procedural placeholders -------------------------------------------
@@ -455,6 +472,69 @@ fn sprite_gate() -> Buffer {
     for k in 0..8 {
         b.rect(4 + k, 5 + k / 2, 2, 1, 170, 120, 70);
     }
+    b
+}
+
+/// 128x80 - a village storefront: striped awning over big windows and a
+/// door. One sprite for both shops for now.
+fn sprite_shop() -> Buffer {
+    let mut b = Buffer::new(8 * TILE as usize, 5 * TILE as usize);
+    // walls + a taller parapet sign band
+    b.rect(6, 14, 116, 62, 226, 208, 168);
+    b.rect(6, 6, 116, 12, 150, 90, 60);
+    client_text_like_sign(&mut b);
+    // striped awning over the shopfront
+    for x in (10..118).step_by(8) {
+        let c = if (x / 8) % 2 == 0 { (200, 90, 70) } else { (240, 230, 210) };
+        b.rect(x, 20, 8, 10, c.0, c.1, c.2);
+    }
+    b.rect(8, 30, 112, 3, 90, 60, 40);
+    // windows either side of the door
+    for wx in [14, 84] {
+        b.rect(wx, 38, 30, 22, 150, 190, 210);
+        b.rect(wx, 38, 30, 3, 90, 60, 40);
+        b.rect(wx, 49, 30, 3, 90, 60, 40);
+        b.rect(wx + 13, 38, 3, 22, 90, 60, 40);
+    }
+    // door
+    b.rect(56, 40, 16, 36, 96, 60, 36);
+    b.set(68, 58, 230, 200, 120);
+    b
+}
+
+/// the "SHOP" letters on the parapet, drawn with rects
+fn client_text_like_sign(b: &mut Buffer) {
+    b.rect(52, 8, 24, 8, 240, 225, 180);
+}
+
+/// 96x80 - a villager's home: a smaller cottage, whitewashed
+fn sprite_village_house() -> Buffer {
+    let mut b = Buffer::new(6 * TILE as usize, 5 * TILE as usize);
+    b.rect(6, 6, 84, 26, 118, 70, 60); // roof
+    for y in (8..32).step_by(6) {
+        b.rect(6, y, 84, 2, 98, 56, 46);
+    }
+    b.rect(10, 32, 76, 44, 238, 230, 210); // whitewash walls
+    b.rect(40, 48, 14, 28, 110, 74, 44); // door
+    for wx in [16, 62] {
+        b.rect(wx, 42, 14, 12, 150, 190, 210);
+        b.rect(wx, 42, 14, 2, 90, 60, 40);
+        b.rect(wx, 52, 14, 2, 90, 60, 40);
+    }
+    b
+}
+
+/// 32x32 - the plaza notice board: two posts, a board, pinned paper
+fn sprite_notice_board() -> Buffer {
+    let mut b = Buffer::new(2 * TILE as usize, 2 * TILE as usize);
+    b.rect(4, 12, 3, 18, 96, 60, 36);
+    b.rect(25, 12, 3, 18, 96, 60, 36);
+    b.rect(2, 2, 28, 14, 150, 108, 64);
+    b.rect(2, 2, 28, 2, 118, 84, 48);
+    // pinned notes
+    b.rect(6, 5, 6, 8, 238, 234, 210);
+    b.rect(14, 6, 5, 7, 238, 234, 210);
+    b.rect(21, 5, 6, 8, 230, 220, 190);
     b
 }
 

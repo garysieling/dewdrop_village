@@ -71,6 +71,8 @@ pub struct PlayerView {
 #[derive(Debug, Clone)]
 pub struct UiModel {
     pub seed: u64,
+    /// Which world this frame shows ("farm" / "village")
+    pub loc: &'static str,
     pub day: u64,
     pub tick_of_day: u64,
     pub day_frames: u64,
