@@ -301,6 +301,16 @@ pub fn taste(id: u8) -> Taste {
             "A SWORD?! A REAL-ish SWORD?! Best. Day. EVER.",
             "Eww. Dad says real gifts are better than this.",
         ),
+        // The Wizard: interesting things, books, nature; "his secret
+        // daughters" isn't a gift category, sadly
+        15 => t(
+            &[ItemKind::Book],
+            &[ItemKind::Art, ItemKind::Flower],
+            &[ItemKind::Trash],
+            &[],
+            "A book! Knowledge is the one gift that keeps giving, child.",
+            "Hmph. I see 82 years have taught me to still expect better.",
+        ),
         // Vivian: dolls, purple, Aunt Mary, Austin; hates bullies/
         // attention/trash
         13 => t(
@@ -461,6 +471,40 @@ pub fn village_cast() -> Vec<Npc> {
             "Aunt Mary has chickens. I like the little yellow ones.",
         ]),
     ]
+}
+
+/// The Meadows cast: the Wizard by his hut. His "secret daughters" are
+/// Marigold + Cleo - the design's family mystery (npcs.md); saying it
+/// out loud is the point of walking all the way out here.
+pub fn meadows_cast() -> Vec<Npc> {
+    vec![Npc {
+        id: 15,
+        name: "Wizard",
+        x: 13.0,
+        y: 19.0,
+        facing: Dir::Down,
+        ax: 13.0,
+        ay: 19.0,
+        target: None,
+        moving: false,
+        friendship: 0,
+        talk_pts_day: 0,
+        gifts_week: 0,
+        gifts_used: 0,
+        marriageable: false,
+        dating: false,
+        married: false,
+        rain_only: false,
+        room_ok: false,
+        said: 0,
+        lines: &[
+            "I am old, and these woods are older. Mind where you step.",
+            "Haveir is a good man. A very good man. Ask me nothing else.",
+            "The stars watch you, little farmer. They watch us all.",
+        ],
+        strip: "",
+        palette: 15,
+    }]
 }
 
 /// The beach cast: just Yara, the mermaid-ring vendor who only stands

@@ -297,7 +297,8 @@ impl Game {
             return;
         };
         let n = &mut self.npcs[i];
-        let line = n.lines[(n.said as usize) % n.lines.len()];
+        let npc_id = n.id;
+        let mut line = n.lines[(n.said as usize) % n.lines.len()];
         n.said += 1;
         n.facing = npcs::facing_of(px - n.x, py - n.y);
         // the design's spouse kiss: the first chat each day with your
@@ -309,6 +310,17 @@ impl Game {
         }
         self.player.facing = npcs::facing_of(n.x - px, n.y - py);
         let name = n.name;
+        // scripted reveals replace the sheet line: the Wizard slips if
+        // you know the twins well, and each twin reacts once it's out
+        if npc_id == 15 {
+            if let Some(l) = events::wizard_secret(self) {
+                line = l;
+            }
+        } else if npc_id == 1 || npc_id == 2 {
+            if let Some(l) = events::twin_secret(self, npc_id) {
+                line = l;
+            }
+        }
         self.talk_log
             .push(format!("day {} - {}: {}", self.day, name, line));
         if kissed {

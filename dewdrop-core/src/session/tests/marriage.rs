@@ -184,3 +184,50 @@ fn a_spouse_kiss_gives_energy_once_a_day() {
     g.command(Command::Talk);
     assert_eq!(g.player.energy, 60, "double kissed the same day");
 }
+
+#[test]
+fn the_east_path_reaches_the_meadows() {
+    let mut g = Game::new_seeded(1);
+    g.command(Command::MoveTo(45.5, 10.0));
+    run(&mut g, 900);
+    assert_eq!(g.loc, "meadows", "never crossed: at {:?}", (g.player.x, g.player.y));
+    assert!(g.player.x < 6.0, "arrived at x={}", g.player.x);
+    let names: Vec<&str> = g.ui_model().npcs.iter().map(|n| n.name).collect();
+    assert!(names.contains(&"Wizard"), "no Wizard in the meadows: {:?}", names);
+    // and walks back
+    g.command(Command::MoveTo(1.5, 16.0));
+    run(&mut g, 900);
+    assert_eq!(g.loc, "farm");
+    assert!(g.player.x > 42.0, "arrived back at x={}", g.player.x);
+}
+
+#[test]
+fn the_wizard_slips_once_you_know_the_twins() {
+    let mut g = Game::new_seeded(1);
+    g.command(Command::MoveTo(45.5, 10.0));
+    run(&mut g, 900);
+    assert_eq!(g.loc, "meadows");
+    // know both twins at 3 stars (they're parked on the farm)
+    let (_, cast, _) = g.worlds.get_mut("farm").unwrap();
+    cast.iter_mut().find(|n| n.id == 1).unwrap().friendship = 300;
+    cast.iter_mut().find(|n| n.id == 2).unwrap().friendship = 300;
+    // stand by the Wizard and talk
+    let w = g.npcs.iter().position(|n| n.id == 15).unwrap();
+    g.player.x = g.npcs[w].x + 1.0;
+    g.player.y = g.npcs[w].y;
+    g.command(Command::Talk);
+    assert!(g.flags.contains("wizard_secret"), "no secret spilled");
+    assert!(g.talk_log.iter().any(|l| l.contains("my girls")));
+    // the twins react when you get home - once each
+    g.command(Command::MoveTo(1.5, 16.0));
+    run(&mut g, 900);
+    assert_eq!(g.loc, "farm");
+    let m = g.npcs.iter().position(|n| n.id == 1).unwrap();
+    g.player.x = g.npcs[m].x + 1.0;
+    g.player.y = g.npcs[m].y;
+    g.command(Command::Talk);
+    assert!(g.talk_log.iter().any(|l| l.contains("real dad")));
+    g.command(Command::Talk);
+    let told = g.talk_log.iter().filter(|l| l.contains("real dad")).count();
+    assert_eq!(told, 1, "the reveal should fire once");
+}

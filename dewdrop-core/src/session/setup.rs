@@ -65,19 +65,15 @@ pub fn new_seeded(seed: u64) -> Game {
         }
     }
 
-    // Exits: south to the village is open (the gates came down when the
-    // village map landed); east to the Meadows stays gated for now.
+    // Exits: south to the village, east to the Meadows - both open now.
     map.exits.push(Exit {
         x: 23, y: 33, w: 3, h: 1, label: "to the village",
         to: "village", ex: 24.0, ey: 2.0,
     });
     map.exits.push(Exit {
         x: 45, y: 9, w: 1, h: 3, label: "to the Meadows",
-        to: "", ex: 0.0, ey: 0.0,
+        to: "meadows", ex: 3.5, ey: 16.0,
     });
-    for y in 9..=11 {
-        map.add(StructKind::Gate, 45, y, 1, 1);
-    }
 
     // --- seeded scatter (cosmetic only) ---
     // trees: thick along the top band, sparser down the left edge -
@@ -164,6 +160,7 @@ pub fn new_seeded(seed: u64) -> Game {
             let mut w = crate::engine::det::HashMap::default();
             w.insert("village", (village_map(), super::npcs::village_cast(), Vec::new()));
             w.insert("beach", (beach_map(), super::npcs::beach_cast(), Vec::new()));
+            w.insert("meadows", (meadows_map(), super::npcs::meadows_cast(), Vec::new()));
             w
         },
         critters: super::npcs::farm_critters(),
@@ -261,6 +258,59 @@ fn beach_map() -> Map {
     map.exits.push(Exit {
         x: 2, y: 15, w: 1, h: 3, label: "to the village",
         to: "village", ex: 44.0, ey: 16.0,
+    });
+    map
+}
+
+/// The Meadows past the farm's east path: deep grass, thick woods, a
+/// pond, an old stone ring - and the Wizard's hut, where the design's
+/// family secret lives (npcs.md).
+fn meadows_map() -> Map {
+    let mut map = Map::new(48, 36);
+    // borders: water at the far east, thick trees everywhere else
+    for y in 0..36 {
+        for x in 30..48 {
+            if rng_like(x, y) || x >= 46 || y < 2 || y > 33 {
+                map.set_ground(x, y, Ground::Water);
+            }
+        }
+    }
+    for y in 2..34 {
+        if !(15..=17).contains(&y) {
+            map.add(StructKind::Tree, 2, y, 1, 1);
+        }
+    }
+    for x in 2..30 {
+        map.add(StructKind::Tree, x, 1, 1, 1);
+        map.add(StructKind::Tree, x, 34, 1, 1);
+    }
+    // woods thickening east toward the water
+    for y in 4..32 {
+        for x in 26..30 {
+            if rng_like(x * 3, y) {
+                map.add(StructKind::Tree, x, y, 1, 1);
+            }
+        }
+    }
+    // the pond south-east of the path
+    for y in 24..28 {
+        for x in 18..24 {
+            map.set_ground(x, y, Ground::Water);
+        }
+    }
+    // the old stone ring north of the path
+    for &(sx, sy) in &[(10, 5), (13, 4), (16, 5), (9, 8), (17, 8), (10, 11), (13, 12), (16, 11)] {
+        map.add(StructKind::Rock, sx, sy, 1, 1);
+    }
+    // the Wizard's hut north of the stone ring
+    map.add(StructKind::VillageHouse, 11, 14, 5, 4);
+    // scattered bushes + rocks
+    for &(bx, by) in &[(6, 22), (22, 20), (8, 30), (25, 9), (19, 31)] {
+        map.add(StructKind::Bush, bx, by, 1, 1);
+    }
+    map.exits.push(Exit {
+        x: 2, y: 15, w: 1, h: 3, label: "to the farm",
+        to: "farm", ex: 44.0, ey: 10.0,
     });
     map
 }

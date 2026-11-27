@@ -213,6 +213,64 @@ pub fn after_gift(game: &mut Game, i: usize, item: ItemKind) {
     check(game);
 }
 
+/// Stars with npc `id`, wherever that world's cast is parked (the
+/// twins are usually on the farm while you stand in the Meadows).
+fn friendship_of(game: &Game, id: u8) -> u32 {
+    if let Some(n) = game.npcs.iter().find(|n| n.id == id) {
+        return n.friendship;
+    }
+    for (_, cast, _) in game.worlds.values() {
+        if let Some(n) = cast.iter().find(|n| n.id == id) {
+            return n.friendship;
+        }
+    }
+    0
+}
+
+/// The design's family secret (npcs.md): Marigold + Cleo are "the
+/// Wizard's secret daughters" - and also Carlee's. Talk to the Wizard
+/// with both twins at 3+ stars and he slips, once.
+pub fn wizard_secret(game: &mut Game) -> Option<&'static str> {
+    if game.flags.contains("wizard_secret") {
+        return None;
+    }
+    if friendship_of(game, 1) >= PTS_PER_STAR * 3
+        && friendship_of(game, 2) >= PTS_PER_STAR * 3
+    {
+        game.flags.insert("wizard_secret".to_string());
+        game.event_log.push(format!(
+            "day {} - the Wizard said something he shouldn't have...",
+            game.day
+        ));
+        Some(
+            "You know my girls? Marigold and Cleo... keep it between us, \
+             won't you? Haveir doesn't need to hear it from me.",
+        )
+    } else {
+        None
+    }
+}
+
+/// Once the secret's out, each twin reacts the first time you talk to
+/// them again.
+pub fn twin_secret(game: &mut Game, id: u8) -> Option<&'static str> {
+    if !game.flags.contains("wizard_secret") {
+        return None;
+    }
+    let key = format!("told_twin:{}", id);
+    if game.flags.contains(&key) {
+        return None;
+    }
+    game.flags.insert(key);
+    Some(if id == 1 {
+        "He told you?! Figures. He's our real dad, you know - but don't \
+         tell Haveir. Or do. I keep saying I'll fight destiny."
+    } else {
+        "You talked to the Wizard? I always wondered why Marigold has \
+         his eyes. Please don't upset Mom."
+    })
+}
+
 /// Unused today: TALK_REACH keeps give/talk distances consistent.
 #[allow(dead_code)]
 pub const fn talk_reach() -> f32 {

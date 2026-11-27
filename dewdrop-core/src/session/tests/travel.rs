@@ -49,10 +49,11 @@ fn walking_back_north_returns_to_the_farm() {
 }
 
 #[test]
-fn the_east_gate_still_holds() {
+fn the_map_edge_still_holds() {
     let mut g = Game::new_seeded(1);
-    g.command(Command::MoveTo(47.0, 10.0));
+    // the meadows opened the east path, but the top of the map is wall
+    g.command(Command::MoveTo(45.5, 4.0));
     run(&mut g, 900);
     assert_eq!(g.loc, "farm");
-    assert!(g.player.x < 45.5, "walked through the meadow gate");
+    assert!(g.player.x < 45.5, "walked through the north-east fence");
 }
