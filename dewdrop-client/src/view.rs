@@ -203,6 +203,25 @@ impl View {
             }
         }
 
+        // night: the last stretch of the day dims toward midnight and
+        // snaps back at the sleep roll (integer maths, like the rain)
+        let dusk = m.day_frames * 7 / 10;
+        let dark = if m.tick_of_day > dusk {
+            ((m.tick_of_day - dusk) * 140 / (m.day_frames - dusk).max(1)).min(140)
+        } else {
+            0
+        };
+        if dark > 0 {
+            let keep = 255 - dark as u16;
+            for i in 0..out.pixels.len() / 4 {
+                let p = i * 4;
+                out.pixels[p] = (out.pixels[p] as u16 * keep / 255) as u8;
+                out.pixels[p + 1] = (out.pixels[p + 1] as u16 * keep / 255) as u8;
+                let b = out.pixels[p + 2] as u16 * (keep + 40).min(255) / 255;
+                out.pixels[p + 2] = b.min(255) as u8;
+            }
+        }
+
         // weather: a gloom tint + falling streaks, screen-space so the
         // rain reads the same at any zoom (integer maths, per the render
         // rules - no floats per pixel)
