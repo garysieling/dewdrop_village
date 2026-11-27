@@ -120,6 +120,7 @@ fn window(args: &[String]) {
 
     let mut frame: u64 = 0;
     let mut spoken = 0usize;
+    let mut happened = 0usize;
     while win.is_open() && !win.is_key_down(Key::Escape) && cap.map_or(true, |c| frame < c) {
         // WASD / arrows: held-direction walk, like the game2 window
         let mut d = (0.0f32, 0.0f32);
@@ -142,6 +143,9 @@ fn window(args: &[String]) {
         if win.is_key_pressed(Key::E, minifb::KeyRepeat::No) {
             game.command(Command::Talk);
         }
+        if win.is_key_pressed(Key::F, minifb::KeyRepeat::No) {
+            game.command(Command::Interact);
+        }
         // click-to-move, through the camera
         if win.get_mouse_down(MouseButton::Left) {
             if let Some((mx, my)) = win.get_mouse_pos(MouseMode::Clamp) {
@@ -161,6 +165,10 @@ fn window(args: &[String]) {
             client::sayln!("  {}", line);
         }
         spoken = m.talk_log.len();
+        for line in &m.event_log[happened..] {
+            client::sayln!("* {}", line);
+        }
+        happened = m.event_log.len();
         let buf = view.render(&m, (-1, -1));
         win.update_with_buffer(&client::to_u32(&buf), buf.width, buf.height)
             .unwrap_or(());

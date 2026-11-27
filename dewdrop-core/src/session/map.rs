@@ -56,6 +56,8 @@ pub struct Map {
     pub grounds: Vec<Ground>,
     pub structures: Vec<Structure>,
     pub exits: Vec<Exit>,
+    /// planted crops: soil tile -> growth stage (1..=3, 3 = ripe)
+    pub crops: crate::engine::det::HashMap<(i32, i32), u8>,
 }
 
 impl Map {
@@ -66,6 +68,7 @@ impl Map {
             grounds: vec![Ground::Grass; (w * h) as usize],
             structures: Vec::new(),
             exits: Vec::new(),
+            crops: crate::engine::det::HashMap::default(),
         }
     }
 

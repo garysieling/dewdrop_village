@@ -32,6 +32,15 @@ pub struct NpcView {
     pub palette: u8,
 }
 
+/// A planted crop on a soil tile, as drawn.
+#[derive(Debug, Clone)]
+pub struct CropView {
+    pub x: i32,
+    pub y: i32,
+    /// 1 seedling .. 3 ripe
+    pub stage: u8,
+}
+
 #[derive(Debug, Clone)]
 pub struct PlayerView {
     /// Feet position, tile coords
@@ -62,6 +71,12 @@ pub struct UiModel {
     pub npcs: Vec<NpcView>,
     /// Talk transcripts, oldest first (day-prefixed lines)
     pub talk_log: Vec<String>,
+    /// Planted crops by tile, sorted for a stable draw order
+    pub crops: Vec<CropView>,
+    /// The purse ("earn money selling goods")
+    pub gold: u32,
+    /// Farm-day happenings, oldest first
+    pub event_log: Vec<String>,
     pub player: PlayerView,
     pub paused: bool,
 }

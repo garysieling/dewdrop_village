@@ -147,6 +147,7 @@ pub fn parse_script(text: &str) -> Result<Vec<(u64, ScriptOp)>, String> {
             "look" => ScriptOp::Look(num(&mut it)? as i32, num(&mut it)? as i32),
             "pause" => ScriptOp::Cmd(Command::TogglePause),
             "talk" => ScriptOp::Cmd(Command::Talk),
+            "use" => ScriptOp::Cmd(Command::Interact),
             "cancel" => ScriptOp::Cmd(Command::CancelApproach),
             _ => return Err(err("unknown verb")),
         };

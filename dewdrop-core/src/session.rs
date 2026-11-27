@@ -2,6 +2,7 @@
 //! seeded, deterministic, and free of anything drawable. Clients see it
 //! through `ui_model()`; tests may use `probe`.
 
+pub mod farm;
 pub mod map;
 pub mod model;
 pub mod npcs;
@@ -13,7 +14,7 @@ pub mod weather;
 pub mod tests;
 
 pub use map::{Exit, Ground, Map, StructKind, Structure};
-pub use model::{NpcView, PlayerView, StructView, UiModel};
+pub use model::{CropView, NpcView, PlayerView, StructView, UiModel};
 pub use npcs::Npc;
 pub use weather::{Season, Weather};
 
@@ -53,6 +54,8 @@ pub enum Command {
     CancelApproach,
     /// Say hello to the nearest villager in reach
     Talk,
+    /// Work the faced tile: plant empty soil, harvest a ripe crop
+    Interact,
     /// Harness/debug only: force the sky (dump-frame --weather, tests).
     /// Never produced by real player input.
     SetWeather(Weather),
@@ -89,6 +92,11 @@ pub struct Game {
     pub talk_log: Vec<String>,
     /// Today's sky - rolled at each midnight, Sunny on day 1
     pub weather: Weather,
+    /// Money from selling harvests ("earn money", ideas.jpg) - starts
+    /// at the design's 2000
+    pub gold: u32,
+    /// Farm-day happenings ("harvested a crop (+12g)"), day-prefixed
+    pub event_log: Vec<String>,
     /// World-gen and event randomness - never OS entropy
     pub rng: Rng,
 }
@@ -116,6 +124,7 @@ impl Game {
             self.tick_of_day -= DAY_FRAMES;
             self.day += 1;
             self.roll_weather();
+            self.grow_crops();
         }
         self.step_player();
         npcs::step(self);
@@ -141,6 +150,7 @@ impl Game {
                 self.player.walk = (0.0, 0.0);
             }
             Command::Talk => self.talk(),
+            Command::Interact => self.interact(),
             Command::SetWeather(w) => self.weather = w,
             Command::TogglePause => self.paused = !self.paused,
         }
@@ -267,6 +277,20 @@ impl Game {
                 })
                 .collect(),
             talk_log: self.talk_log.clone(),
+            crops: {
+                let mut c: Vec<CropView> = self
+                    .map
+                    .crops
+                    .iter()
+                    .map(|(&(x, y), &stage)| CropView { x, y, stage })
+                    .collect();
+                // det map iterates in insertion order - sort so the view
+                // is stable regardless of plant order
+                c.sort_by_key(|c| (c.x, c.y));
+                c
+            },
+            gold: self.gold,
+            event_log: self.event_log.clone(),
             player: PlayerView {
                 x: self.player.x,
                 y: self.player.y,
@@ -293,6 +317,7 @@ impl Game {
         mix(self.player.y.to_bits() as u64);
         mix(self.player.moving as u64);
         mix(self.weather as u64);
+        mix(self.gold as u64);
         for (i, g) in self.map.grounds.iter().enumerate() {
             if i % 37 == 0 {
                 mix(i as u64 ^ (*g as u64) << 8);
@@ -304,6 +329,15 @@ impl Game {
             mix(n.y.to_bits() as u64);
             mix(n.friendship as u64);
             mix(n.said as u64);
+        }
+        // sorted so the digest doesn't depend on det-map insertion order
+        let mut crops: Vec<(i32, i32, u8)> =
+            self.map.crops.iter().map(|(&t, &s)| (t.0, t.1, s)).collect();
+        crops.sort();
+        for (x, y, s) in crops {
+            mix(x as u64);
+            mix(y as u64);
+            mix(s as u64);
         }
         h
     }

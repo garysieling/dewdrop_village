@@ -116,6 +116,16 @@ impl WasmGame {
         self.game.command(Command::Talk);
     }
 
+    /// Work the faced tile: plant empty soil, harvest a ripe crop.
+    pub fn interact(&mut self) {
+        self.game.command(Command::Interact);
+    }
+
+    /// The purse, for the HUD.
+    pub fn gold(&self) -> u32 {
+        self.game.gold
+    }
+
     /// Talk transcript lines, newest last - for a HUD/dialog box later.
     pub fn talk_log(&self) -> Vec<String> {
         self.game.talk_log.clone()

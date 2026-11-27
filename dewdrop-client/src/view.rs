@@ -100,6 +100,21 @@ impl View {
             }
         }
 
+        // crops on their soil tiles: seedling -> sprout -> ripe bulb
+        for c in &m.crops {
+            let cx = c.x * TILE + TILE / 2;
+            let by = c.y * TILE + TILE - 3; // rooted at the tile bottom
+            let (w, h, ripe) = match c.stage {
+                1 => (2, 3, false),
+                2 => (4, 6, false),
+                _ => (6, 9, true),
+            };
+            world.rect(cx - w / 2, by - h, w, h, 70, 160, 70);
+            if ripe {
+                world.rect(cx - 3, by - h - 4, 6, 5, 226, 140, 64);
+            }
+        }
+
         // structures, sorted bottom-up so taller sprites overlap right
         let mut order: Vec<usize> = (0..m.structures.len()).collect();
         order.sort_by_key(|&i| (m.structures[i].y + m.structures[i].h, m.structures[i].x));
