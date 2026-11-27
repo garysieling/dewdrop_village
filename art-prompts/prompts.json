@@ -1,0 +1,80 @@
+{
+ "_meta": {
+  "service": "https://api.retrodiffusion.ai/v1/inferences",
+  "auth": "header X-RD-Token; run via scripts/rd_generate.py (sync calls must NOT send Idempotency-Key)",
+  "usage": [
+   "prompt describes the SUBJECT only; prompt_style carries the pixel look",
+   "check_cost:true is a free dry run - verify a batch's price first",
+   "four_angle_walking needs 48px (32 fails); describe appearance positively",
+   "Dewdrop is TOP-DOWN, not isometric - use topdown/character styles, never ISO_*"
+  ],
+  "count": 4,
+  "est_total_usd": 0.27
+ },
+ "prompts": [
+  {
+   "id": "walk-player-v1",
+   "tier": "p0",
+   "group": "chars",
+   "title": "the player farmer, 4-angle walk",
+   "prompt": "young farmer with brown hair, straw hat, blue overalls over a white shirt, smiling, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "the designer's pages don't pin the player's look - generic farmer, easy to redo"
+  },
+  {
+   "id": "walk-marigold-v1",
+   "tier": "p0",
+   "group": "chars",
+   "title": "Marigold the rebel twin, 4-angle walk",
+   "prompt": "young woman rebel, short purple hair, purple t-shirt that says brave, ripped jeans, confident smirk, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "design/photos/chars-more.jpg: Marigold (20), rebel, purple Brave shirt"
+  },
+  {
+   "id": "walk-cleo-v1",
+   "tier": "p0",
+   "group": "chars",
+   "title": "Cleo the artist twin, 4-angle walk",
+   "prompt": "young woman artist, long dark hair, paint-splattered overalls and shirt, holding a paintbrush, gentle smile, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "design/photos/chars-more.jpg: Cleo (20), artist, paint-covered shirt"
+  },
+  {
+   "id": "house-farm-v1",
+   "tier": "p0",
+   "group": "buildings",
+   "title": "player farmhouse, top-down",
+   "prompt": "cozy small farmhouse with a red gabled roof and a chimney, top-down view, stardew valley style",
+   "request": {
+    "prompt_style": "rd_tile__tile_object",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.06,
+   "notes": "map-1's player house; two candidates so we can pick"
+  }
+ ]
+}
