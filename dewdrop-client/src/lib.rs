@@ -22,7 +22,7 @@ mod view;
 #[cfg(test)]
 mod tests;
 
-pub use art::{figure, pet_sprite, Art};
+pub use art::{figure, palette_rgb, pet_sprite, Art};
 pub use draw::{save_png, to_u32};
 pub use record::{
     capture_every, default_out, parse_script, run_recording, speed_preset, Format, RecordOpts,

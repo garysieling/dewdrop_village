@@ -188,7 +188,10 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
             if on {
                 client::text::text_sh(&mut b, 26, y, 2, (252, 224, 110), ">");
             }
-            let label = if i == 0 { "NAME" } else { LOOK_LABELS[i - 1].0 };
+            let label = if i == 0 { "NAME" } else {
+                // the two COLOR rows read better named for their garment
+                match i - 1 { 5 => "TOP COLOR", 8 => "BOTTOM COLOR", s => LOOK_LABELS[s].0 }
+            };
             client::text::text_sh(&mut b, 44, y, 2, rgb, label);
             let value = if i == 0 {
                 let caret = if f / 30 % 2 == 0 { "_" } else { "" };
@@ -204,14 +207,37 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
         let scale = 7;
         let px = w as i32 - doll.width as i32 * scale - 80;
         let py = h as i32 - doll.height as i32 * scale - 120;
-        for yy in 0..doll.height as i32 * scale {
-            for xx in 0..doll.width as i32 * scale {
-                let si = ((yy / scale) as usize * doll.width + (xx / scale) as usize) * 4;
-                if doll.pixels[si + 3] == 0 {
-                    continue;
+        blit_scaled(&mut b, &doll, px, py, scale);
+        // the chosen pet stands beside them - same preview rule
+        if look.pet != 0 {
+            let spr = client::pet_sprite(look.pet, look.pet_kind, Dir::Down);
+            let ps = 6;
+            let pet_px = px - spr.width as i32 * ps - 20;
+            let pet_py = py + doll.height as i32 * scale - spr.height as i32 * ps;
+            blit_scaled(&mut b, &spr, pet_px, pet_py, ps);
+        }
+        // picking a garment or its color shows that palette's swatches
+        // beside the rows - color lives next to the thing it paints
+        if sel > 0 && matches!(sel - 1, 4 | 5 | 7 | 8) {
+            let ps = sel - 1;
+            let (pal_slot, title) = if ps <= 5 { (5, "TOP COLORS") } else { (8, "BOTTOM COLORS") };
+            let pal = client::palette_rgb(pal_slot);
+            let cur = *look_slot(&mut look, pal_slot);
+            client::text::text_sh(&mut b, 430, 44, 2, (252, 224, 110), title);
+            for (ci, c) in pal.iter().enumerate() {
+                let sx = 430 + ci as i32 * 24;
+                let sy = 64;
+                b.rect(sx, sy, 18, 18, c.0, c.1, c.2);
+                b.rect(sx, sy, 18, 1, 20, 20, 20);
+                b.rect(sx, sy + 17, 18, 1, 20, 20, 20);
+                b.rect(sx, sy, 1, 18, 20, 20, 20);
+                b.rect(sx + 17, sy, 1, 18, 20, 20, 20);
+                if ci as u8 == cur {
+                    b.rect(sx - 1, sy - 1, 20, 1, 252, 224, 110);
+                    b.rect(sx - 1, sy + 18, 20, 1, 252, 224, 110);
+                    b.rect(sx - 1, sy - 1, 1, 20, 252, 224, 110);
+                    b.rect(sx + 18, sy - 1, 1, 20, 252, 224, 110);
                 }
-                let di = ((py + yy) as usize * w + (px + xx) as usize) * 4;
-                b.pixels[di..di + 4].copy_from_slice(&doll.pixels[si..si + 4]);
             }
         }
         client::text::text_sh(&mut b, 24, h as i32 - 28, 2, (200, 208, 190),
@@ -220,6 +246,21 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
         f += 1;
     }
     (String::new(), look)
+}
+
+/// Nearest-neighbour blit of a sprite buffer at `scale`.
+#[cfg(not(target_arch = "wasm32"))]
+fn blit_scaled(b: &mut Buffer, spr: &Buffer, px: i32, py: i32, scale: i32) {
+    for yy in 0..spr.height as i32 * scale {
+        for xx in 0..spr.width as i32 * scale {
+            let si = ((yy / scale) as usize * spr.width + (xx / scale) as usize) * 4;
+            if spr.pixels[si + 3] == 0 {
+                continue;
+            }
+            let di = ((py + yy) as usize * b.width + (px + xx) as usize) * 4;
+            b.pixels[di..di + 4].copy_from_slice(&spr.pixels[si..si + 4]);
+        }
+    }
 }
 
 /// A look slot as a mutable field - the picker cycles these.

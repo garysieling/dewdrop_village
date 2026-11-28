@@ -5,7 +5,7 @@
 //! (drag) - the page's touch controls map onto the sim's Commands.
 
 use dewdrop_client::{Art, View};
-use dewdrop_core::session::{Command, Game, LOOK_OPTIONS};
+use dewdrop_core::session::{Command, Dir, Game, Look, LOOK_OPTIONS};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
@@ -145,16 +145,43 @@ impl WasmGame {
     /// The picker's choice: name + the look-slot indices, in slot order.
     /// Missing/trailing slots fall back to the defaults.
     pub fn customize(&mut self, name: String, slots: Vec<u32>) {
-        let p = |i: usize| slots.get(i).copied().unwrap_or_default() as u8;
-        self.game.command(Command::Customize {
-            name,
-            look: dewdrop_core::session::Look {
-                gender: p(0), skin: p(1), hair: p(2), hat: p(3),
-                top: p(4), top_color: p(5), top_pattern: p(6),
-                bottom: p(7), bottom_color: p(8), shoes: p(9),
-                eyes: p(10), pet: p(11), pet_kind: p(12),
-            },
-        });
+        self.game.command(Command::Customize { name, look: look_from(&slots) });
+    }
+
+    /// A picker portrait as [w, h, r,g,b,a, ...] packed u32s (little-endian
+    /// RGBA) - the page blits it onto a canvas so picks preview without
+    /// waiting for the in-world farmer.
+    fn sprite_u32s(buf: &dewdrop_core::engine::Buffer) -> Vec<u32> {
+        let mut out = Vec::with_capacity(2 + buf.width * buf.height);
+        out.push(buf.width as u32);
+        out.push(buf.height as u32);
+        for px in buf.pixels.chunks_exact(4) {
+            out.push(u32::from_le_bytes([px[0], px[1], px[2], px[3]]));
+        }
+        out
+    }
+
+    /// The farmer portrait for the current slot picks.
+    pub fn farmer_sprite(&self, slots: Vec<u32>) -> Vec<u32> {
+        Self::sprite_u32s(&dewdrop_client::figure(&look_from(&slots), Dir::Down, 0))
+    }
+
+    /// The chosen pet's portrait (kind = species, variant = breed), or an
+    /// empty vec for "no pet".
+    pub fn pet_sprite(&self, kind: u32, variant: u32) -> Vec<u32> {
+        if kind == 0 {
+            return Vec::new();
+        }
+        Self::sprite_u32s(&dewdrop_client::pet_sprite(kind as u8, variant as u8, Dir::Down))
+    }
+
+    /// The rgb triples behind a color slot's swatches (5 = top, 8 =
+    /// bottom): flat [r, g, b, ...].
+    pub fn palette(&self, slot: u32) -> Vec<u32> {
+        dewdrop_client::palette_rgb(slot as usize)
+            .iter()
+            .flat_map(|c| [c.0 as u32, c.1 as u32, c.2 as u32])
+            .collect()
     }
 
     /// What's held, for a bag line on the HUD ("a flower x5").
@@ -215,5 +242,16 @@ impl WasmGame {
             out.push(format!("KIND{},{}", i, kinds.join(",")));
         }
         out.join(";")
+    }
+}
+
+/// Slot indices -> a Look, shared by customize and the picker portraits.
+fn look_from(slots: &[u32]) -> Look {
+    let p = |i: usize| slots.get(i).copied().unwrap_or_default() as u8;
+    Look {
+        gender: p(0), skin: p(1), hair: p(2), hat: p(3),
+        top: p(4), top_color: p(5), top_pattern: p(6),
+        bottom: p(7), bottom_color: p(8), shoes: p(9),
+        eyes: p(10), pet: p(11), pet_kind: p(12),
     }
 }

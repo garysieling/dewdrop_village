@@ -205,6 +205,16 @@ const EYE_RGB: &[(u8, u8, u8)] = &[
     (60, 38, 24), (40, 90, 180), (50, 130, 70), (140, 100, 40),
 ];
 
+/// The rgb palette behind a look slot's color index: slot 5 paints the
+/// top, slot 8 the bottom. The pickers draw these as tap-able swatches.
+pub fn palette_rgb(slot: usize) -> &'static [(u8, u8, u8)] {
+    match slot {
+        5 => TOP_RGB,
+        8 => BOTTOM_RGB,
+        _ => &[],
+    }
+}
+
 /// A darker shade of a cloth color, for pattern lines.
 fn shade(c: (u8, u8, u8), f: u8) -> (u8, u8, u8) {
     let d = |v: u8| ((v as u16 * f as u16) / 100) as u8;

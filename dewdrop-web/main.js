@@ -40,11 +40,39 @@ async function start() {
   // the designer's default: a girl in a dress
   const look = [0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0];
   let creating = true;
-  const applyLook = () => g.customize(nameEl.value, new Uint32Array(look));
+
+  // picker portraits: the same sprites the world draws, on little
+  // canvases - the in-world farmer hides behind this card
+  const farmerCv = document.getElementById('c-farmer');
+  const petCv = document.getElementById('c-pet');
+  const drawSprite = (cv, s) => {
+    const w = s[0], h = s[1];
+    cv.width = w;
+    cv.height = h;
+    const px = new Uint32Array(w * h);
+    px.set(s.subarray(2, 2 + w * h));
+    const img = new ImageData(new Uint8ClampedArray(px.buffer), w, h);
+    cv.getContext('2d').putImageData(img, 0, 0);
+  };
+  const refreshPreviews = () => {
+    drawSprite(farmerCv, g.farmer_sprite(new Uint32Array(look)));
+    const ps = g.pet_sprite(look[11], look[12]);
+    petCv.style.display = ps.length ? '' : 'none';
+    if (ps.length) drawSprite(petCv, ps);
+  };
+  const applyLook = () => {
+    g.customize(nameEl.value, new Uint32Array(look));
+    refreshPreviews();
+  };
   const labelFor = (i) =>
     i === 12 ? (tables['KIND' + look[11]] || ['-']) : (tables[slotNames[i]] || ['?']);
   const kindRows = [];
+  // the garment rows carry their own color swatches: TOP picks style on
+  // the cyclers and color on the squares beside it (slot 4 -> colors in
+  // slot 5, slot 7 -> slot 8); the standalone COLOR rows stay hidden
+  const colorOf = { 4: 5, 7: 8 };
   slotNames.forEach((name, i) => {
+    if (i === 5 || i === 8) return;
     const n = counts[i];
     const row = document.createElement('div');
     row.className = 'row';
@@ -73,6 +101,25 @@ async function start() {
     row.appendChild(mk(-1));
     row.appendChild(val);
     row.appendChild(mk(1));
+    if (colorOf[i] !== undefined) {
+      const cs = colorOf[i];
+      const pal = g.palette(cs);
+      const wrap = document.createElement('div');
+      wrap.className = 'swatches';
+      for (let c = 0; c < pal.length / 3; c++) {
+        const b = document.createElement('button');
+        b.className = 'sw' + (look[cs] === c ? ' on' : '');
+        b.style.background = `rgb(${pal[c * 3]},${pal[c * 3 + 1]},${pal[c * 3 + 2]})`;
+        b.addEventListener('click', () => {
+          look[cs] = c;
+          wrap.querySelectorAll('.sw').forEach((s, j) =>
+            s.classList.toggle('on', j === c));
+          applyLook();
+        });
+        wrap.appendChild(b);
+      }
+      row.appendChild(wrap);
+    }
     document.getElementById('c-rows').appendChild(row);
     if (i === 12) kindRows.push(show);
     show();

@@ -50,12 +50,23 @@
     border-radius: 8px; border: 1px solid #d8e8c866; background: #142114;
     color: #eaf4d8; font: inherit; text-align: center; }
   #create .row { display: flex; align-items: center; justify-content:
-    space-between; margin: 4px 0; gap: 8px; }
+    space-between; margin: 4px 0; gap: 8px; flex-wrap: wrap; }
   #create .row span.lbl { width: 72px; text-align: right; color: #bcd4a8; }
   #create .row button { width: 40px; height: 36px; border-radius: 8px;
     border: 1px solid #d8e8c855; background: #2a4026cc; color: #eaf4d8;
     font: 18px/1 Georgia, serif; touch-action: none; }
   #create .row .val { width: 40px; }
+  #create .preview { display: flex; align-items: flex-end; justify-content:
+    center; gap: 18px; margin-bottom: 10px; }
+  #create .preview canvas { image-rendering: pixelated; }
+  #create #c-farmer { width: 64px; height: auto; }
+  #create #c-pet { width: 104px; height: auto; }
+  #create .swatches { display: flex; flex-wrap: wrap; gap: 4px;
+    justify-content: center; margin: 2px 0 4px; flex-basis: 100%; }
+  #create .sw { width: 22px; height: 22px; border-radius: 6px; padding: 0;
+    border: 2px solid #0007; cursor: pointer; touch-action: none; }
+  #create .sw.on { border-color: #f0e8c8;
+    box-shadow: 0 0 0 2px #f0e8c8; }
   #create #start { margin-top: 14px; width: 100%; padding: 12px;
     border-radius: 10px; border: 2px solid #d8e8c8aa; font: 600 17px/1
     Georgia, serif; background: #3d5a2ecc; color: #eaf4d8;
@@ -73,6 +84,10 @@
     <div class="card">
       <h1>WHO ARE YOU?</h1>
       <input id="c-name" type="text" maxlength="12" placeholder="your name" autocomplete="off">
+      <div class="preview">
+        <canvas id="c-farmer" width="16" height="24"></canvas>
+        <canvas id="c-pet" width="26" height="18"></canvas>
+      </div>
       <div id="c-rows"></div>
       <button id="start">START</button>
     </div>
