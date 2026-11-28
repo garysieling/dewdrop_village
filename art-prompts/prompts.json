@@ -155,6 +155,318 @@
    },
    "est_cost_usd": 0.07,
    "notes": "design/photos/chars-girls-1.jpg: Lena (20), hair bun + white shirt + green sneakers"
+  },
+  {
+   "id": "tile-grass-v1",
+   "tier": "p1",
+   "group": "tiles",
+   "title": "grass ground tile, 4 variants",
+   "prompt": "lush green grass ground, top-down view, pixel art game tile, seamless texture, tiny grass blades",
+   "request": {
+    "prompt_style": "rd_tile__single_tile",
+    "width": 32,
+    "height": 32,
+    "num_images": 4
+   },
+   "est_cost_usd": 0.10,
+   "notes": "export @16x16; keep 2-3 variants for tile_jitter variety"
+  },
+  {
+   "id": "tile-path-v1",
+   "tier": "p1",
+   "group": "tiles",
+   "title": "dirt path tile, 4 variants",
+   "prompt": "dirt footpath, packed brown earth with small pebbles, top-down view, pixel art game tile, seamless texture",
+   "request": {
+    "prompt_style": "rd_tile__single_tile",
+    "width": 32,
+    "height": 32,
+    "num_images": 4
+   },
+   "est_cost_usd": 0.10,
+   "notes": "export @16x16"
+  },
+  {
+   "id": "tile-soil-v1",
+   "tier": "p1",
+   "group": "tiles",
+   "title": "tilled soil tile, 4 variants",
+   "prompt": "tilled farm soil, dark brown earth in horizontal furrow rows, top-down view, pixel art game tile, seamless texture",
+   "request": {
+    "prompt_style": "rd_tile__single_tile",
+    "width": 32,
+    "height": 32,
+    "num_images": 4
+   },
+   "est_cost_usd": 0.10,
+   "notes": "export @16x16; if furrows are baked in, drop the procedural overlay"
+  },
+  {
+   "id": "tile-sand-v1",
+   "tier": "p1",
+   "group": "tiles",
+   "title": "beach sand tile, 4 variants",
+   "prompt": "pale beach sand, top-down view, pixel art game tile, seamless texture, subtle warm speckles",
+   "request": {
+    "prompt_style": "rd_tile__single_tile",
+    "width": 32,
+    "height": 32,
+    "num_images": 4
+   },
+   "est_cost_usd": 0.10,
+   "notes": "export @16x16"
+  },
+  {
+   "id": "tile-water-v1",
+   "tier": "p1",
+   "group": "tiles",
+   "title": "pond water tile, 4 variants",
+   "prompt": "calm pond water, top-down view, pixel art game tile, seamless texture, gentle blue ripples",
+   "request": {
+    "prompt_style": "rd_tile__single_tile",
+    "width": 32,
+    "height": 32,
+    "num_images": 4
+   },
+   "est_cost_usd": 0.10,
+   "notes": "export @16x16"
+  },
+  {
+   "id": "tile-wood-v1",
+   "tier": "p1",
+   "group": "tiles",
+   "title": "wood floor tile, 4 variants",
+   "prompt": "wooden plank floor, warm brown floorboards with seams, top-down view, pixel art game tile, seamless texture",
+   "request": {
+    "prompt_style": "rd_tile__single_tile",
+    "width": 32,
+    "height": 32,
+    "num_images": 4
+   },
+   "est_cost_usd": 0.10,
+   "notes": "house interiors; export @16x16"
+  },
+  {
+   "id": "tile-fence-v1",
+   "tier": "p1",
+   "group": "tiles",
+   "title": "fence rail tile, 4 variants",
+   "prompt": "wooden fence rail segment, top-down view, pixel art game tile, rails run horizontally through the tile connecting left and right edges, seamless horizontally",
+   "request": {
+    "prompt_style": "rd_tile__single_tile",
+    "width": 32,
+    "height": 32,
+    "num_images": 4
+   },
+   "est_cost_usd": 0.10,
+   "notes": "fence structures are 1x1 tiles in rows/cols - must tile horizontally"
+  },
+  {
+   "id": "bldg-coop-v1",
+   "tier": "p1",
+   "group": "buildings",
+   "title": "chicken coop, top-down",
+   "prompt": "small red barn chicken coop with a human door and a tiny chicken door near the ground, top-down view, pixel art game sprite, stardew valley style",
+   "request": {
+    "prompt_style": "rd_tile__tile_object",
+    "width": 96,
+    "height": 96,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.12,
+   "notes": "7x5-tile footprint on the farm; design/photos/map-1-farm.jpg"
+  },
+  {
+   "id": "bldg-village-house-v1",
+   "tier": "p1",
+   "group": "buildings",
+   "title": "village cottage, top-down",
+   "prompt": "small cozy cottage with whitewashed walls and a thatched roof, top-down view, pixel art game sprite, stardew valley style",
+   "request": {
+    "prompt_style": "rd_tile__tile_object",
+    "width": 96,
+    "height": 96,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.12,
+   "notes": "villager homes AND the Wizard's hut share this sprite"
+  },
+  {
+   "id": "bldg-shop-v1",
+   "tier": "p1",
+   "group": "buildings",
+   "title": "grocery store, top-down",
+   "prompt": "charming village grocery store with a striped awning over big front windows and a door, top-down view, pixel art game sprite, stardew valley style",
+   "request": {
+    "prompt_style": "rd_tile__tile_object",
+    "width": 96,
+    "height": 96,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.12,
+   "notes": "Haveir's shop; 8x5-tile footprint - may need upscale from 96"
+  },
+  {
+   "id": "bldg-furniture-v1",
+   "tier": "p1",
+   "group": "buildings",
+   "title": "furniture store, top-down",
+   "prompt": "cozy furniture shop with a warm wooden awning and large display windows, top-down view, pixel art game sprite, stardew valley style",
+   "request": {
+    "prompt_style": "rd_tile__tile_object",
+    "width": 96,
+    "height": 96,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.12,
+   "notes": "Rin's store; 8x5-tile footprint - may need upscale from 96"
+  },
+  {
+   "id": "prop-well-v1",
+   "tier": "p1",
+   "group": "props",
+   "title": "stone well, top-down",
+   "prompt": "old stone water well with a small wooden roof and a bucket, top-down view, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.08,
+   "notes": "2x2-tile footprint on the farm"
+  },
+  {
+   "id": "prop-tree-v1",
+   "tier": "p1",
+   "group": "props",
+   "title": "leafy tree, top-down",
+   "prompt": "round leafy green tree seen from directly above, lumpy leaf canopy, pixel art game sprite, top-down view",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.08,
+   "notes": "1x1 tile, sprite may be ~24-32px tall; dense woods on the meadows"
+  },
+  {
+   "id": "prop-rock-v1",
+   "tier": "p1",
+   "group": "props",
+   "title": "boulder, top-down",
+   "prompt": "gray boulder rock, top-down view, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 48,
+    "height": 48,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.08,
+   "notes": "1x1 tile scatter"
+  },
+  {
+   "id": "prop-fence-post-v1",
+   "tier": "p1",
+   "group": "props",
+   "title": "fence post tile, variants",
+   "prompt": "single wooden fence post with rails, top-down view, pixel art game tile, seamless texture",
+   "request": {
+    "prompt_style": "rd_tile__single_tile",
+    "width": 32,
+    "height": 32,
+    "num_images": 4
+   },
+   "est_cost_usd": 0.10,
+   "notes": "fallback if tile-fence-v1 rails don't read at 16px"
+  },
+  {
+   "id": "prop-pet-bowl-v1",
+   "tier": "p1",
+   "group": "props",
+   "title": "pet bowl, top-down",
+   "prompt": "small pet food bowl with kibble, top-down view, pixel art game item",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 48,
+    "height": 48,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.08,
+   "notes": "tiny - export @16px"
+  },
+  {
+   "id": "prop-seed-box-v1",
+   "tier": "p1",
+   "group": "props",
+   "title": "seed crate, top-down",
+   "prompt": "small wooden crate of seed packets, top-down view, pixel art game item",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 48,
+    "height": 48,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.08,
+   "notes": "also stands in as interior table/chest"
+  },
+  {
+   "id": "prop-bush-v1",
+   "tier": "p1",
+   "group": "props",
+   "title": "green bush, top-down",
+   "prompt": "round leafy green bush, top-down view, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 48,
+    "height": 48,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.08,
+   "notes": "Yara's beach cluster + scatter"
+  },
+  {
+   "id": "prop-notice-board-v1",
+   "tier": "p1",
+   "group": "props",
+   "title": "notice board, top-down",
+   "prompt": "wooden village notice board with pinned paper notes, top-down view, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.08,
+   "notes": "2x2-tile footprint on the plaza"
+  },
+  {
+   "id": "prop-bed-v1",
+   "tier": "p1",
+   "group": "props",
+   "title": "wooden bed, top-down",
+   "prompt": "wooden bed with pillow and patchwork blanket, top-down view, pixel art game furniture",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.08,
+   "notes": "3x2-tile footprint in house interiors"
   }
  ]
 }

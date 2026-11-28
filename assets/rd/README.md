@@ -34,7 +34,17 @@ Never commit it. `art-prompts/raw/` is gitignored (paid output is large).
 
 ## Status
 
-First batch landed: `player-walk.png` (16-frame 4-dir strip, wired into
+Second batch landed: every ground tile (`tile-<name>-<0..3>.png`, 16x16,
+cycled per tile by `tile_jitter`) and every structure sprite
+(coop/village_house/shop/furniture buildings + well/tree/rock/fence/
+pet_bowl/seed_box/bush/notice_board/bed props). `Art::tiles` holds the
+ground variants; `view.rs` blits them and falls back to the flat
+`ground_rgb` colours per-ground when a slot is empty. The wasm page
+has no filesystem, so `art.rs` embeds every file via `include_bytes!`
+(`EMBEDDED` table - regenerate it when adding assets) and native still
+reads `assets/rd/` live.
+
+First batch: `player-walk.png` (16-frame 4-dir strip, wired into
 `Art::player_frame`), `marigold-walk.png` + `cleo-walk.png` (exported,
 unwired until NPCs exist), `house.png` (wired). The account is a
 subscription — the `balance` field reads ~$0 but generations run free.

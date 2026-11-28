@@ -4,10 +4,15 @@
 //! placeholder", matching game2's fallback rule.
 
 use dewdrop_core::engine::Buffer;
-use dewdrop_core::session::{Dir, Look, TILE};
+use dewdrop_core::session::{Dir, Ground, Look, TILE};
 
 /// Named sprite sets the view asks for.
 pub struct Art {
+    /// Ground tile textures, variants per `Ground` slot (see
+    /// `ground_index`): `tiles[ground_index(g)]` is a list of 16x16
+    /// tiles the view cycles through by jitter. Empty slot = the
+    /// procedural flat colour still draws.
+    pub tiles: Vec<Vec<Buffer>>,
     pub house: Buffer,
     pub coop: Buffer,
     pub well: Buffer,
@@ -59,10 +64,9 @@ fn slice_strip(strip: &Buffer, cell_w: usize) -> Vec<Buffer> {
         .collect()
 }
 
-fn load_png(path: &str) -> Option<Buffer> {
-    use std::io::BufReader;
-    let f = std::fs::File::open(path).ok()?;
-    let mut dec = png::Decoder::new(BufReader::new(f));
+fn decode_png(data: &[u8]) -> Option<Buffer> {
+    use std::io::Cursor;
+    let mut dec = png::Decoder::new(Cursor::new(data));
     dec.set_transformations(png::Transformations::EXPAND | png::Transformations::ALPHA);
     let mut reader = dec.read_info().ok()?;
     let mut data = vec![0; reader.output_buffer_size()?];
@@ -74,17 +78,148 @@ fn load_png(path: &str) -> Option<Buffer> {
     Some(Buffer { width: info.width as usize, height: info.height as usize, pixels: data })
 }
 
+fn load_png(path: &str) -> Option<Buffer> {
+    decode_png(&std::fs::read(path).ok()?)
+}
+
+/// The whole assets/rd directory compiled in - the wasm page has no
+/// filesystem, so `load_named` reads these bytes instead of files.
+#[cfg(target_arch = "wasm32")]
+const EMBEDDED: &[(&str, &[u8])] = &[
+    ("bed.png", include_bytes!("../../assets/rd/bed.png")),
+    ("bush.png", include_bytes!("../../assets/rd/bush.png")),
+    ("cleo-walk.png", include_bytes!("../../assets/rd/cleo-walk.png")),
+    ("coop.png", include_bytes!("../../assets/rd/coop.png")),
+    ("fence.png", include_bytes!("../../assets/rd/fence.png")),
+    ("furniture.png", include_bytes!("../../assets/rd/furniture.png")),
+    ("haveir-walk.png", include_bytes!("../../assets/rd/haveir-walk.png")),
+    ("house.png", include_bytes!("../../assets/rd/house.png")),
+    ("lena-walk.png", include_bytes!("../../assets/rd/lena-walk.png")),
+    ("marigold-walk.png", include_bytes!("../../assets/rd/marigold-walk.png")),
+    ("mary-walk.png", include_bytes!("../../assets/rd/mary-walk.png")),
+    ("notice_board.png", include_bytes!("../../assets/rd/notice_board.png")),
+    ("olivia-walk.png", include_bytes!("../../assets/rd/olivia-walk.png")),
+    ("pet_bowl.png", include_bytes!("../../assets/rd/pet_bowl.png")),
+    ("player-walk.png", include_bytes!("../../assets/rd/player-walk.png")),
+    ("rock.png", include_bytes!("../../assets/rd/rock.png")),
+    ("seed_box.png", include_bytes!("../../assets/rd/seed_box.png")),
+    ("shop.png", include_bytes!("../../assets/rd/shop.png")),
+    ("tile-grass-0.png", include_bytes!("../../assets/rd/tile-grass-0.png")),
+    ("tile-grass-1.png", include_bytes!("../../assets/rd/tile-grass-1.png")),
+    ("tile-grass-2.png", include_bytes!("../../assets/rd/tile-grass-2.png")),
+    ("tile-grass-3.png", include_bytes!("../../assets/rd/tile-grass-3.png")),
+    ("tile-path-0.png", include_bytes!("../../assets/rd/tile-path-0.png")),
+    ("tile-path-1.png", include_bytes!("../../assets/rd/tile-path-1.png")),
+    ("tile-path-2.png", include_bytes!("../../assets/rd/tile-path-2.png")),
+    ("tile-path-3.png", include_bytes!("../../assets/rd/tile-path-3.png")),
+    ("tile-sand-0.png", include_bytes!("../../assets/rd/tile-sand-0.png")),
+    ("tile-sand-1.png", include_bytes!("../../assets/rd/tile-sand-1.png")),
+    ("tile-sand-2.png", include_bytes!("../../assets/rd/tile-sand-2.png")),
+    ("tile-sand-3.png", include_bytes!("../../assets/rd/tile-sand-3.png")),
+    ("tile-soil-0.png", include_bytes!("../../assets/rd/tile-soil-0.png")),
+    ("tile-soil-1.png", include_bytes!("../../assets/rd/tile-soil-1.png")),
+    ("tile-soil-2.png", include_bytes!("../../assets/rd/tile-soil-2.png")),
+    ("tile-soil-3.png", include_bytes!("../../assets/rd/tile-soil-3.png")),
+    ("tile-water-0.png", include_bytes!("../../assets/rd/tile-water-0.png")),
+    ("tile-water-1.png", include_bytes!("../../assets/rd/tile-water-1.png")),
+    ("tile-water-2.png", include_bytes!("../../assets/rd/tile-water-2.png")),
+    ("tile-water-3.png", include_bytes!("../../assets/rd/tile-water-3.png")),
+    ("tile-wood-0.png", include_bytes!("../../assets/rd/tile-wood-0.png")),
+    ("tile-wood-1.png", include_bytes!("../../assets/rd/tile-wood-1.png")),
+    ("tile-wood-2.png", include_bytes!("../../assets/rd/tile-wood-2.png")),
+    ("tile-wood-3.png", include_bytes!("../../assets/rd/tile-wood-3.png")),
+    ("tree.png", include_bytes!("../../assets/rd/tree.png")),
+    ("village_house.png", include_bytes!("../../assets/rd/village_house.png")),
+    ("well.png", include_bytes!("../../assets/rd/well.png")),
+    ("wizard-walk.png", include_bytes!("../../assets/rd/wizard-walk.png")),
+];
+
+/// Fetch one file under `dir` by bare filename ("house.png", not a
+/// path). Native reads the filesystem so artists can drop files in
+/// without rebuilding; wasm serves the embedded table.
+fn load_named(dir: &str, file: &str) -> Option<Buffer> {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = dir;
+        EMBEDDED.iter().find(|(n, _)| *n == file).and_then(|(_, b)| decode_png(b))
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        load_png(&format!("{}/{}", dir, file))
+    }
+}
+
 /// decode, else generate: the fallback rule in one place
 fn asset(dir: &str, name: &str, fallback: fn() -> Buffer) -> Buffer {
-    load_png(&format!("{}/{}.png", dir, name)).unwrap_or_else(fallback)
+    load_named(dir, &format!("{}.png", name)).unwrap_or_else(fallback)
+}
+
+/// The walk strips present in assets/rd. Native scans the directory so
+/// a new strip is picked up without a code change; wasm has no fs, so
+/// it walks this list against the embedded table.
+fn npc_strips(dir: &str) -> std::collections::HashMap<String, Vec<Buffer>> {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        return std::fs::read_dir(dir)
+            .map(|rd| {
+                rd.flatten()
+                    .filter_map(|e| {
+                        let n = e.file_name().to_string_lossy().to_string();
+                        let name = n.strip_suffix("-walk.png")?;
+                        (name != "player")
+                            .then(|| load_named(dir, &n))
+                            .flatten()
+                            .map(|s| (name.to_string(), slice_strip(&s, WALK_CELL_W)))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        const NAMES: &[&str] =
+            &["cleo", "haveir", "lena", "marigold", "mary", "olivia", "wizard"];
+        NAMES
+            .iter()
+            .filter_map(|n| {
+                load_named(dir, &format!("{}-walk.png", n))
+                    .map(|s| (n.to_string(), slice_strip(&s, WALK_CELL_W)))
+            })
+            .collect()
+    }
+}
+
+/// `Ground` -> slot in `Art::tiles` (matches `view::ground_rgb` order).
+pub fn ground_index(g: Ground) -> usize {
+    match g {
+        Ground::Grass => 0,
+        Ground::Path => 1,
+        Ground::Soil => 2,
+        Ground::Sand => 3,
+        Ground::Water => 4,
+        Ground::Wood => 5,
+    }
 }
 
 impl Art {
     /// Load from a directory (usually "assets/rd"); missing files fall
     /// back to the procedural sprites. `seed` reserved for future
-    /// per-seed art picks.
+    /// per-seed art picks. On wasm the directory is the embedded table.
     pub fn load_fs(dir: &str, _seed: u64) -> Art {
+        // ground tile textures: tile-<name>-<variant>.png, up to 8 each
+        let mut tiles: Vec<Vec<Buffer>> = (0..6).map(|_| Vec::new()).collect();
+        for (name, gi) in [
+            ("grass", 0usize), ("path", 1), ("soil", 2),
+            ("sand", 3), ("water", 4), ("wood", 5),
+        ] {
+            for v in 0..8 {
+                if let Some(b) = load_named(dir, &format!("tile-{}-{}.png", name, v)) {
+                    tiles[gi].push(b);
+                }
+            }
+        }
         Art {
+            tiles,
             house: asset(dir, "house", sprite_house),
             coop: asset(dir, "coop", sprite_coop),
             well: asset(dir, "well", sprite_well),
@@ -103,20 +238,7 @@ impl Art {
             player: load_png(&format!("{}/player-walk.png", dir))
                 .map(|s| slice_strip(&s, WALK_CELL_W))
                 .unwrap_or_else(|| vec![sprite_player(false), sprite_player(true)]),
-            npc_strips: std::fs::read_dir(dir)
-                .map(|rd| {
-                    rd.flatten()
-                        .filter_map(|e| {
-                            let n = e.file_name().to_string_lossy().to_string();
-                            let name = n.strip_suffix("-walk.png")?;
-                            (name != "player")
-                                .then(|| load_png(&format!("{}/{}", dir, n)))
-                                .flatten()
-                                .map(|s| (name.to_string(), slice_strip(&s, WALK_CELL_W)))
-                        })
-                        .collect()
-                })
-                .unwrap_or_default(),
+            npc_strips: npc_strips(dir),
             npc_figs: NPC_LOOKS
                 .iter()
                 .map(|l| {

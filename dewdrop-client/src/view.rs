@@ -125,11 +125,18 @@ impl View {
         let world_h = m.map_h * TILE;
         let mut world = Buffer::new(world_w as usize, world_h as usize);
 
-        // ground tiles
+        // ground tiles: the assets/rd textures when present (cycled by
+        // jitter for variety), the flat procedural colour otherwise
         for ty in 0..m.map_h {
             for tx in 0..m.map_w {
                 let g = m.grounds[(ty * m.map_w + tx) as usize];
                 let j = tile_jitter(m.seed, tx, ty);
+                let vars = &self.art.tiles[super::art::ground_index(g)];
+                if !vars.is_empty() {
+                    let tex = &vars[(j % vars.len() as u64) as usize];
+                    world.blit_from(tex, 0, 0, tx * TILE, ty * TILE, TILE, TILE);
+                    continue;
+                }
                 let (r, gg, b) = Self::ground_rgb(g, j);
                 world.rect(tx * TILE, ty * TILE, TILE, TILE, r, gg, b);
                 // soil rows: two darker furrows per tile

@@ -80,7 +80,7 @@ or `--ffmpeg-path`). `--script file.txt` drives the player with timed ops
 
 ## Art Pipeline (Retro Diffusion)
 - Recipe adapted from game2 (`F:\projects\game2\assets\rd\README.md`): prompts
-  cataloged in `art-prompts/prompts.md` -> `scripts/rd_generate.py <id>`
+  cataloged in `art-prompts/prompts.json` -> `scripts/rd_generate.py <id>`
   (`--dry-run` first; `--max-usd` guard) -> raw sheets in `art-prompts/raw/<id>/`
   (receipts, re-slicable) -> `scripts/rd_slice.py` -> `assets/rd/<name>.png` ->
   `Art::load` picks it up, procedural placeholder otherwise.
