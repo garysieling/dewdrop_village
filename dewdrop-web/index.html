@@ -13,7 +13,10 @@
   #wrap { position: relative; width: 100%; height: 100%; }
   /* the canvas stops above the action pad: the sim draws its dialogue
      box at the frame's bottom edge, which would sit under the buttons */
-  canvas { position: absolute; left: 0; top: 0; width: 100%;
+  /* only the game canvas is positioned - the picker portraits are
+     normal flex children (a bare `canvas` selector would absolutely
+     position them at the page's top-left corner) */
+  #screen { position: absolute; left: 0; top: 0; width: 100%;
     height: calc(100% - var(--pad-h));
     object-fit: contain; image-rendering: pixelated; }
   #boot { position: absolute; inset: 0; display: flex; align-items: center;
@@ -65,7 +68,9 @@
     center; gap: 18px; margin-bottom: 10px; }
   #create .preview canvas { image-rendering: pixelated; }
   #create #c-farmer { width: 64px; height: auto; }
-  #create #c-pet { width: 104px; height: auto; }
+  /* pet height is set per-sprite in JS (4x its pixel height) so every
+     species keeps its real proportions beside the farmer */
+  #create #c-pet { image-rendering: pixelated; }
   #create .swatches { display: flex; flex-wrap: wrap; gap: 4px;
     justify-content: center; margin: 2px 0 4px; flex-basis: 100%; }
   #create .sw { width: 22px; height: 22px; border-radius: 6px; padding: 0;

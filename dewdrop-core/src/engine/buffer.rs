@@ -3,6 +3,7 @@
 //! the wasm page hands its pointer to a canvas. Drawing helpers live here
 //! (rects, blits) so client code never needs raw indexing.
 
+#[derive(Clone)]
 pub struct Buffer {
     pub width: usize,
     pub height: usize,

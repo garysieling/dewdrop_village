@@ -27,12 +27,26 @@ Never commit it. `art-prompts/raw/` is gitignored (paid output is large).
 - Dewdrop is TOP-DOWN: use `rd_animation__four_angle_walking` (48px — 32
   fails), `rd_tile__tile_object`, `rd_mini__topdown_item`,
   `rd_pro__default`. Never `ISO_*` / `rd_pro__isometric` (game2's set).
+- `rd_pro__topdown` does NOT reliably remove backgrounds (opaque tan/gray
+  backdrops leak through `remove_bg`) — `rd_mini__topdown_item` is the
+  dependable transparent-sprite style for items/animals.
+- `--force` re-runs land in timestamped sibling dirs
+  (`raw/<id>-<timestamp>/`), NOT over `raw/<id>/` — slicers must prefer
+  the newest sibling (see `rd_pet_slice.py::dir_candidates`).
 - Prompt describes the SUBJECT only; prompt_style carries the pixel look.
 - Describe appearance positively — "no helmet"-style negatives backfire.
 - Sync API calls must NOT send an Idempotency-Key header.
 - Budget: `--max-usd` guard defaults to $2 per invocation.
 
 ## Status
+
+Third batch: all 16 pets (`pet-<parrot|dog|cat|horse>-<0..3>.png`,
+breed variants per `PET_KINDS`) sliced by `scripts/rd_pet_slice.py`
+(crops alpha, fits per-species heights 14-24px); 3 hat overlays
+(`hat-straw/cap/beanie.png`) composited onto `figure()` by `Art::figure`;
+and walk strips for the 9 villagers who had none (`nora`, `jackson`,
+`carlee`, `josh`, `adrian`, `nina`, `austin`, `vivian`, `yara` —
+`npcs.rs` `strip` fields now point at them, so every NPC has RD art).
 
 Second batch landed: every ground tile (`tile-<name>-<0..3>.png`, 16x16,
 cycled per tile by `tile_jitter`) and every structure sprite

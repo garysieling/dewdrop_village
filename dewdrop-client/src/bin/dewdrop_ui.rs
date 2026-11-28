@@ -141,6 +141,8 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
     let mut name = String::new();
     // the designer's default: a girl
     let mut look = Look::default();
+    // hats + generated pets live on Art; the picker previews through it
+    let art = Art::load_fs("assets/rd", 0);
     let mut sel = 0usize; // 0 = name row, then the look slots
     let rows = LOOK_OPTIONS.len() + 1;
     let mut f = 0u64;
@@ -203,14 +205,14 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
         }
         // the paper doll, walking in place
         let fr = (f / 12 % 4) as u8;
-        let doll = client::figure(&look, Dir::Down, fr);
+        let doll = art.figure(&look, Dir::Down, fr);
         let scale = 7;
         let px = w as i32 - doll.width as i32 * scale - 80;
         let py = h as i32 - doll.height as i32 * scale - 120;
         blit_scaled(&mut b, &doll, px, py, scale);
         // the chosen pet stands beside them - same preview rule
         if look.pet != 0 {
-            let spr = client::pet_sprite(look.pet, look.pet_kind, Dir::Down);
+            let spr = art.pet_sprite(look.pet, look.pet_kind, Dir::Down);
             let ps = 6;
             let pet_px = px - spr.width as i32 * ps - 20;
             let pet_py = py + doll.height as i32 * scale - spr.height as i32 * ps;

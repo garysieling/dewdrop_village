@@ -417,13 +417,13 @@ pub fn village_cast() -> Vec<Npc> {
             "My sister Nora made something weird again. It's kind of nice?",
         ]),
         // Nora - creative, kind to everyone
-        npc(5, "Nora", 19.0, 19.0, "", 5, true, &[
+        npc(5, "Nora", 19.0, 19.0, "nora", 5, true, &[
             "I made this from things I found by the street. Want to see?",
             "Please don't step on the flowers - they're doing their best.",
             "Olivia's in a mood today. She's still the best sister.",
         ]),
         // Jackson - sporty, likes Olivia; by the plaza
-        npc(6, "Jackson", 24.0, 14.0, "", 6, true, &[
+        npc(6, "Jackson", 24.0, 14.0, "jackson", 6, true, &[
             "Hey! You play basketball? Everyone should play basketball.",
             "Olivia talked to me today. BEST day ever.",
             "I do 100 pushups every morning. Well, most mornings.",
@@ -435,37 +435,37 @@ pub fn village_cast() -> Vec<Npc> {
             "Everything here, I picked myself. Quality matters.",
         ]),
         // Carlee - graceful; shops the street near the store
-        npc(8, "Carlee", 20.0, 12.0, "", 8, false, &[
+        npc(8, "Carlee", 20.0, 12.0, "carlee", 8, false, &[
             "Oh, hello dear! The twins haven't bothered you, I hope.",
             "Such a lovely town. You'll grow to love it here.",
             "Haveir works so hard. Someone should say so more often.",
         ]),
         // Josh - mean, likes being alone; far corner
-        npc(9, "Josh", 37.0, 28.0, "", 9, true, &[
+        npc(9, "Josh", 37.0, 28.0, "josh", 9, true, &[
             "...What.",
             "I was enjoying being alone. Still am, actually.",
             "The soda's the only good thing in this village.",
         ]),
         // Adrian - smart, funny; near the east houses
-        npc(10, "Adrian", 33.0, 19.0, "", 10, true, &[
+        npc(10, "Adrian", 33.0, 19.0, "adrian", 10, true, &[
             "Knock knock. Okay, I'm still working on the rest.",
             "Statistically you're the most interesting person here.",
             "I'm teaching Austin math. It's going... creatively.",
         ]),
         // Nina - the shy teacher; strolls the cross street
-        npc(11, "Nina", 30.0, 18.0, "", 11, true, &[
+        npc(11, "Nina", 30.0, 18.0, "nina", 11, true, &[
             "Oh! Hello. I teach the little ones - have you met Austin?",
             "I was just reading. It's a very good book.",
             "Adrian tells the worst jokes. I laugh anyway.",
         ]),
         // Austin - 8, sword-kid; plays by the plaza
-        npc(12, "Austin", 23.0, 16.0, "", 12, false, &[
+        npc(12, "Austin", 23.0, 16.0, "austin", 12, false, &[
             "Did you see my sword?! It's imaginary but it's REALLY cool.",
             "My dad's a soldier. He's coming back someday.",
             "Nina says if I do my math I get a sticker. I have SO many.",
         ]),
         // Vivian - shy, carries her doll; tags along near Austin
-        npc(13, "Vivian", 22.0, 15.0, "", 13, false, &[
+        npc(13, "Vivian", 22.0, 15.0, "vivian", 13, false, &[
             "...hi.",
             "This is Violet. She's a doll. She says hi too.",
             "Aunt Mary has chickens. I like the little yellow ones.",
@@ -536,7 +536,7 @@ pub fn beach_cast() -> Vec<Npc> {
             "The mermaid ring? 1000 gold, dear. Only works on someone you're courting.",
             "They say whoever wears it promised the sea. I just sell them.",
         ],
-        strip: "",
+        strip: "yara",
         palette: 14,
     }]
 }

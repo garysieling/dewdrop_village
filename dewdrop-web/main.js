@@ -58,7 +58,13 @@ async function start() {
     drawSprite(farmerCv, g.farmer_sprite(new Uint32Array(look)));
     const ps = g.pet_sprite(look[11], look[12]);
     petCv.style.display = ps.length ? '' : 'none';
-    if (ps.length) drawSprite(petCv, ps);
+    if (ps.length) {
+      drawSprite(petCv, ps);
+      // 4x the sprite's own height: same scale as the 64px farmer
+      // (16x24 -> 64x96), so a horse reads bigger than a parrot
+      petCv.style.height = `${ps[1] * 4}px`;
+      petCv.style.width = 'auto';
+    }
   };
   const applyLook = () => {
     g.customize(nameEl.value, new Uint32Array(look));

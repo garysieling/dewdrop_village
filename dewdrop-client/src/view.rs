@@ -202,7 +202,7 @@ impl View {
             .critters
             .iter()
             .find(|c| c.kind != 0)
-            .map(|c| crate::art::pet_sprite(c.kind, c.variant, c.facing));
+            .map(|c| self.art.pet_sprite(c.kind, c.variant, c.facing));
         for c in &m.critters {
             let spr = if c.kind == 0 {
                 &self.art.critter[if c.moving { (m.tick_of_day / 8) % 2 } else { 0 } as usize]

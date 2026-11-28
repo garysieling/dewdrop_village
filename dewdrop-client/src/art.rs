@@ -46,10 +46,21 @@ pub struct Art {
     pub npc_figs: Vec<[[Buffer; 2]; 4]>,
     /// The coop hens: [stand, step]
     pub critter: [Buffer; 2],
+    /// Generated pet sprites `pets[kind][variant]` (kind 0 unused, kinds
+    /// 1-4 = parrot/dog/cat/horse per `Look::pet`). Missing slots fall
+    /// back to the procedural `pet_sprite`.
+    pub pets: [[Option<Buffer>; 4]; 5],
+    /// Generated hat overlays for the paper doll, index = `Look::hat`
+    /// (0 = none). Composited by `Art::figure` over the hair.
+    pub hats: [Option<Buffer>; 4],
 }
 
 /// The cell width rd_walk_strip.py writes strips at (height = strip height).
 pub const WALK_CELL_W: usize = 24;
+
+/// Where a generated hat sprite's top lands in the 16x24 figure cell
+/// (negative = clipped by the cell edge, like a brim over the crown).
+const HAT_Y: i32 = -1;
 
 /// Cut a uniform-cell horizontal strip into per-frame buffers.
 fn slice_strip(strip: &Buffer, cell_w: usize) -> Vec<Buffer> {
@@ -86,19 +97,45 @@ fn load_png(path: &str) -> Option<Buffer> {
 /// filesystem, so `load_named` reads these bytes instead of files.
 #[cfg(target_arch = "wasm32")]
 const EMBEDDED: &[(&str, &[u8])] = &[
+    ("adrian-walk.png", include_bytes!("../../assets/rd/adrian-walk.png")),
+    ("austin-walk.png", include_bytes!("../../assets/rd/austin-walk.png")),
     ("bed.png", include_bytes!("../../assets/rd/bed.png")),
     ("bush.png", include_bytes!("../../assets/rd/bush.png")),
+    ("carlee-walk.png", include_bytes!("../../assets/rd/carlee-walk.png")),
     ("cleo-walk.png", include_bytes!("../../assets/rd/cleo-walk.png")),
     ("coop.png", include_bytes!("../../assets/rd/coop.png")),
     ("fence.png", include_bytes!("../../assets/rd/fence.png")),
     ("furniture.png", include_bytes!("../../assets/rd/furniture.png")),
+    ("hat-beanie.png", include_bytes!("../../assets/rd/hat-beanie.png")),
+    ("hat-cap.png", include_bytes!("../../assets/rd/hat-cap.png")),
+    ("hat-straw.png", include_bytes!("../../assets/rd/hat-straw.png")),
     ("haveir-walk.png", include_bytes!("../../assets/rd/haveir-walk.png")),
     ("house.png", include_bytes!("../../assets/rd/house.png")),
+    ("jackson-walk.png", include_bytes!("../../assets/rd/jackson-walk.png")),
+    ("josh-walk.png", include_bytes!("../../assets/rd/josh-walk.png")),
     ("lena-walk.png", include_bytes!("../../assets/rd/lena-walk.png")),
     ("marigold-walk.png", include_bytes!("../../assets/rd/marigold-walk.png")),
     ("mary-walk.png", include_bytes!("../../assets/rd/mary-walk.png")),
+    ("nina-walk.png", include_bytes!("../../assets/rd/nina-walk.png")),
+    ("nora-walk.png", include_bytes!("../../assets/rd/nora-walk.png")),
     ("notice_board.png", include_bytes!("../../assets/rd/notice_board.png")),
     ("olivia-walk.png", include_bytes!("../../assets/rd/olivia-walk.png")),
+    ("pet-cat-0.png", include_bytes!("../../assets/rd/pet-cat-0.png")),
+    ("pet-cat-1.png", include_bytes!("../../assets/rd/pet-cat-1.png")),
+    ("pet-cat-2.png", include_bytes!("../../assets/rd/pet-cat-2.png")),
+    ("pet-cat-3.png", include_bytes!("../../assets/rd/pet-cat-3.png")),
+    ("pet-dog-0.png", include_bytes!("../../assets/rd/pet-dog-0.png")),
+    ("pet-dog-1.png", include_bytes!("../../assets/rd/pet-dog-1.png")),
+    ("pet-dog-2.png", include_bytes!("../../assets/rd/pet-dog-2.png")),
+    ("pet-dog-3.png", include_bytes!("../../assets/rd/pet-dog-3.png")),
+    ("pet-horse-0.png", include_bytes!("../../assets/rd/pet-horse-0.png")),
+    ("pet-horse-1.png", include_bytes!("../../assets/rd/pet-horse-1.png")),
+    ("pet-horse-2.png", include_bytes!("../../assets/rd/pet-horse-2.png")),
+    ("pet-horse-3.png", include_bytes!("../../assets/rd/pet-horse-3.png")),
+    ("pet-parrot-0.png", include_bytes!("../../assets/rd/pet-parrot-0.png")),
+    ("pet-parrot-1.png", include_bytes!("../../assets/rd/pet-parrot-1.png")),
+    ("pet-parrot-2.png", include_bytes!("../../assets/rd/pet-parrot-2.png")),
+    ("pet-parrot-3.png", include_bytes!("../../assets/rd/pet-parrot-3.png")),
     ("pet_bowl.png", include_bytes!("../../assets/rd/pet_bowl.png")),
     ("player-walk.png", include_bytes!("../../assets/rd/player-walk.png")),
     ("rock.png", include_bytes!("../../assets/rd/rock.png")),
@@ -130,8 +167,10 @@ const EMBEDDED: &[(&str, &[u8])] = &[
     ("tile-wood-3.png", include_bytes!("../../assets/rd/tile-wood-3.png")),
     ("tree.png", include_bytes!("../../assets/rd/tree.png")),
     ("village_house.png", include_bytes!("../../assets/rd/village_house.png")),
+    ("vivian-walk.png", include_bytes!("../../assets/rd/vivian-walk.png")),
     ("well.png", include_bytes!("../../assets/rd/well.png")),
     ("wizard-walk.png", include_bytes!("../../assets/rd/wizard-walk.png")),
+    ("yara-walk.png", include_bytes!("../../assets/rd/yara-walk.png")),
 ];
 
 /// Fetch one file under `dir` by bare filename ("house.png", not a
@@ -177,8 +216,11 @@ fn npc_strips(dir: &str) -> std::collections::HashMap<String, Vec<Buffer>> {
     }
     #[cfg(target_arch = "wasm32")]
     {
-        const NAMES: &[&str] =
-            &["cleo", "haveir", "lena", "marigold", "mary", "olivia", "wizard"];
+        const NAMES: &[&str] = &[
+            "adrian", "austin", "carlee", "cleo", "haveir", "jackson",
+            "josh", "lena", "marigold", "mary", "nina", "nora", "olivia",
+            "vivian", "wizard", "yara",
+        ];
         NAMES
             .iter()
             .filter_map(|n| {
@@ -239,6 +281,22 @@ impl Art {
                 .map(|s| slice_strip(&s, WALK_CELL_W))
                 .unwrap_or_else(|| vec![sprite_player(false), sprite_player(true)]),
             npc_strips: npc_strips(dir),
+            pets: {
+                const NAMES: [&str; 5] = ["", "parrot", "dog", "cat", "horse"];
+                std::array::from_fn(|k| {
+                    std::array::from_fn(|v| {
+                        (k > 0)
+                            .then(|| load_named(dir, &format!("pet-{}-{}.png", NAMES[k], v)))
+                            .flatten()
+                    })
+                })
+            },
+            hats: [
+                None,
+                load_named(dir, "hat-straw.png"),
+                load_named(dir, "hat-cap.png"),
+                load_named(dir, "hat-beanie.png"),
+            ],
             npc_figs: NPC_LOOKS
                 .iter()
                 .map(|l| {
@@ -285,15 +343,48 @@ impl Art {
         &fig[facing as usize][(moving && (tick / 10) % 2 == 0) as usize]
     }
 
+    /// The paper-doll cell for a look: the procedural `figure`, with a
+    /// generated hat composited on top when one is loaded (the procedural
+    /// hat is skipped so the two never double-draw).
+    pub fn figure(&self, look: &Look, dir: Dir, frame: u8) -> Buffer {
+        let mut bare = *look;
+        bare.hat = 0;
+        let mut b = figure(&bare, dir, frame);
+        if let Some(hat) = self.hats.get(look.hat as usize).and_then(|h| h.as_ref()) {
+            // centred over the crown; mirrored for left so a cap brim
+            // points the way the farmer walks
+            let src = if dir == Dir::Left { flip_h(hat) } else { hat.clone() };
+            let hx = 8 - src.width as i32 / 2;
+            b.blit_from(&src, 0, 0, hx, HAT_Y, src.width as i32, src.height as i32);
+        }
+        b
+    }
+
     /// Rebuild the player's 16-cell walk strip for a chosen look - the
     /// picker's paper doll replaces whatever strip `load` found.
     pub fn set_player_look(&mut self, look: &Look) {
-        self.player = (0..4)
-            .flat_map(|d| {
-                let dir = [Dir::Up, Dir::Left, Dir::Down, Dir::Right][d];
-                (0..4).map(move |f| figure(look, dir, f))
-            })
-            .collect();
+        let mut cells = Vec::with_capacity(16);
+        for d in 0..4 {
+            let dir = [Dir::Up, Dir::Left, Dir::Down, Dir::Right][d];
+            for f in 0..4 {
+                cells.push(self.figure(look, dir, f as u8));
+            }
+        }
+        self.player = cells;
+    }
+
+    /// The pet for a look: generated art when loaded (mirrored for left),
+    /// else the procedural placeholder.
+    pub fn pet_sprite(&self, kind: u8, variant: u8, dir: Dir) -> Buffer {
+        if let Some(b) = self
+            .pets
+            .get(kind as usize)
+            .and_then(|v| v.get(variant as usize % 4))
+            .and_then(|o| o.as_ref())
+        {
+            return if dir == Dir::Left { flip_h(b) } else { b.clone() };
+        }
+        pet_sprite(kind, variant, dir)
     }
 }
 
@@ -354,6 +445,13 @@ pub fn figure(look: &Look, dir: Dir, frame: u8) -> Buffer {
     let hat = look.hat as usize % HAT_RGB.len();
     let mut b = Buffer::new(16, 24);
     let girl = look.gender == 0;
+    // a dark rim + shadow shades give the flat fills some depth
+    const INK: (u8, u8, u8) = (44, 34, 30);
+    let hair_dk = shade(hair, 62);
+    let skin_dk = shade(skin, 78);
+    let top_dk = shade(top, 72);
+    let bot_dk = shade(bot, 72);
+    let shoe_dk = shade(shoes, 60);
 
     // legs: stride frames swing them apart
     let (l0, l1) = match frame % 4 {
@@ -367,12 +465,15 @@ pub fn figure(look: &Look, dir: Dir, frame: u8) -> Buffer {
             // shorts: cloth to mid-leg, skin below
             b.rect(l0.0, l0.1, l0.2, 2, bot.0, bot.1, bot.2);
             b.rect(l1.0, l1.1, l1.2, 2, bot.0, bot.1, bot.2);
+            b.rect(l0.0, l0.1, l0.2, 1, bot_dk.0, bot_dk.1, bot_dk.2);
+            b.rect(l1.0, l1.1, l1.2, 1, bot_dk.0, bot_dk.1, bot_dk.2);
             b.rect(l0.0, l0.1 + 2, l0.2, l0.3 - 2, skin.0, skin.1, skin.2);
             b.rect(l1.0, l1.1 + 2, l1.2, l1.3 - 2, skin.0, skin.1, skin.2);
         }
         2 => {
             // skirt: a flared hem, bare legs under
             b.rect(3, 15, 10, 4, bot.0, bot.1, bot.2);
+            b.rect(3, 15, 10, 1, bot_dk.0, bot_dk.1, bot_dk.2);
             b.rect(l0.0, 19, l0.2, 2, skin.0, skin.1, skin.2);
             b.rect(l1.0, 19, l1.2, 2, skin.0, skin.1, skin.2);
         }
@@ -380,11 +481,15 @@ pub fn figure(look: &Look, dir: Dir, frame: u8) -> Buffer {
             // jeans / trousers: full-length cloth legs
             b.rect(l0.0, l0.1, l0.2, l0.3, bot.0, bot.1, bot.2);
             b.rect(l1.0, l1.1, l1.2, l1.3, bot.0, bot.1, bot.2);
+            b.rect(l0.0, l0.1, l0.2, 1, bot_dk.0, bot_dk.1, bot_dk.2);
+            b.rect(l1.0, l1.1, l1.2, 1, bot_dk.0, bot_dk.1, bot_dk.2);
         }
     }
-    // shoes under each leg
+    // shoes under each leg, with a darker sole
     b.rect(l0.0 - 1, l0.1 + l0.3, 4, 3, shoes.0, shoes.1, shoes.2);
     b.rect(l1.0 - 1, l1.1 + l1.3, 4, 3, shoes.0, shoes.1, shoes.2);
+    b.rect(l0.0 - 1, l0.1 + l0.3 + 2, 4, 1, shoe_dk.0, shoe_dk.1, shoe_dk.2);
+    b.rect(l1.0 - 1, l1.1 + l1.3 + 2, 4, 1, shoe_dk.0, shoe_dk.1, shoe_dk.2);
 
     // tops: style shapes the cloth, color paints it, pattern prints it
     match look.top % 4 {
@@ -413,6 +518,10 @@ pub fn figure(look: &Look, dir: Dir, frame: u8) -> Buffer {
             b.rect(3, 9, 10, 7, top.0, top.1, top.2);
         }
     }
+    // a crew-neck line under the chin (overalls have straps instead)
+    if look.top % 4 != 2 {
+        b.rect(6, 12, 4, 1, top_dk.0, top_dk.1, top_dk.2);
+    }
     // pattern print on the chest
     let (dark, pink) = (shade(top, 70), (230, 110, 150));
     match look.top_pattern % 4 {
@@ -434,30 +543,54 @@ pub fn figure(look: &Look, dir: Dir, frame: u8) -> Buffer {
         }
         _ => {}
     }
-    // little arms
+    // little arms, with a darker hand pixel at the end of each
     let swing = if frame % 4 == 1 { 1 } else if frame % 4 == 3 { -1 } else { 0 };
     b.rect(1, 10 + swing, 2, 5, skin.0, skin.1, skin.2);
     b.rect(13, 10 - swing, 2, 5, skin.0, skin.1, skin.2);
-    // head
+    b.rect(1, 14 + swing, 2, 1, skin_dk.0, skin_dk.1, skin_dk.2);
+    b.rect(13, 14 - swing, 2, 1, skin_dk.0, skin_dk.1, skin_dk.2);
+    // head: a dark rim ellipse under the skin/hair gives a real outline
+    ellipse(&mut b, 8, 6, 6, 6, INK.0, INK.1, INK.2);
     ellipse(&mut b, 8, 6, 5, 5, skin.0, skin.1, skin.2);
     match dir {
         Dir::Down => {
-            // face: two eyes in the picker's color; hair across the crown
+            // fringe across the crown with strand shading; a face below
             ellipse(&mut b, 8, 4, 5, 3, hair.0, hair.1, hair.2);
-            b.set(6, 6, eyes.0, eyes.1, eyes.2);
-            b.set(10, 6, eyes.0, eyes.1, eyes.2);
+            for &(sx, sy) in &[(5, 2), (8, 2), (11, 3), (6, 5), (10, 5)] {
+                b.set(sx, sy, hair_dk.0, hair_dk.1, hair_dk.2);
+            }
+            for ex in [5, 6, 10, 11] {
+                b.set(ex, 6, eyes.0, eyes.1, eyes.2);
+            }
+            b.set(8, 8, skin_dk.0, skin_dk.1, skin_dk.2); // nose
+            b.set(7, 10, 168, 92, 82); // a small smile
+            b.set(8, 10, 168, 92, 82);
+            b.set(9, 10, 168, 92, 82);
         }
         Dir::Up => {
-            // back of the head is all hair
+            // back of the head is all hair, strands in the shadow shade
             ellipse(&mut b, 8, 6, 5, 5, hair.0, hair.1, hair.2);
+            for &(sx, sy) in &[(5, 4), (11, 5), (7, 9), (10, 9), (4, 8)] {
+                b.set(sx, sy, hair_dk.0, hair_dk.1, hair_dk.2);
+            }
         }
         Dir::Left => {
             ellipse(&mut b, 9, 4, 5, 3, hair.0, hair.1, hair.2);
-            b.set(4, 6, eyes.0, eyes.1, eyes.2);
+            for &(sx, sy) in &[(11, 3), (12, 5), (8, 6)] {
+                b.set(sx, sy, hair_dk.0, hair_dk.1, hair_dk.2);
+            }
+            for ex in [4, 5] {
+                b.set(ex, 6, eyes.0, eyes.1, eyes.2);
+            }
         }
         Dir::Right => {
             ellipse(&mut b, 7, 4, 5, 3, hair.0, hair.1, hair.2);
-            b.set(11, 6, eyes.0, eyes.1, eyes.2);
+            for &(sx, sy) in &[(5, 3), (4, 5), (8, 6)] {
+                b.set(sx, sy, hair_dk.0, hair_dk.1, hair_dk.2);
+            }
+            for ex in [10, 11] {
+                b.set(ex, 6, eyes.0, eyes.1, eyes.2);
+            }
         }
     }
     // girls get side locks falling past the face
@@ -491,6 +624,20 @@ pub fn figure(look: &Look, dir: Dir, frame: u8) -> Buffer {
         _ => {}
     }
     b
+}
+
+/// A sprite mirrored left-right - pets and cap brims face their travel
+/// direction; the generated art only comes one way.
+pub fn flip_h(src: &Buffer) -> Buffer {
+    let mut out = Buffer::new(src.width, src.height);
+    for y in 0..src.height {
+        for x in 0..src.width {
+            let si = (y * src.width + (src.width - 1 - x)) * 4;
+            let di = (y * out.width + x) * 4;
+            out.pixels[di..di + 4].copy_from_slice(&src.pixels[si..si + 4]);
+        }
+    }
+    out
 }
 
 /// A sprite rotated by `deg` (0-360) about its centre - the cartwheel.
@@ -804,30 +951,32 @@ pub fn pet_sprite(kind: u8, variant: u8, dir: Dir) -> Buffer {
             b
         }
         2 => {
-            // dog: body, head with ears, tail up
-            let mut b = Buffer::new(18, 12);
-            ellipse(&mut b, 9, 8, 7, 4, coat.0, coat.1, coat.2);
-            let hx = if left { 2 } else { 15 };
+            // dog: body, head with ears, tail up - 20 wide so the head
+            // doesn't clip the buffer's right edge
+            let mut b = Buffer::new(20, 12);
+            ellipse(&mut b, 10, 8, 7, 4, coat.0, coat.1, coat.2);
+            let hx = if left { 3 } else { 16 };
             ellipse(&mut b, hx, 4, 3, 3, coat.0, coat.1, coat.2);
             b.set(hx - 1, 1, dark.0, dark.1, dark.2); // ear
             b.set(hx + 1, 1, dark.0, dark.1, dark.2); // ear
             b.set(if left { hx - 1 } else { hx + 1 }, 4, 20, 18, 20); // nose
-            let tx = if left { 16 } else { 1 };
+            let tx = if left { 17 } else { 2 };
             b.rect(tx, 2, 2, 4, dark.0, dark.1, dark.2); // tail
-            for lx in [5, 8, 11, 13] {
+            for lx in [6, 9, 12, 14] {
                 b.set(lx, 11, dark.0, dark.1, dark.2); // paws
             }
             b
         }
         3 => {
-            // cat: slimmer body, pointy ears, long tail
-            let mut b = Buffer::new(16, 11);
-            ellipse(&mut b, 8, 7, 6, 3, coat.0, coat.1, coat.2);
-            let hx = if left { 2 } else { 13 };
+            // cat: slimmer body, pointy ears, long tail - 18 wide for
+            // the same head-room reason
+            let mut b = Buffer::new(18, 11);
+            ellipse(&mut b, 9, 7, 6, 3, coat.0, coat.1, coat.2);
+            let hx = if left { 3 } else { 14 };
             ellipse(&mut b, hx, 3, 3, 3, coat.0, coat.1, coat.2);
             b.set(hx - 1, 0, coat.0, coat.1, coat.2); // ear
             b.set(hx + 1, 0, coat.0, coat.1, coat.2); // ear
-            let tx = if left { 14 } else { 1 };
+            let tx = if left { 16 } else { 1 };
             b.rect(tx, 1, 1, 7, dark.0, dark.1, dark.2); // tail
             b
         }

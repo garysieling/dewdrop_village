@@ -168,7 +168,7 @@
     "height": 32,
     "num_images": 4
    },
-   "est_cost_usd": 0.10,
+   "est_cost_usd": 0.1,
    "notes": "export @16x16; keep 2-3 variants for tile_jitter variety"
   },
   {
@@ -183,7 +183,7 @@
     "height": 32,
     "num_images": 4
    },
-   "est_cost_usd": 0.10,
+   "est_cost_usd": 0.1,
    "notes": "export @16x16"
   },
   {
@@ -198,7 +198,7 @@
     "height": 32,
     "num_images": 4
    },
-   "est_cost_usd": 0.10,
+   "est_cost_usd": 0.1,
    "notes": "export @16x16; if furrows are baked in, drop the procedural overlay"
   },
   {
@@ -213,7 +213,7 @@
     "height": 32,
     "num_images": 4
    },
-   "est_cost_usd": 0.10,
+   "est_cost_usd": 0.1,
    "notes": "export @16x16"
   },
   {
@@ -228,7 +228,7 @@
     "height": 32,
     "num_images": 4
    },
-   "est_cost_usd": 0.10,
+   "est_cost_usd": 0.1,
    "notes": "export @16x16"
   },
   {
@@ -243,7 +243,7 @@
     "height": 32,
     "num_images": 4
    },
-   "est_cost_usd": 0.10,
+   "est_cost_usd": 0.1,
    "notes": "house interiors; export @16x16"
   },
   {
@@ -258,7 +258,7 @@
     "height": 32,
     "num_images": 4
    },
-   "est_cost_usd": 0.10,
+   "est_cost_usd": 0.1,
    "notes": "fence structures are 1x1 tiles in rows/cols - must tile horizontally"
   },
   {
@@ -385,7 +385,7 @@
     "height": 32,
     "num_images": 4
    },
-   "est_cost_usd": 0.10,
+   "est_cost_usd": 0.1,
    "notes": "fallback if tile-fence-v1 rails don't read at 16px"
   },
   {
@@ -467,6 +467,454 @@
    },
    "est_cost_usd": 0.08,
    "notes": "3x2-tile footprint in house interiors"
+  },
+  {
+   "id": "pet-parrot-green-v1",
+   "tier": "p1",
+   "group": "pets",
+   "title": "green parrot pet",
+   "prompt": "green parrot, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.12,
+   "notes": "variant 0 of pet kind 1 (PET_KINDS)"
+  },
+  {
+   "id": "pet-parrot-red-v1",
+   "tier": "p1",
+   "group": "pets",
+   "title": "red macaw pet",
+   "prompt": "red macaw parrot, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.12,
+   "notes": "variant 1 of pet kind 1"
+  },
+  {
+   "id": "pet-parrot-blue-v1",
+   "tier": "p1",
+   "group": "pets",
+   "title": "blue macaw pet",
+   "prompt": "blue macaw parrot, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.12,
+   "notes": "variant 2 of pet kind 1"
+  },
+  {
+   "id": "pet-parrot-rainbow-v1",
+   "tier": "p1",
+   "group": "pets",
+   "title": "rainbow lorikeet pet",
+   "prompt": "colorful rainbow lorikeet parrot, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.12,
+   "notes": "variant 3 of pet kind 1"
+  },
+  {
+   "id": "pet-dog-lab-v1",
+   "tier": "p1",
+   "group": "pets",
+   "title": "yellow labrador pet",
+   "prompt": "yellow labrador dog, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.12,
+   "notes": "variant 0 of pet kind 2 (PET_KINDS: LAB)"
+  },
+  {
+   "id": "pet-dog-spot-v1",
+   "tier": "p1",
+   "group": "pets",
+   "title": "spotted dalmatian pet",
+   "prompt": "black and white spotted dalmatian dog, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.12,
+   "notes": "variant 1 of pet kind 2 (PET_KINDS: SPOT)"
+  },
+  {
+   "id": "pet-dog-pug-v1",
+   "tier": "p1",
+   "group": "pets",
+   "title": "fawn pug pet",
+   "prompt": "fawn pug dog with a curled tail, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.12,
+   "notes": "variant 2 of pet kind 2 (PET_KINDS: PUG)"
+  },
+  {
+   "id": "pet-dog-collie-v1",
+   "tier": "p1",
+   "group": "pets",
+   "title": "border collie pet",
+   "prompt": "black and white border collie dog, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.12,
+   "notes": "variant 3 of pet kind 2 (PET_KINDS: COLLIE)"
+  },
+  {
+   "id": "pet-cat-tabby-v1",
+   "tier": "p1",
+   "group": "pets",
+   "title": "tabby cat pet",
+   "prompt": "brown tabby cat, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.12,
+   "notes": "variant 0 of pet kind 3 (PET_KINDS: TABBY)"
+  },
+  {
+   "id": "pet-cat-black-v1",
+   "tier": "p1",
+   "group": "pets",
+   "title": "black cat pet",
+   "prompt": "black cat, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.12,
+   "notes": "variant 1 of pet kind 3 (PET_KINDS: BLACK)"
+  },
+  {
+   "id": "pet-cat-white-v1",
+   "tier": "p1",
+   "group": "pets",
+   "title": "white cat pet",
+   "prompt": "white cat, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.12,
+   "notes": "variant 2 of pet kind 3 (PET_KINDS: WHITE)"
+  },
+  {
+   "id": "pet-cat-ginger-v1",
+   "tier": "p1",
+   "group": "pets",
+   "title": "ginger cat pet",
+   "prompt": "ginger orange cat, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.12,
+   "notes": "variant 3 of pet kind 3 (PET_KINDS: GINGER)"
+  },
+  {
+   "id": "pet-horse-bay-v1",
+   "tier": "p1",
+   "group": "pets",
+   "title": "bay horse pet",
+   "prompt": "bay brown horse, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.12,
+   "notes": "variant 0 of pet kind 4 (PET_KINDS: BAY)"
+  },
+  {
+   "id": "pet-horse-black-v1",
+   "tier": "p1",
+   "group": "pets",
+   "title": "black horse pet",
+   "prompt": "black horse, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.12,
+   "notes": "variant 1 of pet kind 4 (PET_KINDS: BLACK)"
+  },
+  {
+   "id": "pet-horse-palomino-v1",
+   "tier": "p1",
+   "group": "pets",
+   "title": "palomino horse pet",
+   "prompt": "palomino golden horse, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.12,
+   "notes": "variant 2 of pet kind 4 (PET_KINDS: PALOMINO)"
+  },
+  {
+   "id": "pet-horse-grey-v1",
+   "tier": "p1",
+   "group": "pets",
+   "title": "grey horse pet",
+   "prompt": "grey white horse, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.12,
+   "notes": "variant 3 of pet kind 4 (PET_KINDS: GREY)"
+  },
+  {
+   "id": "hat-straw-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "straw boater hat",
+   "prompt": "straw boater hat with a ribbon band, front view, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 48,
+    "height": 48,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.08,
+   "notes": "composited onto figure() for look.hat == 1"
+  },
+  {
+   "id": "hat-cap-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "blue baseball cap",
+   "prompt": "blue baseball cap, front view, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 48,
+    "height": 48,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.08,
+   "notes": "composited onto figure() for look.hat == 2"
+  },
+  {
+   "id": "hat-beanie-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "red beanie hat",
+   "prompt": "red knit beanie hat, front view, pixel art game sprite",
+   "request": {
+    "prompt_style": "rd_mini__topdown_item",
+    "width": 48,
+    "height": 48,
+    "num_images": 2,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.08,
+   "notes": "composited onto figure() for look.hat == 3"
+  },
+  {
+   "id": "walk-nora-v1",
+   "tier": "p1",
+   "group": "chars",
+   "title": "Nora the artist girl, 4-angle walk",
+   "prompt": "young woman, short dirty-blond hair down, bright blue eyes, bright blue dress with rips, worn-out gray sandals, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "design/npcs.md: Nora (21), blue dress + gray sandals; strip 'nora'"
+  },
+  {
+   "id": "walk-jackson-v1",
+   "tier": "p1",
+   "group": "chars",
+   "title": "Jackson the jock, 4-angle walk",
+   "prompt": "young man, blond hair, blue eyes, white shirt, blue shorts, sporty, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "design/npcs.md: Jackson (20), white shirt + blue shorts; strip 'jackson'"
+  },
+  {
+   "id": "walk-carlee-v1",
+   "tier": "p1",
+   "group": "chars",
+   "title": "Carlee, 4-angle walk",
+   "prompt": "woman, light green hair, brown eyes, green dress, heels, graceful, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "design/npcs.md: Carlee (33), green dress + heels; strip 'carlee'"
+  },
+  {
+   "id": "walk-josh-v1",
+   "tier": "p1",
+   "group": "chars",
+   "title": "Josh the loner, 4-angle walk",
+   "prompt": "young man, black hair, black eyes, dark blue shirt, black shorts, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "design/npcs.md: Josh (21), dark-blue shirt + black; strip 'josh'"
+  },
+  {
+   "id": "walk-adrian-v1",
+   "tier": "p1",
+   "group": "chars",
+   "title": "Adrian, 4-angle walk",
+   "prompt": "young man, black hair, brown eyes, orange shirt, black shorts, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "design/npcs.md: Adrian (20), orange shirt + black shorts; strip 'adrian'"
+  },
+  {
+   "id": "walk-nina-v1",
+   "tier": "p1",
+   "group": "chars",
+   "title": "Nina the teacher, 4-angle walk",
+   "prompt": "young woman, long red hair, yellow dress with blue trim, shy, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "design/npcs.md: Nina (20), yellow dress + red hair; strip 'nina'"
+  },
+  {
+   "id": "walk-austin-v1",
+   "tier": "p1",
+   "group": "chars",
+   "title": "Austin age 8, 4-angle walk",
+   "prompt": "little boy age 8, black hair, big brown eyes, teal shorts, yellow shirt, small shoes, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "design/npcs.md: Austin (8), teal shorts + yellow shirt; strip 'austin'"
+  },
+  {
+   "id": "walk-vivian-v1",
+   "tier": "p1",
+   "group": "chars",
+   "title": "Vivian age 8, 4-angle walk",
+   "prompt": "little girl age 8, black hair in two ponytails, purple dress, purple sneakers, shy, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "design/npcs.md: Vivian (8), purple dress + ponytails; strip 'vivian'"
+  },
+  {
+   "id": "walk-yara-v1",
+   "tier": "p1",
+   "group": "chars",
+   "title": "Yara the old woman, 4-angle walk",
+   "prompt": "old woman, dark hair, sea-teal cloak, mysterious, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "marriage.jpg: Yara sells the mermaid ring at the beach bushes; strip 'yara'"
   }
  ]
 }

@@ -163,9 +163,10 @@ impl WasmGame {
         out
     }
 
-    /// The farmer portrait for the current slot picks.
+    /// The farmer portrait for the current slot picks (generated hat
+    /// included when one's loaded).
     pub fn farmer_sprite(&self, slots: Vec<u32>) -> Vec<u32> {
-        Self::sprite_u32s(&dewdrop_client::figure(&look_from(&slots), Dir::Down, 0))
+        Self::sprite_u32s(&self.view.art.figure(&look_from(&slots), Dir::Down, 0))
     }
 
     /// The chosen pet's portrait (kind = species, variant = breed), or an
@@ -174,7 +175,7 @@ impl WasmGame {
         if kind == 0 {
             return Vec::new();
         }
-        Self::sprite_u32s(&dewdrop_client::pet_sprite(kind as u8, variant as u8, Dir::Down))
+        Self::sprite_u32s(&self.view.art.pet_sprite(kind as u8, variant as u8, Dir::Down))
     }
 
     /// The rgb triples behind a color slot's swatches (5 = top, 8 =
