@@ -112,7 +112,9 @@ fn dialog_box_and_hud_draw() {
 fn the_picker_look_builds_a_walk_strip() {
     let mut art = Art::load_fs("assets/rd", MAP_SEED);
     art.set_player_look(&dewdrop_core::session::Look {
-        skin: 2, hair: 3, hat: 1, shirt: 4, pants: 2, shoes: 1,
+        skin: 2, hair: 3, hat: 1, top: 0, top_color: 4,
+        bottom: 0, bottom_color: 2, shoes: 1,
+        ..dewdrop_core::session::Look::default()
     });
     assert_eq!(art.player.len(), 16, "paper doll builds a full strip");
     let f = art.player_frame(dewdrop_core::session::Dir::Down, true, 6);

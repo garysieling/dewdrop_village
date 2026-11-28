@@ -14,6 +14,8 @@ pub enum Ground {
     Sand,
     /// Sea water - solid, the map's natural edge
     Water,
+    /// Wooden floorboards - house interiors
+    Wood,
 }
 
 /// A solid thing on the map. Kinds map 1:1 to the pieces on the
@@ -42,6 +44,8 @@ pub enum StructKind {
     VillageHouse,
     /// The notice board with requests (ideas.jpg)
     NoticeBoard,
+    /// A bed - interior furniture; Rin's double bed is the marriage key
+    Bed,
 }
 
 /// A placed structure: a tile-aligned footprint. All are solid for now.

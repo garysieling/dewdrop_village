@@ -29,25 +29,42 @@ async function start() {
   const createEl = document.getElementById('create');
   const nameEl = document.getElementById('c-name');
   const counts = g.look_options();
-  const labels = ['SKIN', 'HAIR', 'HAT', 'SHIRT', 'PANTS', 'SHOES'];
-  const look = counts.map(() => 0);
+  // "TITLE,opt,opt;...;KIND2,LAB,SPOT,..." -> { TITLE: [opts] }
+  const tables = {};
+  g.look_labels().split(';').forEach((row) => {
+    const parts = row.split(',');
+    tables[parts[0]] = parts.slice(1);
+  });
+  const slotNames = ['GENDER','SKIN','HAIR','HAT','TOP','COLOR','PATTERN',
+                     'BOTTOM','COLOR','SHOES','EYES','PET','KIND'];
+  // the designer's default: a girl in a dress
+  const look = [0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0];
   let creating = true;
-  const applyLook = () => g.customize(nameEl.value, ...look);
-  counts.forEach((n, i) => {
+  const applyLook = () => g.customize(nameEl.value, new Uint32Array(look));
+  const labelFor = (i) =>
+    i === 12 ? (tables['KIND' + look[11]] || ['-']) : (tables[slotNames[i]] || ['?']);
+  const kindRows = [];
+  slotNames.forEach((name, i) => {
+    const n = counts[i];
     const row = document.createElement('div');
     row.className = 'row';
     const lbl = document.createElement('span');
     lbl.className = 'lbl';
-    lbl.textContent = labels[i];
+    lbl.textContent = name;
     const val = document.createElement('span');
     val.className = 'val';
-    val.textContent = look[i] + 1;
+    const show = () => {
+      const t = labelFor(i);
+      val.textContent = t[look[i] % t.length];
+      if (i === 12) row.style.display = look[11] === 0 ? 'none' : '';
+    };
     const mk = (d) => {
       const b = document.createElement('button');
       b.textContent = d < 0 ? '\u25c0' : '\u25b6';
       b.addEventListener('click', () => {
         look[i] = (look[i] + d + n) % n;
-        val.textContent = look[i] + 1;
+        kindRows.forEach((k) => k());
+        show();
         applyLook();
       });
       return b;
@@ -57,17 +74,23 @@ async function start() {
     row.appendChild(val);
     row.appendChild(mk(1));
     document.getElementById('c-rows').appendChild(row);
+    if (i === 12) kindRows.push(show);
+    show();
   });
   nameEl.addEventListener('input', applyLook);
   nameEl.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') document.getElementById('start').click();
     e.stopPropagation(); // typing shouldn't walk the farmer
   });
+  // zoom in on the farmer so the picks read as a real preview
+  g.set_zoom(3.5);
+  g.center_player();
   applyLook();
   document.getElementById('start').addEventListener('click', () => {
     applyLook();
     creating = false;
     createEl.style.display = 'none';
+    g.set_zoom(2.0);
   });
 
   // ---- input ------------------------------------------------------------

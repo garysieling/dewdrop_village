@@ -58,6 +58,7 @@ impl View {
             StructKind::Furniture => &art.furniture,
             StructKind::VillageHouse => &art.village_house,
             StructKind::NoticeBoard => &art.notice_board,
+            StructKind::Bed => &art.bed,
         }
     }
 
@@ -83,6 +84,14 @@ impl View {
             Ground::Water => {
                 let shades = [(64, 112, 188), (58, 106, 182), (72, 120, 196)];
                 shades[(j % 3) as usize]
+            }
+            Ground::Wood => {
+                // floorboards: warm planks with a seam each 3rd row
+                if j % 3 == 0 {
+                    (128, 88, 52)
+                } else {
+                    (152, 110, 68)
+                }
             }
         }
     }
@@ -156,8 +165,17 @@ impl View {
                 (n.y, spr, dx, dy)
             })
             .collect();
+        let pet_buf = m
+            .critters
+            .iter()
+            .find(|c| c.kind != 0)
+            .map(|c| crate::art::pet_sprite(c.kind, c.variant, c.facing));
         for c in &m.critters {
-            let spr = &self.art.critter[if c.moving { (m.tick_of_day / 8) % 2 } else { 0 } as usize];
+            let spr = if c.kind == 0 {
+                &self.art.critter[if c.moving { (m.tick_of_day / 8) % 2 } else { 0 } as usize]
+            } else {
+                pet_buf.as_ref().unwrap()
+            };
             let dx = (c.x * TILE as f32) as i32 - spr.width as i32 / 2;
             let dy = (c.y * TILE as f32) as i32 - spr.height as i32;
             walkers.push((c.y, spr, dx, dy));

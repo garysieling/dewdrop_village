@@ -673,6 +673,37 @@ pub struct Critter {
     pub ay: f32,
     pub target: Option<(f32, f32)>,
     pub moving: bool,
+    /// 0 = hen; 1 parrot, 2 dog, 3 cat, 4 horse - the picker's pet, which
+    /// follows the player across worlds
+    pub kind: u8,
+    /// The picker's breed/color choice within the species
+    pub variant: u8,
+}
+
+impl Critter {
+    /// A pet that anchors on the player and chases after them.
+    pub fn pet(kind: u8, variant: u8, x: f32, y: f32) -> Critter {
+        Critter {
+            x, y, facing: Dir::Down, ax: x, ay: y,
+            target: None, moving: false, kind, variant,
+        }
+    }
+}
+
+/// Who lives in each enterable home: `(npc id, spot inside the 12x9
+/// interior)`. Keys match the `home:*` world names. `home:farm` is the
+/// player's - no occupants.
+pub fn interior_occupants(key: &str) -> Option<&'static [(u8, f32, f32)]> {
+    match key {
+        "home:0" => Some(&[(4, 4.0, 3.0), (5, 8.0, 5.0)]),
+        "home:1" => Some(&[(6, 4.0, 3.0)]),
+        "home:2" => Some(&[(9, 4.0, 3.0)]),
+        "home:3" => Some(&[(10, 4.0, 3.0), (12, 8.0, 5.0)]),
+        "home:4" => Some(&[(11, 4.0, 3.0)]),
+        "home:5" => Some(&[(8, 4.0, 3.0), (13, 8.0, 5.0)]),
+        "home:wiz" => Some(&[(15, 4.0, 3.0)]),
+        _ => None,
+    }
 }
 
 /// The farm's chickens by the coop door.
@@ -685,6 +716,8 @@ pub fn farm_critters() -> Vec<Critter> {
         ay: y,
         target: None,
         moving: false,
+        kind: 0,
+        variant: 0,
     };
     vec![c(9.0, 19.5), c(11.5, 21.5), c(7.5, 22.0)]
 }
@@ -693,9 +726,22 @@ pub fn farm_critters() -> Vec<Critter> {
 /// closer to home.
 pub fn step_critters(game: &mut super::Game) {
     const HEN_SPEED: f32 = 1.2;
+    const PET_SPEED: f32 = 4.2;
     const HEN_ODDS: f32 = 1.0 / 90.0;
     const HEN_RANGE: i32 = 2;
     for i in 0..game.critters.len() {
+        let pet = game.critters[i].kind != 0;
+        if pet {
+            // a pet's home is its person - chase when beyond heel range
+            let (px, py) = (game.player.x, game.player.y);
+            game.critters[i].ax = px;
+            game.critters[i].ay = py;
+            let dx = px - game.critters[i].x;
+            let dy = py - game.critters[i].y;
+            if dx * dx + dy * dy > 2.0 * 2.0 {
+                game.critters[i].target = Some((px, py));
+            }
+        }
         if let Some((tx, ty)) = game.critters[i].target {
             let (x, y) = (game.critters[i].x, game.critters[i].y);
             let (dx, dy) = (tx - x, ty - y);
@@ -707,7 +753,7 @@ pub fn step_critters(game: &mut super::Game) {
             }
             let (ux, uy) = (dx / dist, dy / dist);
             game.critters[i].facing = facing_of(ux, uy);
-            let step = HEN_SPEED / super::FPS as f32;
+            let step = (if pet { PET_SPEED } else { HEN_SPEED }) / super::FPS as f32;
             let mut moved = false;
             if !game.map.blocked_point(x + ux * step, y) {
                 game.critters[i].x += ux * step;

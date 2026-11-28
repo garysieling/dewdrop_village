@@ -27,6 +27,7 @@ pub struct Art {
     pub village_house: Buffer,
     /// The requests board on the plaza
     pub notice_board: Buffer,
+    pub bed: Buffer,
     /// Walk frames: 16 cells (4 dirs x 4 frames, RD order up/left/down/right)
     /// when assets/rd/player-walk.png exists, else the 2-frame procedural
     /// (idle, step) pair.
@@ -36,7 +37,8 @@ pub struct Art {
     pub npc_strips: std::collections::HashMap<String, Vec<Buffer>>,
     /// Pre-rendered palette figures (idle, step) for villagers without a
     /// strip - built once so `npc_frame` can hand out references.
-    pub npc_figs: Vec<[Buffer; 2]>,
+    /// Per look: 4 facings x [stand, step]
+    pub npc_figs: Vec<[[Buffer; 2]; 4]>,
     /// The coop hens: [stand, step]
     pub critter: [Buffer; 2],
 }
@@ -97,6 +99,7 @@ impl Art {
             furniture: asset(dir, "furniture", sprite_furniture),
             village_house: asset(dir, "village_house", sprite_village_house),
             notice_board: asset(dir, "notice_board", sprite_notice_board),
+            bed: asset(dir, "bed", sprite_bed),
             player: load_png(&format!("{}/player-walk.png", dir))
                 .map(|s| slice_strip(&s, WALK_CELL_W))
                 .unwrap_or_else(|| vec![sprite_player(false), sprite_player(true)]),
@@ -116,7 +119,10 @@ impl Art {
                 .unwrap_or_default(),
             npc_figs: NPC_LOOKS
                 .iter()
-                .map(|l| [sprite_npc(*l, false), sprite_npc(*l, true)])
+                .map(|l| {
+                    [Dir::Up, Dir::Right, Dir::Down, Dir::Left]
+                        .map(|d| [sprite_npc(*l, false, d), sprite_npc(*l, true, d)])
+                })
                 .collect(),
             critter: [sprite_chicken(false), sprite_chicken(true)],
         }
@@ -154,7 +160,7 @@ impl Art {
             }
         }
         let fig = &self.npc_figs[palette as usize % self.npc_figs.len()];
-        &fig[(moving && (tick / 10) % 2 == 0) as usize]
+        &fig[facing as usize][(moving && (tick / 10) % 2 == 0) as usize]
     }
 
     /// Rebuild the player's 16-cell walk strip for a chosen look - the
@@ -170,85 +176,133 @@ impl Art {
 }
 
 // ---- the paper doll -----------------------------------------------------
-// The picker's option tables; `session::LOOK_OPTIONS` holds the counts.
+// The picker's color tables; `session::LOOK_OPTIONS` holds the counts and
+// `session::LOOK_LABELS` the names. Style lives in `figure`'s drawing.
 
-/// (label, rgb) per slot: skin tone, hair, hat, shirt, pants, shoes.
-pub const LOOK_TABLES: &[(&str, &[(&str, (u8, u8, u8))])] = &[
-    ("SKIN", &[
-        ("PALE", (250, 222, 190)),
-        ("TAN", (228, 178, 132)),
-        ("BROWN", (168, 114, 70)),
-        ("DEEP", (104, 66, 44)),
-    ]),
-    ("HAIR", &[
-        ("BROWN", (74, 48, 30)),
-        ("BLACK", (26, 20, 22)),
-        ("BLOND", (216, 178, 84)),
-        ("RED", (178, 68, 40)),
-    ]),
-    ("HAT", &[
-        ("NONE", (0, 0, 0)),
-        ("STRAW", (222, 196, 122)),
-        ("CAP", (64, 116, 196)),
-        ("BEANIE", (186, 64, 74)),
-    ]),
-    ("SHIRT", &[
-        ("DENIM", (70, 110, 170)),
-        ("RED", (198, 70, 70)),
-        ("GREEN", (66, 158, 90)),
-        ("GOLD", (218, 188, 78)),
-        ("PURPLE", (150, 84, 178)),
-        ("WHITE", (238, 236, 230)),
-        ("TEAL", (44, 160, 170)),
-        ("ORANGE", (230, 122, 60)),
-    ]),
-    ("PANTS", &[
-        ("JEANS", (58, 62, 86)),
-        ("BROWN", (88, 64, 44)),
-        ("BLACK", (48, 48, 56)),
-        ("PURPLE", (120, 80, 150)),
-        ("GREEN", (62, 92, 62)),
-        ("SKIRT", (176, 84, 110)),
-    ]),
-    ("SHOES", &[
-        ("BOOTS", (92, 62, 40)),
-        ("SNEAKERS", (224, 222, 216)),
-        ("SANDALS", (172, 128, 80)),
-        ("RED", (170, 52, 52)),
-        ("GREEN", (54, 112, 62)),
-        ("GOLD", (238, 200, 66)),
-    ]),
+/// rgb palettes for the color-bearing slots.
+const SKIN_RGB: &[(u8, u8, u8)] = &[
+    (250, 222, 190), (228, 178, 132), (168, 114, 70), (104, 66, 44),
+];
+const HAIR_RGB: &[(u8, u8, u8)] = &[
+    (74, 48, 30), (26, 20, 22), (216, 178, 84), (178, 68, 40),
+];
+const HAT_RGB: &[(u8, u8, u8)] = &[
+    (0, 0, 0), (222, 196, 122), (64, 116, 196), (186, 64, 74),
+];
+const TOP_RGB: &[(u8, u8, u8)] = &[
+    (70, 110, 170), (198, 70, 70), (66, 158, 90), (218, 188, 78),
+    (150, 84, 178), (238, 236, 230), (44, 160, 170), (230, 122, 60),
+];
+const BOTTOM_RGB: &[(u8, u8, u8)] = &[
+    (58, 62, 86), (88, 64, 44), (48, 48, 56), (120, 80, 150),
+    (62, 92, 62), (176, 84, 110),
+];
+const SHOE_RGB: &[(u8, u8, u8)] = &[
+    (92, 62, 40), (224, 222, 216), (172, 128, 80), (170, 52, 52),
+    (54, 112, 62), (238, 200, 66),
+];
+const EYE_RGB: &[(u8, u8, u8)] = &[
+    (60, 38, 24), (40, 90, 180), (50, 130, 70), (140, 100, 40),
 ];
 
-fn look_rgb(look: &Look) -> ((u8,u8,u8),(u8,u8,u8),(u8,u8,u8),(u8,u8,u8),(u8,u8,u8)) {
-    let pick = |slot: usize, i: u8| {
-        let t = LOOK_TABLES[slot].1;
-        t[i as usize % t.len()].1
-    };
-    (pick(0, look.skin), pick(1, look.hair), pick(3, look.shirt),
-     pick(4, look.pants), pick(5, look.shoes))
+/// A darker shade of a cloth color, for pattern lines.
+fn shade(c: (u8, u8, u8), f: u8) -> (u8, u8, u8) {
+    let d = |v: u8| ((v as u16 * f as u16) / 100) as u8;
+    (d(c.0), d(c.1), d(c.2))
 }
 
 /// 16x24 paper-doll cell for the player - the picker's look drawn as a
 /// little farmer. `frame` 0 stands, 1-3 stride; `dir` shifts the hair and
 /// face so each way reads.
 pub fn figure(look: &Look, dir: Dir, frame: u8) -> Buffer {
-    let (skin, hair, shirt, pants, shoes) = look_rgb(look);
-    let hat = look.hat as usize % LOOK_TABLES[2].1.len();
+    let at = |t: &[(u8, u8, u8)], i: u8| t[i as usize % t.len()];
+    let (skin, hair) = (at(SKIN_RGB, look.skin), at(HAIR_RGB, look.hair));
+    let (top, bot) = (at(TOP_RGB, look.top_color), at(BOTTOM_RGB, look.bottom_color));
+    let (shoes, eyes) = (at(SHOE_RGB, look.shoes), at(EYE_RGB, look.eyes));
+    let hat = look.hat as usize % HAT_RGB.len();
     let mut b = Buffer::new(16, 24);
+    let girl = look.gender == 0;
+
     // legs: stride frames swing them apart
     let (l0, l1) = match frame % 4 {
         1 => ((4, 16, 2, 5), (10, 15, 2, 6)),
         3 => ((4, 15, 2, 6), (10, 16, 2, 5)),
         _ => ((4, 16, 2, 5), (10, 16, 2, 5)),
     };
-    b.rect(l0.0, l0.1, l0.2, l0.3, pants.0, pants.1, pants.2);
-    b.rect(l1.0, l1.1, l1.2, l1.3, pants.0, pants.1, pants.2);
+    // bottoms: the style decides the shape, the color the fabric
+    match look.bottom % 4 {
+        1 => {
+            // shorts: cloth to mid-leg, skin below
+            b.rect(l0.0, l0.1, l0.2, 2, bot.0, bot.1, bot.2);
+            b.rect(l1.0, l1.1, l1.2, 2, bot.0, bot.1, bot.2);
+            b.rect(l0.0, l0.1 + 2, l0.2, l0.3 - 2, skin.0, skin.1, skin.2);
+            b.rect(l1.0, l1.1 + 2, l1.2, l1.3 - 2, skin.0, skin.1, skin.2);
+        }
+        2 => {
+            // skirt: a flared hem, bare legs under
+            b.rect(3, 15, 10, 4, bot.0, bot.1, bot.2);
+            b.rect(l0.0, 19, l0.2, 2, skin.0, skin.1, skin.2);
+            b.rect(l1.0, 19, l1.2, 2, skin.0, skin.1, skin.2);
+        }
+        _ => {
+            // jeans / trousers: full-length cloth legs
+            b.rect(l0.0, l0.1, l0.2, l0.3, bot.0, bot.1, bot.2);
+            b.rect(l1.0, l1.1, l1.2, l1.3, bot.0, bot.1, bot.2);
+        }
+    }
     // shoes under each leg
     b.rect(l0.0 - 1, l0.1 + l0.3, 4, 3, shoes.0, shoes.1, shoes.2);
     b.rect(l1.0 - 1, l1.1 + l1.3, 4, 3, shoes.0, shoes.1, shoes.2);
-    // torso + little arms
-    b.rect(3, 9, 10, 7, shirt.0, shirt.1, shirt.2);
+
+    // tops: style shapes the cloth, color paints it, pattern prints it
+    match look.top % 4 {
+        1 => {
+            // dress: bodice + flared skirt over the hips
+            b.rect(3, 9, 10, 6, top.0, top.1, top.2);
+            b.rect(2, 14, 12, 3, top.0, top.1, top.2);
+            b.rect(l0.0, 17, l0.2, 2, skin.0, skin.1, skin.2);
+            b.rect(l1.0, 17, l1.2, 2, skin.0, skin.1, skin.2);
+        }
+        2 => {
+            // overalls: cloth legs + bib and straps in the top color
+            b.rect(l0.0, l0.1, l0.2, l0.3, top.0, top.1, top.2);
+            b.rect(l1.0, l1.1, l1.2, l1.3, top.0, top.1, top.2);
+            b.rect(3, 9, 10, 4, top.0, top.1, top.2);
+            let s = shade(top, 70);
+            b.rect(5, 9, 2, 3, s.0, s.1, s.2);
+            b.rect(9, 9, 2, 3, s.0, s.1, s.2);
+        }
+        3 => {
+            // tank: a narrower cut, bare shoulders
+            b.rect(4, 9, 8, 7, top.0, top.1, top.2);
+        }
+        _ => {
+            // tee
+            b.rect(3, 9, 10, 7, top.0, top.1, top.2);
+        }
+    }
+    // pattern print on the chest
+    let (dark, pink) = (shade(top, 70), (230, 110, 150));
+    match look.top_pattern % 4 {
+        1 => {
+            b.rect(4, 11, 8, 1, dark.0, dark.1, dark.2);
+            b.rect(4, 13, 8, 1, dark.0, dark.1, dark.2);
+        }
+        2 => {
+            for &(px, py) in &[(5, 11), (8, 10), (11, 11), (6, 13), (10, 13)] {
+                b.set(px, py, dark.0, dark.1, dark.2);
+            }
+        }
+        3 => {
+            b.set(7, 10, pink.0, pink.1, pink.2);
+            b.set(9, 10, pink.0, pink.1, pink.2);
+            b.rect(6, 11, 5, 1, pink.0, pink.1, pink.2);
+            b.rect(7, 12, 3, 1, pink.0, pink.1, pink.2);
+            b.set(8, 13, pink.0, pink.1, pink.2);
+        }
+        _ => {}
+    }
+    // little arms
     let swing = if frame % 4 == 1 { 1 } else if frame % 4 == 3 { -1 } else { 0 };
     b.rect(1, 10 + swing, 2, 5, skin.0, skin.1, skin.2);
     b.rect(13, 10 - swing, 2, 5, skin.0, skin.1, skin.2);
@@ -256,10 +310,10 @@ pub fn figure(look: &Look, dir: Dir, frame: u8) -> Buffer {
     ellipse(&mut b, 8, 6, 5, 5, skin.0, skin.1, skin.2);
     match dir {
         Dir::Down => {
-            // face: two eyes; hair across the crown
+            // face: two eyes in the picker's color; hair across the crown
             ellipse(&mut b, 8, 4, 5, 3, hair.0, hair.1, hair.2);
-            b.set(6, 6, 30, 26, 30);
-            b.set(10, 6, 30, 26, 30);
+            b.set(6, 6, eyes.0, eyes.1, eyes.2);
+            b.set(10, 6, eyes.0, eyes.1, eyes.2);
         }
         Dir::Up => {
             // back of the head is all hair
@@ -267,28 +321,38 @@ pub fn figure(look: &Look, dir: Dir, frame: u8) -> Buffer {
         }
         Dir::Left => {
             ellipse(&mut b, 9, 4, 5, 3, hair.0, hair.1, hair.2);
-            b.set(4, 6, 30, 26, 30);
+            b.set(4, 6, eyes.0, eyes.1, eyes.2);
         }
         Dir::Right => {
             ellipse(&mut b, 7, 4, 5, 3, hair.0, hair.1, hair.2);
-            b.set(11, 6, 30, 26, 30);
+            b.set(11, 6, eyes.0, eyes.1, eyes.2);
+        }
+    }
+    // girls get side locks falling past the face
+    if girl {
+        if dir != Dir::Up {
+            b.rect(3, 4, 1, 5, hair.0, hair.1, hair.2);
+            b.rect(12, 4, 1, 5, hair.0, hair.1, hair.2);
+        } else {
+            b.rect(4, 2, 1, 7, hair.0, hair.1, hair.2);
+            b.rect(11, 2, 1, 7, hair.0, hair.1, hair.2);
         }
     }
     // hat sits over the hair: straw brim / cap / beanie
     match hat {
         1 => {
-            let h = LOOK_TABLES[2].1[1].1;
+            let h = HAT_RGB[1];
             b.rect(1, 2, 14, 2, h.0, h.1, h.2);
             b.rect(4, 0, 8, 3, h.0, h.1, h.2);
         }
         2 => {
-            let h = LOOK_TABLES[2].1[2].1;
+            let h = HAT_RGB[2];
             b.rect(4, 0, 8, 3, h.0, h.1, h.2);
             let brim = if dir == Dir::Left { 1 } else { 10 };
             b.rect(brim, 2, 5, 2, h.0, h.1, h.2);
         }
         3 => {
-            let h = LOOK_TABLES[2].1[3].1;
+            let h = HAT_RGB[3];
             b.rect(4, 0, 8, 4, h.0, h.1, h.2);
             b.set(8, 0, 240, 240, 240);
         }
@@ -564,6 +628,96 @@ fn sprite_bush() -> Buffer {
     b
 }
 
+/// 72x48 - a bed (3x2 tiles): frame, pillow, blanket
+fn sprite_bed() -> Buffer {
+    let mut b = Buffer::new(72, 48);
+    b.rect(0, 4, 72, 40, 118, 78, 44); // frame
+    b.rect(0, 4, 72, 4, 88, 56, 30); // headboard
+    b.rect(4, 12, 18, 26, 238, 234, 210); // pillow
+    b.rect(24, 12, 44, 30, 176, 84, 110); // blanket
+    b.rect(24, 12, 44, 4, 150, 66, 92); // blanket fold
+    b
+}
+
+// ---- pets ---------------------------------------------------------------
+
+/// Coat color per pet species + the picker's kind.
+const PET_COATS: &[&[(u8, u8, u8)]] = &[
+    &[],
+    &[(60, 170, 80), (200, 60, 60), (60, 110, 200), (200, 90, 160)],
+    &[(200, 170, 110), (180, 140, 90), (150, 110, 80), (90, 70, 50)],
+    &[(190, 140, 80), (40, 40, 46), (235, 230, 220), (220, 140, 60)],
+    &[(140, 90, 50), (50, 45, 50), (220, 190, 140), (230, 228, 224)],
+];
+
+/// The picker's pet drawn to size: parrot tiny, dog/cat mid, horse big.
+/// `dir` turns the head; 1 and 3 flip the silhouette.
+pub fn pet_sprite(kind: u8, variant: u8, dir: Dir) -> Buffer {
+    let coat = PET_COATS
+        .get(kind as usize)
+        .and_then(|t| t.get(variant as usize % t.len().max(1)))
+        .copied()
+        .unwrap_or((150, 110, 80));
+    let dark = shade(coat, 65);
+    let left = dir == Dir::Left;
+    match kind {
+        1 => {
+            // parrot: small body, crest, beak, tail feathers
+            let mut b = Buffer::new(10, 12);
+            ellipse(&mut b, 5, 6, 3, 4, coat.0, coat.1, coat.2);
+            ellipse(&mut b, 5, 3, 2, 2, coat.0, coat.1, coat.2);
+            b.set(if left { 2 } else { 7 }, 4, 240, 190, 60); // beak
+            b.rect(4, 9, 2, 3, dark.0, dark.1, dark.2); // tail
+            b.set(if left { 6 } else { 3 }, 3, 20, 18, 20); // eye
+            b
+        }
+        2 => {
+            // dog: body, head with ears, tail up
+            let mut b = Buffer::new(18, 12);
+            ellipse(&mut b, 9, 8, 7, 4, coat.0, coat.1, coat.2);
+            let hx = if left { 2 } else { 15 };
+            ellipse(&mut b, hx, 4, 3, 3, coat.0, coat.1, coat.2);
+            b.set(hx - 1, 1, dark.0, dark.1, dark.2); // ear
+            b.set(hx + 1, 1, dark.0, dark.1, dark.2); // ear
+            b.set(if left { hx - 1 } else { hx + 1 }, 4, 20, 18, 20); // nose
+            let tx = if left { 16 } else { 1 };
+            b.rect(tx, 2, 2, 4, dark.0, dark.1, dark.2); // tail
+            for lx in [5, 8, 11, 13] {
+                b.set(lx, 11, dark.0, dark.1, dark.2); // paws
+            }
+            b
+        }
+        3 => {
+            // cat: slimmer body, pointy ears, long tail
+            let mut b = Buffer::new(16, 11);
+            ellipse(&mut b, 8, 7, 6, 3, coat.0, coat.1, coat.2);
+            let hx = if left { 2 } else { 13 };
+            ellipse(&mut b, hx, 3, 3, 3, coat.0, coat.1, coat.2);
+            b.set(hx - 1, 0, coat.0, coat.1, coat.2); // ear
+            b.set(hx + 1, 0, coat.0, coat.1, coat.2); // ear
+            let tx = if left { 14 } else { 1 };
+            b.rect(tx, 1, 1, 7, dark.0, dark.1, dark.2); // tail
+            b
+        }
+        4 => {
+            // horse: big body, long neck+head, mane, legs, tail
+            let mut b = Buffer::new(26, 18);
+            ellipse(&mut b, 13, 10, 9, 6, coat.0, coat.1, coat.2);
+            let hx = if left { 4 } else { 21 };
+            b.rect(if left { 4 } else { 19 }, 2, 4, 7, coat.0, coat.1, coat.2); // neck
+            ellipse(&mut b, hx, 3, 3, 3, coat.0, coat.1, coat.2); // head
+            b.rect(if left { 7 } else { 18 }, 2, 1, 6, dark.0, dark.1, dark.2); // mane
+            for lx in [7, 11, 15, 19] {
+                b.rect(lx, 14, 2, 4, dark.0, dark.1, dark.2); // legs
+            }
+            let tx = if left { 24 } else { 1 };
+            b.rect(tx, 6, 1, 7, dark.0, dark.1, dark.2); // tail
+            b
+        }
+        _ => Buffer::new(8, 8),
+    }
+}
+
 /// 12x18 - the player: head, shirt, pants. `step` alternates the legs.
 fn sprite_player(step: bool) -> Buffer {
     let mut b = Buffer::new(12, 18);
@@ -580,11 +734,27 @@ fn sprite_player(step: bool) -> Buffer {
 
 /// 12x18 - a villager placeholder: like sprite_player but in their
 /// sheet's shirt + hair colours, hair shown as a cap over the head.
-fn sprite_npc(look: ((u8, u8, u8), (u8, u8, u8)), step: bool) -> Buffer {
+fn sprite_npc(look: ((u8, u8, u8), (u8, u8, u8)), step: bool, dir: Dir) -> Buffer {
     let (shirt, hair) = look;
     let mut b = Buffer::new(12, 18);
     ellipse(&mut b, 6, 4, 4, 4, 230, 190, 150); // head
-    ellipse(&mut b, 6, 3, 4, 3, hair.0, hair.1, hair.2); // hair
+    match dir {
+        // back of the head: hair covers the face side
+        Dir::Up => ellipse(&mut b, 6, 4, 4, 4, hair.0, hair.1, hair.2),
+        Dir::Down => {
+            ellipse(&mut b, 6, 3, 4, 3, hair.0, hair.1, hair.2);
+            b.set(4, 5, 55, 40, 40);
+            b.set(7, 5, 55, 40, 40);
+        }
+        Dir::Left => {
+            ellipse(&mut b, 6, 3, 4, 3, hair.0, hair.1, hair.2);
+            b.set(3, 5, 55, 40, 40);
+        }
+        Dir::Right => {
+            ellipse(&mut b, 6, 3, 4, 3, hair.0, hair.1, hair.2);
+            b.set(8, 5, 55, 40, 40);
+        }
+    }
     b.rect(3, 8, 6, 6, shirt.0, shirt.1, shirt.2); // shirt
     if step {
         b.rect(3, 14, 2, 4, 60, 60, 80);

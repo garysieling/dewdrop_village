@@ -141,12 +141,18 @@ impl WasmGame {
         self.game.command(Command::Run(on));
     }
 
-    /// The picker's choice: name + look-slot indices.
-    pub fn customize(&mut self, name: String, skin: u8, hair: u8, hat: u8,
-                     shirt: u8, pants: u8, shoes: u8) {
+    /// The picker's choice: name + the look-slot indices, in slot order.
+    /// Missing/trailing slots fall back to the defaults.
+    pub fn customize(&mut self, name: String, slots: Vec<u32>) {
+        let p = |i: usize| slots.get(i).copied().unwrap_or_default() as u8;
         self.game.command(Command::Customize {
             name,
-            look: dewdrop_core::session::Look { skin, hair, hat, shirt, pants, shoes },
+            look: dewdrop_core::session::Look {
+                gender: p(0), skin: p(1), hair: p(2), hat: p(3),
+                top: p(4), top_color: p(5), top_pattern: p(6),
+                bottom: p(7), bottom_color: p(8), shoes: p(9),
+                eyes: p(10), pet: p(11), pet_kind: p(12),
+            },
         });
     }
 
@@ -192,9 +198,21 @@ impl WasmGame {
         self.game.command(Command::Choice(pick));
     }
 
-    /// Option counts per look slot: [skin, hair, hat, shirt, pants,
-    /// shoes] - the picker cycles mod these.
+    /// Option counts per look slot - the picker cycles mod these.
     pub fn look_options(&self) -> Vec<u32> {
         LOOK_OPTIONS.iter().map(|&n| n as u32).collect()
+    }
+
+    /// "TITLE,OPT,OPT,...;..." per slot, then the per-species pet kinds as
+    /// KIND1..KIND4 - the picker shows names, never numbers.
+    pub fn look_labels(&self) -> String {
+        let mut out = Vec::new();
+        for (title, opts) in dewdrop_core::session::LOOK_LABELS {
+            out.push(format!("{},{}", title, opts.join(",")));
+        }
+        for (i, kinds) in dewdrop_core::session::PET_KINDS.iter().enumerate().skip(1) {
+            out.push(format!("KIND{},{}", i, kinds.join(",")));
+        }
+        out.join(";")
     }
 }

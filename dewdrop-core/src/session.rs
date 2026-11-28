@@ -57,18 +57,73 @@ pub enum Dir {
 /// The player's chosen look - opaque indices into the client's option
 /// tables (skin tone, hair, hat, shirt, pants, shoes). The sim only
 /// stores it; `Command::Customize` sets it from the picker.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy)]
 pub struct Look {
+    /// 0 = girl (the picker's default), 1 = boy
+    pub gender: u8,
     pub skin: u8,
     pub hair: u8,
     pub hat: u8,
-    pub shirt: u8,
-    pub pants: u8,
+    /// Top style: tee / dress / overalls / tank
+    pub top: u8,
+    pub top_color: u8,
+    /// none / stripes / dots / hearts
+    pub top_pattern: u8,
+    /// Bottom style: jeans / shorts / skirt / trousers
+    pub bottom: u8,
+    pub bottom_color: u8,
     pub shoes: u8,
+    pub eyes: u8,
+    /// 0 none, 1 parrot, 2 dog, 3 cat, 4 horse - the pet follows you around
+    pub pet: u8,
+    pub pet_kind: u8,
+}
+
+impl Default for Look {
+    /// The designer's default: a girl in a dress.
+    fn default() -> Self {
+        Self {
+            gender: 0, skin: 1, hair: 0, hat: 0,
+            top: 1, top_color: 0, top_pattern: 0,
+            bottom: 0, bottom_color: 0,
+            shoes: 0, eyes: 0, pet: 0, pet_kind: 0,
+        }
+    }
 }
 
 /// How many choices each look slot offers (the picker cycles these).
-pub const LOOK_OPTIONS: [u8; 6] = [4, 4, 4, 8, 6, 6];
+/// Order: gender, skin, hair, hat, top, top color, pattern, bottom,
+/// bottom color, shoes, eyes, pet, pet kind.
+pub const LOOK_OPTIONS: [u8; 13] = [2, 4, 4, 4, 4, 8, 4, 4, 6, 6, 4, 5, 4];
+
+/// (slot title, option names) per slot - shared by the two pickers so
+/// nobody sees raw numbers. The KIND row's names are per-species; use
+/// `PET_KINDS` for slot 12.
+pub const LOOK_LABELS: &[(&str, &[&str])] = &[
+    ("GENDER", &["GIRL", "BOY"]),
+    ("SKIN", &["PALE", "TAN", "BROWN", "DEEP"]),
+    ("HAIR", &["BROWN", "BLACK", "BLOND", "RED"]),
+    ("HAT", &["NONE", "STRAW", "CAP", "BEANIE"]),
+    ("TOP", &["TEE", "DRESS", "OVERALLS", "TANK"]),
+    ("COLOR", &["BLUE", "RED", "GREEN", "GOLD", "PURPLE", "WHITE", "TEAL", "ORANGE"]),
+    ("PATTERN", &["NONE", "STRIPES", "DOTS", "HEARTS"]),
+    ("BOTTOM", &["JEANS", "SHORTS", "SKIRT", "TROUSERS"]),
+    ("COLOR", &["BLUE", "BROWN", "BLACK", "PURPLE", "GREEN", "ROSE"]),
+    ("SHOES", &["BOOTS", "SNEAKERS", "SANDALS", "RED", "GREEN", "GOLD"]),
+    ("EYES", &["BROWN", "BLUE", "GREEN", "HAZEL"]),
+    ("PET", &["NONE", "PARROT", "DOG", "CAT", "HORSE"]),
+    ("KIND", &["1", "2", "3", "4"]),
+];
+
+/// Pet-kind names per species (index = Look::pet). Dog and cat get real
+/// breed choices, per the designer's ask.
+pub const PET_KINDS: &[&[&str]] = &[
+    &[],
+    &["GREEN", "RED", "BLUE", "RAINBOW"],
+    &["LAB", "SPOT", "PUG", "COLLIE"],
+    &["TABBY", "BLACK", "WHITE", "GINGER"],
+    &["BAY", "BLACK", "PALOMINO", "GREY"],
+];
 
 /// Everything a player can ask the sim to do. `command()` is the only way
 /// a client changes the world.
@@ -174,6 +229,9 @@ pub struct Game {
     pub requests: Vec<shops::Request>,
     /// World-gen and event randomness - never OS entropy
     pub rng: Rng,
+    /// Overworld spots for villagers currently inside a home interior -
+    /// restored when they walk back out with the player.
+    pub home_anchors: crate::engine::det::HashMap<u8, (f32, f32)>,
 }
 
 impl Game {
@@ -229,20 +287,113 @@ impl Game {
         else {
             return;
         };
-        let Some((map, npcs, critters)) = self.worlds.remove(e.to) else {
+        // house doors: yours is always open; a villager's needs their
+        // 3-star room invite, per the design's heart events
+        if e.to != "home:farm"
+            && e.to.starts_with("home:")
+            && !self.home_invited(e.to)
+        {
+            let msg = format!("{} - \"It's locked. We're not that close yet.\"", e.label);
+            if self.talk_log.last() != Some(&msg) {
+                self.talk_log.push(msg);
+            }
+            return;
+        }
+        let Some((map, mut npcs, mut critters)) = self.worlds.remove(e.to) else {
             return;
         };
         let old_loc = self.loc;
+        // a home's occupants walk in with you; when you leave they take
+        // their old spots back in the overworld
+        if let Some(ids) = npcs::interior_occupants(e.to) {
+            for &(id, ax, ay) in ids {
+                if let Some(p) = self.npcs.iter().position(|n| n.id == id) {
+                    let mut n = self.npcs.remove(p);
+                    self.home_anchors.insert(id, (n.ax, n.ay));
+                    n.ax = ax;
+                    n.ay = ay;
+                    n.x = ax;
+                    n.y = ay;
+                    n.target = None;
+                    npcs.push(n);
+                }
+            }
+        }
+        if let Some(ids) = npcs::interior_occupants(old_loc) {
+            for &(id, _, _) in ids {
+                if let Some(p) = self.npcs.iter().position(|n| n.id == id) {
+                    let mut n = self.npcs.remove(p);
+                    if let Some(&(ax, ay)) = self.home_anchors.get(&id) {
+                        n.ax = ax;
+                        n.ay = ay;
+                    }
+                    n.x = n.ax;
+                    n.y = n.ay;
+                    n.target = None;
+                    npcs.push(n);
+                }
+            }
+        }
+        // wide exits carry your lateral position across - walking off the
+        // left half of an edge lands you on the left half of the next map
+        let (lx, ly) = if e.w > 4 {
+            (self.player.x.clamp(2.5, map.w as f32 - 2.5), e.ey)
+        } else if e.h > 4 {
+            (e.ex, self.player.y.clamp(2.5, map.h as f32 - 2.5))
+        } else {
+            (e.ex, e.ey)
+        };
+        // pets follow their person across every world, landing at heel
+        let mut stay = Vec::new();
+        for c in std::mem::take(&mut self.critters) {
+            if c.kind != 0 {
+                let mut c = c;
+                c.x = lx + 1.0;
+                c.y = ly + 0.5;
+                critters.push(c);
+            } else {
+                stay.push(c);
+            }
+        }
+        self.critters = stay;
         let old_map = std::mem::replace(&mut self.map, map);
         let old_npcs = std::mem::replace(&mut self.npcs, npcs);
         let old_critters = std::mem::replace(&mut self.critters, critters);
         self.loc = e.to;
         self.worlds.insert(old_loc, (old_map, old_npcs, old_critters));
-        self.player.x = e.ex;
-        self.player.y = e.ey;
+        self.player.x = lx;
+        self.player.y = ly;
         self.player.target = None;
         self.player.walk = (0.0, 0.0);
         self.event_log.push(format!("day {} - {}", self.day, e.label));
+    }
+
+    /// Has anyone who lives here offered their 3-star room invite?
+    /// Checks the whole cast, wherever they're parked.
+    fn home_invited(&self, key: &str) -> bool {
+        let Some(ids) = npcs::interior_occupants(key) else {
+            return false;
+        };
+        self.npcs
+            .iter()
+            .chain(self.worlds.values().flat_map(|w| w.1.iter()))
+            .filter(|n| ids.iter().any(|&(id, _, _)| id == n.id))
+            .any(|n| n.friendship >= 300 || n.room_ok || n.married)
+    }
+
+    /// The picker's pet: a follower critter (kind > 0), or none. Respawned
+    /// on each Customize so cycling the pet rows swaps the animal live.
+    fn spawn_pet(&mut self) {
+        self.critters.retain(|c| c.kind == 0);
+        let look = &self.player.look;
+        if look.pet != 0 {
+            self.critters.push(npcs::Critter::pet(
+                look.pet,
+                look.pet_kind,
+                self.player.x - 1.0,
+                self.player.y + 1.0,
+            ));
+        }
     }
 
     pub fn command(&mut self, cmd: Command) {
@@ -273,6 +424,7 @@ impl Game {
             Command::Customize { name, look } => {
                 self.player.name = name;
                 self.player.look = look;
+                self.spawn_pet();
             }
             Command::Choice(pick) => events::resolve_choice(self, pick),
             Command::SetWeather(w) => self.weather = w,
@@ -464,6 +616,8 @@ impl Game {
                     y: c.y,
                     facing: c.facing,
                     moving: c.moving,
+                    kind: c.kind,
+                    variant: c.variant,
                 })
                 .collect(),
             talk_log: self.talk_log.clone(),
@@ -530,12 +684,15 @@ impl Game {
         mix(self.player.running as u64);
         mix(self.player.cartwheel as u64);
         mix(self.player.energy as u64);
-        mix(self.player.look.skin as u64);
-        mix(self.player.look.hair as u64);
-        mix(self.player.look.hat as u64);
-        mix(self.player.look.shirt as u64);
-        mix(self.player.look.pants as u64);
-        mix(self.player.look.shoes as u64);
+        for b in [
+            self.player.look.gender, self.player.look.skin, self.player.look.hair,
+            self.player.look.hat, self.player.look.top, self.player.look.top_color,
+            self.player.look.top_pattern, self.player.look.bottom,
+            self.player.look.bottom_color, self.player.look.shoes,
+            self.player.look.eyes, self.player.look.pet, self.player.look.pet_kind,
+        ] {
+            mix(b as u64);
+        }
         for &(item, count) in &self.player.bag {
             mix(item as u64);
             mix(count as u64);

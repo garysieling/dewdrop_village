@@ -397,8 +397,23 @@ fn apply_op(op: &ScriptOp, game: &mut Game, view: &mut View, held_walk: &mut Opt
 
 /// Play the game with no window for `play_secs` of play time, rendering a
 /// video frame every `capture_every` game frames. Returns the output path.
-pub fn run_recording(art: Art, mut opts: RecordOpts, seed: u64) -> std::io::Result<String> {
+pub fn run_recording(mut art: Art, mut opts: RecordOpts, seed: u64) -> std::io::Result<String> {
     let mut game = Game::new_seeded(seed);
+    // DEWDROP_LOOK=name,slot,... - same hook as the window's dump path
+    if let Ok(v) = std::env::var("DEWDROP_LOOK") {
+        let p: Vec<u8> = v.split(',').skip(1).filter_map(|s| s.parse().ok()).collect();
+        if p.len() == dewdrop_core::session::LOOK_OPTIONS.len() {
+            let name = v.split(',').next().unwrap_or("").to_string();
+            let look = dewdrop_core::session::Look {
+                gender: p[0], skin: p[1], hair: p[2], hat: p[3],
+                top: p[4], top_color: p[5], top_pattern: p[6],
+                bottom: p[7], bottom_color: p[8], shoes: p[9],
+                eyes: p[10], pet: p[11], pet_kind: p[12],
+            };
+            game.command(dewdrop_core::session::Command::Customize { name, look });
+            art.set_player_look(&look);
+        }
+    }
     game.speed = opts.game_speed;
     let mut view = View::new(art);
     view.zoom = opts.zoom;

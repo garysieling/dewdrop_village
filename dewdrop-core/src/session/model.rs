@@ -44,6 +44,9 @@ pub struct CritterView {
     pub y: f32,
     pub facing: Dir,
     pub moving: bool,
+    /// 0 = hen; 1-4 = the player's pet species
+    pub kind: u8,
+    pub variant: u8,
 }
 
 /// A planted crop on a soil tile, as drawn.

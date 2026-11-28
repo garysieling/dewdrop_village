@@ -15,7 +15,7 @@
 
 use dewdrop_client::{self as client, Art, View};
 use dewdrop_core::engine::Buffer;
-use dewdrop_core::session::{Command, Dir, Game, Look, StructKind, Weather, LOOK_OPTIONS};
+use dewdrop_core::session::{Command, Dir, Game, Look, StructKind, Weather, LOOK_LABELS, LOOK_OPTIONS};
 
 fn arg<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
     args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).map(|s| s.as_str())
@@ -26,14 +26,17 @@ fn dump_frame(args: &[String]) -> ! {
     let seed: u64 = arg(args, "--seed").and_then(|v| v.parse().ok()).unwrap_or(1);
     let out = arg(args, "--out").unwrap_or("dump.png").to_string();
     let mut game = Game::new_seeded(seed);
-    // DEWDROP_LOOK=name,skin,hair,hat,shirt,pants,shoes - shot a custom farmer
+    // DEWDROP_LOOK=name,gender,skin,hair,hat,top,topcolor,pattern,bottom,
+    // bottomcolor,shoes,eyes,pet,petkind - shot a custom farmer
     if let Ok(v) = std::env::var("DEWDROP_LOOK") {
         let p: Vec<u8> = v.split(',').skip(1).filter_map(|s| s.parse().ok()).collect();
-        if p.len() == 6 {
+        if p.len() == LOOK_OPTIONS.len() {
             let name = v.split(',').next().unwrap_or("").to_string();
             let look = Look {
-                skin: p[0], hair: p[1], hat: p[2],
-                shirt: p[3], pants: p[4], shoes: p[5],
+                gender: p[0], skin: p[1], hair: p[2], hat: p[3],
+                top: p[4], top_color: p[5], top_pattern: p[6],
+                bottom: p[7], bottom_color: p[8], shoes: p[9],
+                eyes: p[10], pet: p[11], pet_kind: p[12],
             };
             game.command(Command::Customize { name, look });
         }
@@ -129,12 +132,14 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
         (Key::K, 'k'), (Key::L, 'l'), (Key::M, 'm'), (Key::N, 'n'), (Key::O, 'o'),
         (Key::P, 'p'), (Key::Q, 'q'), (Key::R, 'r'), (Key::S, 's'), (Key::T, 't'),
         (Key::U, 'u'), (Key::V, 'v'), (Key::W, 'w'), (Key::X, 'x'), (Key::Y, 'y'),
-        (Key::Z, 'z'), (Key::Space, ' '),
+        (Key::Z, 'z'), (Key::Space, ' '), (Key::Apostrophe, '\''),
+        (Key::Minus, '-'), (Key::Period, '.'),
     ];
     let mut name = String::new();
-    let mut look = Look { skin: 1, hair: 2, hat: 1, shirt: 0, pants: 0, shoes: 0 };
-    let mut sel = 0usize; // 0 = name row, then the six look slots
-    let rows = ["NAME", "SKIN", "HAIR", "HAT", "SHIRT", "PANTS", "SHOES"];
+    // the designer's default: a girl
+    let mut look = Look::default();
+    let mut sel = 0usize; // 0 = name row, then the look slots
+    let rows = LOOK_OPTIONS.len() + 1;
     let mut f = 0u64;
     while win.is_open() {
         if win.is_key_pressed(Key::Enter, minifb::KeyRepeat::No)
@@ -143,10 +148,10 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
             return (name.trim().to_string(), look);
         }
         if win.is_key_pressed(Key::Up, minifb::KeyRepeat::No) {
-            sel = (sel + rows.len() - 1) % rows.len();
+            sel = (sel + rows - 1) % rows;
         }
         if win.is_key_pressed(Key::Down, minifb::KeyRepeat::No) {
-            sel = (sel + 1) % rows.len();
+            sel = (sel + 1) % rows;
         }
         let (l, r) = (
             win.is_key_pressed(Key::Left, minifb::KeyRepeat::No),
@@ -155,14 +160,7 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
         if sel > 0 && (l || r) {
             let slot = sel - 1;
             let n = LOOK_OPTIONS[slot];
-            let cur = match slot {
-                0 => &mut look.skin,
-                1 => &mut look.hair,
-                2 => &mut look.hat,
-                3 => &mut look.shirt,
-                4 => &mut look.pants,
-                _ => &mut look.shoes,
-            };
+            let cur = look_slot(&mut look, slot);
             *cur = if r { (*cur + 1) % n } else { (*cur + n - 1) % n };
         }
         if sel == 0 {
@@ -178,29 +176,24 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
 
         // draw the screen
         let mut b = Buffer::filled(w, h, 26, 40, 30);
-        b.rect(0, h as i32 - 90, w as i32, 90, 36, 52, 36);
-        client::text::text_sh(&mut b, 24, 18, 4, (252, 240, 180), "WHO ARE YOU?");
-        for (i, row) in rows.iter().enumerate() {
-            let y = 90 + i as i32 * 26;
+        b.rect(0, h as i32 - 40, w as i32, 40, 36, 52, 36);
+        client::text::text_sh(&mut b, 24, 12, 4, (252, 240, 180), "WHO ARE YOU?");
+        for i in 0..rows {
+            let y = 58 + i as i32 * 24;
             let on = i == sel;
             let rgb = if on { (252, 224, 110) } else { (214, 216, 204) };
             if on {
                 client::text::text_sh(&mut b, 26, y, 2, (252, 224, 110), ">");
             }
-            client::text::text_sh(&mut b, 44, y, 2, rgb, row);
+            let label = if i == 0 { "NAME" } else { LOOK_LABELS[i - 1].0 };
+            client::text::text_sh(&mut b, 44, y, 2, rgb, label);
             let value = if i == 0 {
                 let caret = if f / 30 % 2 == 0 { "_" } else { "" };
-                if name.is_empty() { format!("{}", caret) } else { format!("{}{}", name, caret) }
+                format!("{}{}", name, caret)
             } else {
-                let slot = i - 1;
-                let cur = match slot {
-                    0 => look.skin, 1 => look.hair, 2 => look.hat,
-                    3 => look.shirt, 4 => look.pants, _ => look.shoes,
-                };
-                let t = client::LOOK_TABLES[slot].1;
-                format!("< {} >", t[cur as usize % t.len()].0)
+                format!("< {} >", look_value(&look, i - 1))
             };
-            client::text::text_sh(&mut b, 150, y, 2, rgb, &value);
+            client::text::text_sh(&mut b, 130, y, 2, rgb, &value);
         }
         // the paper doll, walking in place
         let fr = (f / 12 % 4) as u8;
@@ -218,12 +211,51 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
                 b.pixels[di..di + 4].copy_from_slice(&doll.pixels[si..si + 4]);
             }
         }
-        client::text::text_sh(&mut b, 24, h as i32 - 34, 2, (200, 208, 190),
+        client::text::text_sh(&mut b, 24, h as i32 - 28, 2, (200, 208, 190),
             "ARROWS CHOOSE - TYPE YOUR NAME - ENTER STARTS");
         let _ = win.update_with_buffer(&client::to_u32(&b), w, h);
         f += 1;
     }
     (String::new(), look)
+}
+
+/// A look slot as a mutable field - the picker cycles these.
+fn look_slot(look: &mut Look, slot: usize) -> &mut u8 {
+    match slot {
+        0 => &mut look.gender,
+        1 => &mut look.skin,
+        2 => &mut look.hair,
+        3 => &mut look.hat,
+        4 => &mut look.top,
+        5 => &mut look.top_color,
+        6 => &mut look.top_pattern,
+        7 => &mut look.bottom,
+        8 => &mut look.bottom_color,
+        9 => &mut look.shoes,
+        10 => &mut look.eyes,
+        11 => &mut look.pet,
+        _ => &mut look.pet_kind,
+    }
+}
+
+/// The current value's name for a slot row ("GIRL", "STRIPES", ...). The
+/// KIND row's names come from the chosen species.
+fn look_value(look: &Look, slot: usize) -> &'static str {
+    let cur = match slot {
+        0 => look.gender, 1 => look.skin, 2 => look.hair, 3 => look.hat,
+        4 => look.top, 5 => look.top_color, 6 => look.top_pattern,
+        7 => look.bottom, 8 => look.bottom_color, 9 => look.shoes,
+        10 => look.eyes, 11 => look.pet, _ => look.pet_kind,
+    };
+    if slot == 12 {
+        let kinds = dewdrop_core::session::PET_KINDS[look.pet as usize];
+        if kinds.is_empty() {
+            return "-";
+        }
+        return kinds[cur as usize % kinds.len()];
+    }
+    let t = LOOK_LABELS[slot].1;
+    t[cur as usize % t.len()]
 }
 
 #[cfg(not(target_arch = "wasm32"))]

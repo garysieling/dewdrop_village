@@ -107,9 +107,10 @@ fn shift_runs_faster() {
 fn running_eventually_cartwheels() {
     let mut g = Game::new_seeded(1);
     g.command(Command::Run(true));
-    // sprint north into the house wall - pushing against it still counts
-    // as running, so the tumble keeps rolling. (Walking south would
-    // transit to the village, which drops the held walk.)
+    // sprint north into the house wall, off the door column (the door's
+    // an exit now) - pushing against the wall still counts as running,
+    // so the tumble keeps rolling
+    g.player.x = 22.0;
     g.command(Command::Walk(0.0, -1.0));
     let mut saw = false;
     // 30s of sprinting: at ~1/300 odds a miss here is ~0.2% - near-sure
@@ -130,10 +131,10 @@ fn customize_sets_name_and_look() {
     let mut g = Game::new_seeded(1);
     g.command(Command::Customize {
         name: "willow".into(),
-        look: Look { skin: 3, hair: 1, hat: 0, shirt: 5, pants: 2, shoes: 4 },
+        look: Look { skin: 3, hair: 1, top_color: 5, bottom_color: 2, shoes: 4, ..Look::default() },
     });
     let m = g.ui_model();
     assert_eq!(m.player.name, "willow");
     assert_eq!(m.player.look.hat, 0);
-    assert_eq!(m.player.look.shirt, 5);
+    assert_eq!(m.player.look.top_color, 5);
 }

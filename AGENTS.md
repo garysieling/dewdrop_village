@@ -25,6 +25,7 @@ checkout at `F:\projects\game2` and remains the reference implementation.
   `record_video` GIF when the change moves. Commit the files under
   `evidence/` on the PR branch and embed them with `?raw=true` blob links
   so they render inline (see the ticket-loop skill's PR stage).
+- PUSH after every commit - Gary asked that no work sits unpushed.
 - Research tickets are labeled `research` and run the survey workflow
   (`.claude/skills/literature-survey/SKILL.md`): survey the domain, cite
   sources, write findings to `wiki/`. A research ticket is **not done until it

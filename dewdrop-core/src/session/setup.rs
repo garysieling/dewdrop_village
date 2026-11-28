@@ -49,30 +49,29 @@ pub fn new_seeded(seed: u64) -> Game {
         map.set_ground(x, 10, Ground::Path);
     }
 
-    // Perimeter fence with gaps where the paths leave
+    // Perimeter fence on the dead edges only - the south edge leads to
+    // the village and the east edge to the Meadows, so those stay open
     for x in 2..46 {
-        if !(23..=25).contains(&x) {
-            map.add(StructKind::Fence, x, 33, 1, 1);
-        }
-        if !(8..=12).contains(&x) {
-            map.add(StructKind::Fence, x, 2, 1, 1);
-        }
+        map.add(StructKind::Fence, x, 2, 1, 1);
     }
     for y in 2..34 {
         map.add(StructKind::Fence, 2, y, 1, 1);
-        if !(9..=11).contains(&y) {
-            map.add(StructKind::Fence, 45, y, 1, 1);
-        }
     }
 
-    // Exits: south to the village, east to the Meadows - both open now.
+    // Exits: the whole south edge walks to the village, the whole east
+    // edge to the Meadows (wide exits land you at the matching edge),
+    // and the farmhouse door goes inside.
     map.exits.push(Exit {
-        x: 23, y: 33, w: 3, h: 1, label: "to the village",
+        x: 2, y: 33, w: 44, h: 1, label: "to the village",
         to: "village", ex: 24.0, ey: 2.0,
     });
     map.exits.push(Exit {
-        x: 45, y: 9, w: 1, h: 3, label: "to the Meadows",
+        x: 45, y: 2, w: 1, h: 32, label: "to the Meadows",
         to: "meadows", ex: 3.5, ey: 16.0,
+    });
+    map.exits.push(Exit {
+        x: 24, y: 9, w: 1, h: 1, label: "your house",
+        to: "home:farm", ex: 5.5, ey: 6.5,
     });
 
     // --- seeded scatter (cosmetic only) ---
@@ -122,7 +121,7 @@ pub fn new_seeded(seed: u64) -> Game {
             energy: super::MAX_ENERGY,
             name: String::new(),
             // the design's farmer: straw hat, denim - the picker's default
-            look: super::Look { skin: 1, hair: 2, hat: 1, shirt: 0, pants: 0, shoes: 0 },
+            look: super::Look { hat: 1, ..super::Look::default() },
             // a starter satchel of gifts - Haveir's shop sells restocks
             bag: vec![
                 (super::npcs::ItemKind::Flower, 5),
@@ -161,11 +160,71 @@ pub fn new_seeded(seed: u64) -> Game {
             w.insert("village", (village_map(), super::npcs::village_cast(), Vec::new()));
             w.insert("beach", (beach_map(), super::npcs::beach_cast(), Vec::new()));
             w.insert("meadows", (meadows_map(), super::npcs::meadows_cast(), Vec::new()));
+            // house interiors: your farmhouse (always open), the Wizard's
+            // hut, and the six village homes (locked until a resident's
+            // 3-star invite). Village home N lands back at its own door.
+            w.insert("home:farm", (interior_map("farm", 24.5, 10.5, 0, true), Vec::new(), Vec::new()));
+            w.insert("home:wiz", (interior_map("meadows", 13.5, 19.0, 1, false), Vec::new(), Vec::new()));
+            for (i, &(hx, hy)) in VILLAGE_HOUSES.iter().enumerate() {
+                let key: &'static str = match i {
+                    0 => "home:0", 1 => "home:1", 2 => "home:2",
+                    3 => "home:3", 4 => "home:4", _ => "home:5",
+                };
+                w.insert(key, (
+                    interior_map("village", hx as f32 + 3.0, hy as f32 + 6.0, i as u8, false),
+                    Vec::new(),
+                    Vec::new(),
+                ));
+            }
             w
         },
         critters: super::npcs::farm_critters(),
         rng,
+        home_anchors: crate::engine::det::HashMap::default(),
     }
+}
+
+/// The six village homes - shared between the map builder and the
+/// interior world keys (`home:0`..`home:5`).
+pub const VILLAGE_HOUSES: &[(i32, i32)] =
+    &[(8, 21), (16, 21), (30, 21), (38, 21), (10, 29), (34, 29)];
+
+/// A 12x9 room: plank floor, wall border, door gap at the bottom middle.
+/// `decor` varies the furniture layout a little; `farm` adds the spot
+/// where Rin's double bed appears once bought.
+fn interior_map(back: &'static str, ex: f32, ey: f32, decor: u8, farm: bool) -> Map {
+    let mut map = Map::new(12, 9);
+    for y in 0..9 {
+        for x in 0..12 {
+            map.set_ground(x, y, Ground::Wood);
+        }
+    }
+    for x in 0..12 {
+        map.add(StructKind::Fence, x, 0, 1, 1);
+        if !(5..=6).contains(&x) {
+            map.add(StructKind::Fence, x, 8, 1, 1);
+        }
+    }
+    for y in 1..8 {
+        map.add(StructKind::Fence, 0, y, 1, 1);
+        map.add(StructKind::Fence, 11, y, 1, 1);
+    }
+    // furniture: a table, a chest, a plant - shuffled a touch per house
+    let dx = (decor % 3) as i32;
+    map.add(StructKind::SeedBox, 2 + dx, 2, 1, 1);
+    map.add(StructKind::SeedBox, 8 - dx, 2, 1, 1);
+    map.add(StructKind::Bush, 10, 5 + (decor % 2) as i32, 1, 1);
+    map.add(StructKind::Rock, 3 + dx, 6, 1, 1);
+    if farm {
+        // your own bed - Rin's double is bought for marriage, but the
+        // flag tracks that; the room always has a bed to sleep in
+        map.add(StructKind::Bed, 8, 2, 3, 2);
+    }
+    map.exits.push(Exit {
+        x: 5, y: 8, w: 2, h: 1, label: "outside",
+        to: back, ex, ey,
+    });
+    map
 }
 
 /// The village at the end of the south path (#14): a main street down
@@ -187,15 +246,24 @@ fn village_map() -> Map {
     // shops face the street: Haveir's grocery west, Rin's furniture east
     map.add(StructKind::Shop, 12, 8, 8, 5);
     map.add(StructKind::Furniture, 28, 8, 8, 5);
-    // villager houses along the cross street + a back row
-    for (x, y) in [(8, 21), (16, 21), (30, 21), (38, 21), (10, 29), (34, 29)] {
+    // villager houses along the cross street + a back row; each door
+    // goes inside once a resident has invited you (3 stars)
+    for (i, &(x, y)) in VILLAGE_HOUSES.iter().enumerate() {
         map.add(StructKind::VillageHouse, x, y, 6, 5);
+        let key: &'static str = match i {
+            0 => "home:0", 1 => "home:1", 2 => "home:2",
+            3 => "home:3", 4 => "home:4", _ => "home:5",
+        };
+        map.exits.push(Exit {
+            x: x + 2, y: y + 5, w: 2, h: 1, label: "inside",
+            to: key, ex: 5.5, ey: 6.5,
+        });
     }
     // the notice board on the plaza's east edge (ideas.jpg's requests)
     map.add(StructKind::NoticeBoard, 26, 15, 2, 2);
 
-    // a few trees dress the edges; the border stays walkable only to
-    // the north farm exit - beach + woods stay gated stubs
+    // a few trees dress the south + west edges; the north walks back to
+    // the farm and the east to the beach, so those stay open
     for x in (2..46).step_by(2) {
         if rng_like(x, 0) {
             map.add(StructKind::Tree, x, 34, 1, 1);
@@ -203,17 +271,16 @@ fn village_map() -> Map {
     }
     for y in (4..16).step_by(3) {
         map.add(StructKind::Tree, 2, y, 1, 1);
-        map.add(StructKind::Tree, 45, y, 1, 1);
     }
 
-    // exits: north to the farm and east to the beach are live; the
-    // wizard's woods stay gated
+    // exits: the whole north edge walks to the farm, the whole east edge
+    // to the beach
     map.exits.push(Exit {
-        x: 23, y: 1, w: 2, h: 1, label: "to the farm",
+        x: 2, y: 1, w: 44, h: 1, label: "to the farm",
         to: "farm", ex: 24.0, ey: 31.5,
     });
     map.exits.push(Exit {
-        x: 45, y: 15, w: 1, h: 3, label: "to the beach",
+        x: 45, y: 2, w: 1, h: 32, label: "to the beach",
         to: "beach", ex: 3.5, ey: 16.0,
     });
     map
@@ -241,12 +308,7 @@ fn beach_map() -> Map {
             map.set_ground(x, y, Ground::Water);
         }
     }
-    // the west border walks back to the village
-    for y in 2..34 {
-        if !(15..=17).contains(&y) {
-            map.add(StructKind::Fence, 2, y, 1, 1);
-        }
-    }
+    // the whole west edge walks back to the village
     // Yara's bush cluster on the sand - "the bushes on the second beach"
     for &(bx, by) in &[(24, 19), (26, 19), (23, 22), (27, 22), (25, 23)] {
         map.add(StructKind::Bush, bx, by, 1, 1);
@@ -256,7 +318,7 @@ fn beach_map() -> Map {
         map.add(StructKind::Rock, rx, ry, 1, 1);
     }
     map.exits.push(Exit {
-        x: 2, y: 15, w: 1, h: 3, label: "to the village",
+        x: 2, y: 2, w: 1, h: 32, label: "to the village",
         to: "village", ex: 44.0, ey: 16.0,
     });
     map
@@ -275,11 +337,7 @@ fn meadows_map() -> Map {
             }
         }
     }
-    for y in 2..34 {
-        if !(15..=17).contains(&y) {
-            map.add(StructKind::Tree, 2, y, 1, 1);
-        }
-    }
+    // the west edge walks back to the farm - no tree wall there
     for x in 2..30 {
         map.add(StructKind::Tree, x, 1, 1, 1);
         map.add(StructKind::Tree, x, 34, 1, 1);
@@ -302,14 +360,19 @@ fn meadows_map() -> Map {
     for &(sx, sy) in &[(10, 5), (13, 4), (16, 5), (9, 8), (17, 8), (10, 11), (13, 12), (16, 11)] {
         map.add(StructKind::Rock, sx, sy, 1, 1);
     }
-    // the Wizard's hut north of the stone ring
+    // the Wizard's hut north of the stone ring; his door goes inside
+    // once he's offered his 3-star invite
     map.add(StructKind::VillageHouse, 11, 14, 5, 4);
+    map.exits.push(Exit {
+        x: 13, y: 18, w: 1, h: 1, label: "the Wizard's hut",
+        to: "home:wiz", ex: 5.5, ey: 6.5,
+    });
     // scattered bushes + rocks
     for &(bx, by) in &[(6, 22), (22, 20), (8, 30), (25, 9), (19, 31)] {
         map.add(StructKind::Bush, bx, by, 1, 1);
     }
     map.exits.push(Exit {
-        x: 2, y: 15, w: 1, h: 3, label: "to the farm",
+        x: 2, y: 2, w: 1, h: 32, label: "to the farm",
         to: "farm", ex: 44.0, ey: 10.0,
     });
     map
