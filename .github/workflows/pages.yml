@@ -1,0 +1,56 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Build wasm
+        run: cargo build -p dewdrop-web --target wasm32-unknown-unknown --release
+
+      # wasm-bindgen-cli must match the wasm-bindgen crate in Cargo.lock
+      # (0.2.130); the prebuilt musl binary skips a long source compile.
+      - name: Install wasm-bindgen-cli
+        run: |
+          curl -sL https://github.com/rustwasm/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz -o /tmp/wb.tgz
+          tar xzf /tmp/wb.tgz -C /tmp
+          sudo install -m755 /tmp/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen /usr/local/bin/wasm-bindgen
+
+      - name: Assemble site
+        run: |
+          mkdir -p site/pkg
+          cp dewdrop-web/index.html dewdrop-web/main.js site/
+          wasm-bindgen --target web --out-dir site/pkg target/wasm32-unknown-unknown/release/dewdrop_web.wasm
+          ls -la site site/pkg
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
