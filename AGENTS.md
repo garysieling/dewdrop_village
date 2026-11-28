@@ -78,6 +78,14 @@ Formats: gif (default), apng, frames (PNG seq), mp4/webm (needs ffmpeg on PATH
 or `--ffmpeg-path`). `--script file.txt` drives the player with timed ops
 (`walk`/`stop`/`click`/`look`/`pause`) - see `dewdrop-client/src/record.rs`.
 
+### GitHub Pages
+Every push to `main` rebuilds `dewdrop-web` and deploys it to
+https://garysieling.github.io/dewdrop_village/ via
+`.github/workflows/pages.yml` (wasm32 build + wasm-bindgen-cli matching
+Cargo.lock's wasm-bindgen version + `actions/deploy-pages`). The site is
+self-contained: all art is `include_bytes!`-embedded in the wasm on that
+target, so `assets/rd/` is never fetched. `?seed=N` picks the world seed.
+
 ## Art Pipeline (Retro Diffusion)
 - Recipe adapted from game2 (`F:\projects\game2\assets\rd\README.md`): prompts
   cataloged in `art-prompts/prompts.json` -> `scripts/rd_generate.py <id>`
