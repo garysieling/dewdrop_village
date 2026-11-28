@@ -28,9 +28,10 @@ BREEDS = {
     "cat": ["tabby", "black", "white", "ginger"],
     "horse": ["bay", "black", "palomino", "grey"],
 }
-# target sprite heights in world px (player figure is 24 tall)
-PET_H = {"parrot": 14, "dog": 18, "cat": 16, "horse": 24}
-PET_MAX_W = {"parrot": 22, "dog": 30, "cat": 26, "horse": 40}
+# target sprite heights in world px (player figure is 24 tall; a horse
+# rides taller than a person, dogs/cats/parrots smaller)
+PET_H = {"parrot": 14, "dog": 18, "cat": 16, "horse": 30}
+PET_MAX_W = {"parrot": 22, "dog": 30, "cat": 26, "horse": 38}
 HAT_H = 9
 HAT_MAX_W = 18
 
