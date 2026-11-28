@@ -5,6 +5,10 @@ child - the design is hand-written and photographed into `design/` (see
 `design/INDEX.md` and `design/npcs.md`). Her pages are the spec: when design
 pages and code disagree, the pages win or the question goes to her via
 `design/QUESTIONS.md` (route through Gary - questions must stay kid-readable).
+The designer answers on paper scans: any designer-facing question doc also
+gets a printable PDF (`python scripts/md_to_pdf.py design/QUESTIONS.md`)
+committed next to it and linked on the ticket - she can't read a markdown
+file. Do this for every ticket that produces questions for her.
 
 Ported from `garysieling/game2`'s conventions - that repo is the sibling
 checkout at `F:\projects\game2` and remains the reference implementation.
