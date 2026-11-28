@@ -64,6 +64,9 @@ fn dump_frame(args: &[String]) -> ! {
     let mut view = View::new(Art::load_fs("assets/rd", seed));
     view.art.set_player_look(&game.player.look);
     view.zoom = arg(args, "--zoom").and_then(|v| v.parse().ok()).unwrap_or(2.0);
+    // an explicit camera stays put; the default chases the player so a
+    // held walk during the dump stays in frame
+    view.follow = arg(args, "--cam").is_none() && arg(args, "--focus").is_none();
 
     // camera: --cam, else --focus, else the player
     if let Some((x, y)) = arg(args, "--cam")
@@ -267,6 +270,7 @@ fn window(args: &[String]) {
     let mut game = Game::new_seeded(seed);
     let mut view = View::new(Art::load_fs("assets/rd", seed));
     view.zoom = arg(args, "--zoom").and_then(|v| v.parse().ok()).unwrap_or(2.0);
+    view.follow = true;
     {
         let m = game.ui_model();
         view.look_at(m.player.x, m.player.y);

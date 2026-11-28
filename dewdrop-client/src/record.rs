@@ -17,7 +17,8 @@
 //!   340 stop         stop walking
 //!   360 moveto 30 20 walk to a map tile
 //!   440 click 700 400   click the map through the camera
-//!   700 look 40 60   move the camera to a map tile
+//!   700 look 40 60   move the camera to a map tile (stops following)
+//!   710 follow      camera chases the player again
 //!   500 pause        toggle pause
 //!   750 cancel       drop a walk-to in progress
 
@@ -59,8 +60,10 @@ pub fn speed_preset(name: &str) -> Option<f64> {
 #[derive(Debug, Clone)]
 pub enum ScriptOp {
     Cmd(Command),
-    /// Move the camera to a map tile
+    /// Move the camera to a map tile and stop following the player
     Look(i32, i32),
+    /// Camera chases the player again after a `look`
+    Follow,
 }
 
 /// Everything a recording run needs to know
@@ -145,6 +148,7 @@ pub fn parse_script(text: &str) -> Result<Vec<(u64, ScriptOp)>, String> {
                 zoom: 1.0, // filled in at apply time
             }),
             "look" => ScriptOp::Look(num(&mut it)? as i32, num(&mut it)? as i32),
+            "follow" => ScriptOp::Follow,
             "pause" => ScriptOp::Cmd(Command::TogglePause),
             "talk" => ScriptOp::Cmd(Command::Talk),
             "use" => ScriptOp::Cmd(Command::Interact),
@@ -379,7 +383,11 @@ impl Sink for FfmpegSink {
 /// commands go to the game, and `walk` arms the held-key resend
 fn apply_op(op: &ScriptOp, game: &mut Game, view: &mut View, held_walk: &mut Option<(f32, f32)>) {
     match op {
-        ScriptOp::Look(tx, ty) => view.look_at(*tx as f32, *ty as f32),
+        ScriptOp::Look(tx, ty) => {
+            view.follow = false;
+            view.look_at(*tx as f32, *ty as f32);
+        }
+        ScriptOp::Follow => view.follow = true,
         // a `stop` lifts the key; the held resend below walks a real `walk`
         ScriptOp::Cmd(Command::Walk(dx, dy)) => {
             *held_walk = if *dx == 0.0 && *dy == 0.0 { None } else { Some((*dx, *dy)) };
@@ -417,6 +425,7 @@ pub fn run_recording(mut art: Art, mut opts: RecordOpts, seed: u64) -> std::io::
     game.speed = opts.game_speed;
     let mut view = View::new(art);
     view.zoom = opts.zoom;
+    view.follow = true;
     match opts.cam {
         Some((tx, ty)) => view.look_at(tx as f32, ty as f32),
         None => {

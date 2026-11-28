@@ -18,6 +18,11 @@ pub struct View {
     pub cam_x: f32,
     pub cam_y: f32,
     pub zoom: f32,
+    /// Follow the player each render, clamped so the view stays inside
+    /// the world (centred when the world is smaller than the view, like
+    /// a house interior). Off for fixed camera shots (--cam/--focus,
+    /// record `look` ops).
+    pub follow: bool,
     pub w: usize,
     pub h: usize,
 }
@@ -32,7 +37,7 @@ pub fn camera_on(tx: f32, ty: f32, zoom: f32) -> (f32, f32) {
 
 impl View {
     pub fn new(art: Art) -> View {
-        View { art, cam_x: 0.0, cam_y: 0.0, zoom: 1.0, w: SCREEN_W, h: SCREEN_H }
+        View { art, cam_x: 0.0, cam_y: 0.0, zoom: 1.0, follow: false, w: SCREEN_W, h: SCREEN_H }
     }
 
     /// Center the camera on a tile.
@@ -40,6 +45,20 @@ impl View {
         let (cx, cy) = camera_on(tx, ty, self.zoom);
         self.cam_x = cx;
         self.cam_y = cy;
+    }
+
+    /// Keep the player centred, clamped inside the world bounds so the
+    /// frame never shows past the map edge (small maps centre instead).
+    fn follow_player(&mut self, m: &UiModel) {
+        let z = self.zoom.max(0.05);
+        let (vw, vh) = (self.w as f32 / z, self.h as f32 / z);
+        let (ww, wh) = (m.map_w as f32 * TILE as f32, m.map_h as f32 * TILE as f32);
+        let (wx, wy) = (
+            m.player.x * TILE as f32 + TILE as f32 / 2.0,
+            m.player.y * TILE as f32 + TILE as f32 / 2.0,
+        );
+        self.cam_x = if ww <= vw { (ww - vw) / 2.0 } else { (wx - vw / 2.0).clamp(0.0, ww - vw) };
+        self.cam_y = if wh <= vh { (wh - vh) / 2.0 } else { (wy - vh / 2.0).clamp(0.0, wh - vh) };
     }
 
     fn sprite<'a>(art: &'a Art, kind: StructKind) -> &'a Buffer {
@@ -99,6 +118,9 @@ impl View {
     /// Draw one frame from the model alone. `mouse` reserved for hover
     /// effects later.
     pub fn render(&mut self, m: &UiModel, _mouse: (i32, i32)) -> Buffer {
+        if self.follow {
+            self.follow_player(m);
+        }
         let world_w = m.map_w * TILE;
         let world_h = m.map_h * TILE;
         let mut world = Buffer::new(world_w as usize, world_h as usize);

@@ -22,6 +22,7 @@ impl WasmGame {
         let game = Game::new_seeded(seed as u64);
         let mut view = View::new(Art::load_fs("assets/rd", seed as u64));
         view.zoom = 2.0;
+        view.follow = true;
         let m = game.ui_model();
         view.look_at(m.player.x, m.player.y);
         WasmGame { game, view, frame: None }
