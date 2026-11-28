@@ -105,6 +105,11 @@ pub fn new_seeded(seed: u64) -> Game {
         }
     }
 
+    // the fence line is the boundary: everything outside it (the tree
+    // ring the scatter just filled) is scenery you can't walk on. Set
+    // after the scatter so the trees still spawn out there.
+    map.bounds = (2, 2, 46, 34);
+
     Game {
         seed,
         map,
@@ -170,8 +175,15 @@ pub fn new_seeded(seed: u64) -> Game {
                     0 => "home:0", 1 => "home:1", 2 => "home:2",
                     3 => "home:3", 4 => "home:4", _ => "home:5",
                 };
+                // back-row houses (y=29) land beside the door on the
+                // last walkable row - hy+6 would be past the bounds
+                let (ex, ey) = if hy >= 28 {
+                    (hx as f32 + 1.5, hy as f32 + 5.0)
+                } else {
+                    (hx as f32 + 3.0, hy as f32 + 6.0)
+                };
                 w.insert(key, (
-                    interior_map("village", hx as f32 + 3.0, hy as f32 + 6.0, i as u8, false),
+                    interior_map("village", ex, ey, i as u8, false),
                     Vec::new(),
                     Vec::new(),
                 ));
@@ -262,27 +274,31 @@ fn village_map() -> Map {
     // the notice board on the plaza's east edge (ideas.jpg's requests)
     map.add(StructKind::NoticeBoard, 26, 15, 2, 2);
 
-    // a few trees dress the south + west edges; the north walks back to
-    // the farm and the east to the beach, so those stay open
-    for x in (2..46).step_by(2) {
-        if rng_like(x, 0) {
-            map.add(StructKind::Tree, x, 34, 1, 1);
-        }
+    // the south edge is a fenced boundary with the back-row doors in
+    // it: the last walkable row (34) runs the whole width so you can
+    // reach every doorstep, and a fence on row 35 (past the bounds)
+    // draws the wall. The west edge gets the same treatment on col 1.
+    for x in 0..MAP_W {
+        map.add(StructKind::Fence, x, 35, 1, 1);
     }
-    for y in (4..16).step_by(3) {
-        map.add(StructKind::Tree, 2, y, 1, 1);
+    for y in 1..35 {
+        map.add(StructKind::Fence, 1, y, 1, 1);
     }
 
     // exits: the whole north edge walks to the farm, the whole east edge
-    // to the beach
+    // to the beach (the corner tiles go to the farm - the north exit is
+    // listed first)
     map.exits.push(Exit {
         x: 2, y: 1, w: 44, h: 1, label: "to the farm",
         to: "farm", ex: 24.0, ey: 31.5,
     });
     map.exits.push(Exit {
-        x: 45, y: 2, w: 1, h: 32, label: "to the beach",
+        x: 45, y: 1, w: 1, h: 34, label: "to the beach",
         to: "beach", ex: 3.5, ey: 16.0,
     });
+    // the playable rect: row 0 and the outer columns are scenery,
+    // row 35 is the fence line
+    map.bounds = (2, 1, 46, 35);
     map
 }
 
@@ -308,7 +324,10 @@ fn beach_map() -> Map {
             map.set_ground(x, y, Ground::Water);
         }
     }
-    // the whole west edge walks back to the village
+    // the whole west edge walks back to the village; water is the rest
+    // of the boundary, and the bounds keep the grass corners from
+    // dead-ending against the map edge
+    map.bounds = (2, 2, 40, 34);
     // Yara's bush cluster on the sand - "the bushes on the second beach"
     for &(bx, by) in &[(24, 19), (26, 19), (23, 22), (27, 22), (25, 23)] {
         map.add(StructKind::Bush, bx, by, 1, 1);
@@ -375,6 +394,9 @@ fn meadows_map() -> Map {
         x: 2, y: 2, w: 1, h: 32, label: "to the farm",
         to: "farm", ex: 44.0, ey: 10.0,
     });
+    // trees and water are the boundary; the bounds keep the open grass
+    // strips from dead-ending against the map edge
+    map.bounds = (2, 2, 46, 34);
     map
 }
 

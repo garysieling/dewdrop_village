@@ -91,6 +91,49 @@ fn walking_off_any_edge_jumps_to_the_next_world() {
 }
 
 #[test]
+fn the_apron_outside_the_fence_is_not_walkable() {
+    let g = Game::new_seeded(1);
+    // the ring beyond the fence line renders (the tree scatter lives
+    // there) but is solid - no more dead-ending on invisible walls
+    for &(x, y) in &[(0, 10), (1, 10), (46, 10), (47, 10), (10, 0), (10, 1), (10, 34), (10, 35)] {
+        assert!(g.map.blocked(x, y), "apron tile ({},{}) is walkable", x, y);
+    }
+    assert!(!g.map.blocked(3, 3), "the farm interior should be open");
+    assert!(!g.map.blocked(44, 20), "east edge interior should be open");
+}
+
+#[test]
+fn the_village_back_doors_open_onto_the_last_row() {
+    let mut g = Game::new_seeded(1);
+    // into the village, then along the last walkable row to Olivia+Nora's
+    // back-row door (home:0 is at x8,y21 - front row; use a back house:
+    // home:4 sits at x10,y29 with its door on row 34)
+    g.loc = "village";
+    let (map, npcs, critters) = g.worlds.remove("village").unwrap();
+    g.worlds.insert("farm", (std::mem::replace(&mut g.map, map),
+        std::mem::replace(&mut g.npcs, npcs), std::mem::replace(&mut g.critters, critters)));
+    g.player.x = 12.5;
+    g.player.y = 34.5;
+    g.player.facing = Dir::Up;
+    // warm the resident up so the door opens (home:4 = ids per occupants)
+    for n in g.npcs.iter_mut() {
+        n.friendship = 300;
+        n.room_ok = true;
+    }
+    g.update();
+    assert_eq!(g.loc, "home:4", "back door didn't open: at {:?}", (g.player.x, g.player.y));
+    // and the way back out lands on the walkable row beside the door
+    g.player.x = 5.5;
+    g.player.y = 8.5;
+    g.update();
+    assert_eq!(g.loc, "village");
+    assert!(g.player.y < 35.0 && g.player.y >= 33.0,
+        "landed off the doorstep row: y={}", g.player.y);
+    assert!(!g.map.blocked(g.player.x as i32, g.player.y as i32),
+        "landed on a blocked tile");
+}
+
+#[test]
 fn the_pet_follows_you_across_worlds() {
     let mut g = Game::new_seeded(1);
     g.command(Command::Customize {

@@ -84,6 +84,11 @@ pub struct Map {
     pub exits: Vec<Exit>,
     /// planted crops: soil tile -> growth stage (1..=3, 3 = ripe)
     pub crops: crate::engine::det::HashMap<(i32, i32), u8>,
+    /// The playable tile rect (x0, y0, x1, y1), exclusive - the fence
+    /// line. Tiles outside still render (the tree line beyond the
+    /// fence) but are solid, so dead edges never dead-end against an
+    /// invisible wall. Exits sit inside it.
+    pub bounds: (i32, i32, i32, i32),
 }
 
 impl Map {
@@ -95,6 +100,7 @@ impl Map {
             structures: Vec::new(),
             exits: Vec::new(),
             crops: crate::engine::det::HashMap::default(),
+            bounds: (0, 0, w, h),
         }
     }
 
@@ -115,9 +121,14 @@ impl Map {
         self.structures.push(Structure { kind, x, y, w, h });
     }
 
-    /// Is the tile solid? Out of bounds counts (the map edge stops you).
+    /// Is the tile solid? Outside the playable bounds counts (the map
+    /// edge stops you), as does out of bounds proper.
     pub fn blocked(&self, tx: i32, ty: i32) -> bool {
-        if tx < 0 || ty < 0 || tx >= self.w || ty >= self.h {
+        if tx < self.bounds.0
+            || ty < self.bounds.1
+            || tx >= self.bounds.2
+            || ty >= self.bounds.3
+        {
             return true;
         }
         if self.ground(tx, ty) == Ground::Water {
