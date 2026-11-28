@@ -23,6 +23,10 @@ pub struct View {
     /// a house interior). Off for fixed camera shots (--cam/--focus,
     /// record `look` ops).
     pub follow: bool,
+    /// Draw the pending-scene panel (prompt + numbered options) on the
+    /// canvas. The web page has its own tappable #choice overlay, so it
+    /// turns this off to avoid drawing the same choice twice.
+    pub draw_choice_panel: bool,
     pub w: usize,
     pub h: usize,
 }
@@ -37,7 +41,7 @@ pub fn camera_on(tx: f32, ty: f32, zoom: f32) -> (f32, f32) {
 
 impl View {
     pub fn new(art: Art) -> View {
-        View { art, cam_x: 0.0, cam_y: 0.0, zoom: 1.0, follow: false, w: SCREEN_W, h: SCREEN_H }
+        View { art, cam_x: 0.0, cam_y: 0.0, zoom: 1.0, follow: false, draw_choice_panel: true, w: SCREEN_W, h: SCREEN_H }
     }
 
     /// Center the camera on a tile.
@@ -370,21 +374,24 @@ impl View {
             let _ = last;
         }
         // a pending scene gets its own bigger box above the dialogue
-        if let Some((prompt, options)) = &m.pending_choice {
-            let bh = 34 + options.len() as i32 * 14;
-            let by = self.h as i32 - bh - 46;
-            for yy in by..by + bh {
-                for xx in 6..self.w as i32 - 6 {
-                    out.set_blend(xx, yy, 40, 30, 48, 220);
+        // (the web page draws tappable buttons in DOM instead)
+        if self.draw_choice_panel {
+            if let Some((prompt, options)) = &m.pending_choice {
+                let bh = 34 + options.len() as i32 * 14;
+                let by = self.h as i32 - bh - 46;
+                for yy in by..by + bh {
+                    for xx in 6..self.w as i32 - 6 {
+                        out.set_blend(xx, yy, 40, 30, 48, 220);
+                    }
                 }
-            }
-            out.rect(6, by, self.w as i32 - 12, 1, 190, 140, 170);
-            let s: String = prompt.chars().take(150).collect();
-            text::text_sh(&mut out, 12, by + 6, 2, (255, 200, 210), &s);
-            for (row, opt) in options.iter().enumerate() {
-                let s = format!("{} - {}", row + 1, opt);
-                text::text_sh(&mut out, 18, by + 20 + row as i32 * 14, 2,
-                              (248, 244, 228), &s);
+                out.rect(6, by, self.w as i32 - 12, 1, 190, 140, 170);
+                let s: String = prompt.chars().take(150).collect();
+                text::text_sh(&mut out, 12, by + 6, 2, (255, 200, 210), &s);
+                for (row, opt) in options.iter().enumerate() {
+                    let s = format!("{} - {}", row + 1, opt);
+                    text::text_sh(&mut out, 18, by + 20 + row as i32 * 14, 2,
+                                  (248, 244, 228), &s);
+                }
             }
         }
         out

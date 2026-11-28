@@ -23,6 +23,8 @@ impl WasmGame {
         let mut view = View::new(Art::load_fs("assets/rd", seed as u64));
         view.zoom = 2.0;
         view.follow = true;
+        // the page's #choice overlay is the tappable version of this panel
+        view.draw_choice_panel = false;
         let m = game.ui_model();
         view.look_at(m.player.x, m.player.y);
         WasmGame { game, view, frame: None }

@@ -6,11 +6,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Dewdrop Village</title>
 <style>
+  :root { --pad-h: calc(62px + max(10px, env(safe-area-inset-bottom))); }
   html, body { margin: 0; height: 100%; background: #142114; overflow: hidden;
     touch-action: none; overscroll-behavior: none;
     -webkit-user-select: none; user-select: none; }
   #wrap { position: relative; width: 100%; height: 100%; }
-  canvas { position: absolute; inset: 0; width: 100%; height: 100%;
+  /* the canvas stops above the action pad: the sim draws its dialogue
+     box at the frame's bottom edge, which would sit under the buttons */
+  canvas { position: absolute; left: 0; top: 0; width: 100%;
+    height: calc(100% - var(--pad-h));
     object-fit: contain; image-rendering: pixelated; }
   #boot { position: absolute; inset: 0; display: flex; align-items: center;
     justify-content: center; color: #d8e8c8; font: 16px/1.6 Georgia, serif;
@@ -29,8 +33,9 @@
     font: 600 15px/1 Georgia, serif; padding: 0 12px;
     touch-action: none; }
   #pad button:active, #pad button.held { background: #3d5a2ecc; }
-  #choice { position: absolute; left: 8px; right: 8px; bottom: 90px;
-    display: none; background: #30182ecc; border: 2px solid #d88;
+  #choice { position: absolute; left: 8px; right: 8px;
+    bottom: calc(var(--pad-h) + 50px); display: none;
+    background: #30182ecc; border: 2px solid #d88;
     border-radius: 12px; padding: 10px; color: #f6e8e0;
     font: 15px/1.4 Georgia, serif; }
   #choice.on { display: block; }
