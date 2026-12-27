@@ -54,12 +54,21 @@ pub fn new_seeded(seed: u64) -> Game {
     }
 
     // Perimeter fence on the dead edges only - the south edge leads to
-    // the village and the east edge to the Meadows, so those stay open
+    // the village, the east edge to the Meadows, and a west gate (rows
+    // 17-19) to Mary's Farm, so those stay open
     for x in 2..46 {
         map.add(StructKind::Fence, x, 2, 1, 1);
     }
     for y in 2..34 {
-        map.add(StructKind::Fence, 2, y, 1, 1);
+        if !(17..20).contains(&y) {
+            map.add(StructKind::Fence, 2, y, 1, 1);
+        }
+    }
+    // the west gate path - kept off Grass so scatter never blocks it
+    for y in 17..20 {
+        for x in 2..7 {
+            map.set_ground(x, y, Ground::Path);
+        }
     }
 
     // Exits: the whole south edge walks to the village, the whole east
@@ -76,6 +85,12 @@ pub fn new_seeded(seed: u64) -> Game {
     map.exits.push(Exit {
         x: 24, y: 9, w: 1, h: 1, label: "your house",
         to: "home:farm", ex: 5.5, ey: 6.5,
+    });
+    // the west gate to Mary's Farm - the neighbor's place with the
+    // fishing lake (answers-maps-meadows.jpg's map list)
+    map.exits.push(Exit {
+        x: 2, y: 17, w: 1, h: 3, label: "to Mary's Farm",
+        to: "marys_farm", ex: 41.0, ey: 18.0,
     });
 
     // --- seeded scatter (cosmetic only) ---
@@ -181,6 +196,15 @@ pub fn new_seeded(seed: u64) -> Game {
             w.insert("village", (village_map(), super::npcs::village_cast(), Vec::new()));
             w.insert("beach", (beach_map(), super::npcs::beach_cast(), Vec::new()));
             w.insert("meadows", (meadows_map(), super::npcs::meadows_cast(), Vec::new()));
+            w.insert("marys_farm", (
+                marys_farm_map(),
+                super::npcs::marys_farm_cast(),
+                super::npcs::marys_farm_critters(),
+            ));
+            // Mary's house - Ria and Raina's room, same invite rule.
+            // The back-door landing sits one row below the door exit
+            // (on the lane) so leaving can't re-trigger it
+            w.insert("home:mary", (interior_map("marys_farm", 21.5, 10.5, 4, false), Vec::new(), Vec::new()));
             // house interiors: your farmhouse (always open), the Wizard's
             // hut, and the six village homes (locked until a resident's
             // 3-star invite). Village home N lands back at its own door.
@@ -420,4 +444,93 @@ fn meadows_map() -> Map {
 /// scatter, no rng needed (the farm map owns the real stream).
 fn rng_like(x: i32, salt: i32) -> bool {
     (x * 31 + salt * 17) % 3 == 0
+}
+
+/// Mary's Farm (answers-maps-meadows.jpg): the neighbor's place past
+/// the farm's west gate - her house, a fishing lake with a dock, garden
+/// plots, and a couple of hens. Ria and Raina work the land; the lake
+/// is the point.
+fn marys_farm_map() -> Map {
+    let mut map = Map::new(44, 34);
+
+    // the fishing lake along the south edge - open water is the border
+    for y in 24..32 {
+        for x in 8..36 {
+            map.set_ground(x, y, Ground::Water);
+        }
+    }
+    // a dock of plank floor reaching into the lake's north shore
+    for x in 20..23 {
+        for y in 22..25 {
+            map.set_ground(x, y, Ground::Wood);
+        }
+    }
+    // the lane in from the east gate, past the house to the dock
+    for x in 18..42 {
+        map.set_ground(x, 10, Ground::Path);
+    }
+    for y in 10..23 {
+        map.set_ground(21, y, Ground::Path);
+    }
+    for x in 20..24 {
+        map.set_ground(x, 22, Ground::Path);
+    }
+
+    // Mary's house top-center; her door goes inside (home:mary) once
+    // Ria or Raina has offered the 3-star invite
+    map.add(StructKind::House, 18, 3, 8, 6);
+    map.exits.push(Exit {
+        x: 21, y: 9, w: 2, h: 1, label: "Mary's house",
+        to: "home:mary", ex: 5.5, ey: 6.5,
+    });
+
+    // garden plots either side of the lane
+    for (px, py) in [(8, 12), (28, 12)] {
+        for y in py..py + 4 {
+            for x in px..px + 4 {
+                map.set_ground(x, y, Ground::Soil);
+            }
+        }
+    }
+    // a wood shed for Ria's supplies
+    map.add(StructKind::Coop, 34, 4, 6, 4);
+
+    // fences on the dead edges; the east edge is the gate back to the
+    // player's farm (rows 16-20 stay open)
+    for x in 2..42 {
+        map.add(StructKind::Fence, x, 2, 1, 1);
+        map.add(StructKind::Fence, x, 33, 1, 1);
+    }
+    for y in 2..33 {
+        map.add(StructKind::Fence, 2, y, 1, 1);
+        if !(16..21).contains(&y) {
+            map.add(StructKind::Fence, 43, y, 1, 1);
+        }
+    }
+    for y in 16..21 {
+        for x in 40..44 {
+            map.set_ground(x, y, Ground::Path);
+        }
+    }
+
+    // a few trees and rocks for texture - never on paths, plots, dock
+    for &(tx, ty) in &[(5, 5), (12, 20), (30, 18), (38, 12), (6, 28), (36, 26)] {
+        map.add(StructKind::Tree, tx, ty, 1, 1);
+    }
+    for &(rx, ry) in &[(16, 14), (25, 16), (10, 20), (33, 22)] {
+        map.add(StructKind::Rock, rx, ry, 1, 1);
+    }
+    for &(bx, by) in &[(14, 18), (31, 14), (7, 24)] {
+        map.add(StructKind::Bush, bx, by, 1, 1);
+    }
+
+    // the east gate back to the player's farm
+    map.exits.push(Exit {
+        x: 43, y: 16, w: 1, h: 5, label: "to the farm",
+        to: "farm", ex: 3.5, ey: 18.0,
+    });
+    // trees, water and fences are the boundary; the bounds keep the
+    // open grass from dead-ending against the map edge
+    map.bounds = (2, 2, 44, 33);
+    map
 }

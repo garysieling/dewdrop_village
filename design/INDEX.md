@@ -152,6 +152,10 @@ Character sheets got their own file: `npcs.md`.
 - **Village**: stores and the homes of the villagers.
 - Future maps named: beach, Mary's Farm, village, Meadows, and woods. The
   designer asked the implementer to design them creatively.
+- Implementation note (#25): all five exist - beach, village, farm,
+  Meadows, and Mary's Farm (west gate off the farm, fishing lake,
+  Ria + Raina). "Woods" is covered by the Meadows' thick eastern woods
+  rather than a sixth map; revisit if the designer wants them split.
 
 ## answers-money-shops.jpg - "Answers To Your Questions" (Q18-Q19)
 

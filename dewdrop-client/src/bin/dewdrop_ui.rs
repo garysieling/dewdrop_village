@@ -169,6 +169,23 @@ fn dump_frame(args: &[String]) -> ! {
             }
         }
     }
+    // DEWDROP_MARYS=1 - stage a shot on Mary's Farm: swap the farm and
+    // marys_farm worlds, stand on the lane facing the house
+    if std::env::var("DEWDROP_MARYS").is_ok() {
+        game.loc = "marys_farm";
+        let (map, npcs, critters) = game.worlds.remove("marys_farm").unwrap();
+        game.worlds.insert(
+            "farm",
+            (
+                std::mem::replace(&mut game.map, map),
+                std::mem::replace(&mut game.npcs, npcs),
+                std::mem::replace(&mut game.critters, critters),
+            ),
+        );
+        game.player.x = 26.0;
+        game.player.y = 18.0;
+        game.player.facing = dewdrop_core::session::Dir::Up;
+    }
     if let Some(w) = arg(args, "--weather") {
         let w = match w {
             "rain" => Weather::Rain,
