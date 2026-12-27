@@ -221,7 +221,7 @@ pub fn haveir_buys(k: ItemKind) -> bool {
 }
 
 /// Is the player close enough to Nora's cart to trade?
-fn near_booth(game: &Game) -> bool {
+pub(crate) fn near_booth(game: &Game) -> bool {
     if !booth_here(game) {
         return false;
     }
@@ -329,7 +329,7 @@ pub fn requests() -> Vec<Request> {
 
 /// The nearest storefront the player could be shopping at: the door
 /// tile is the structure's bottom-center.
-fn shop_at(game: &Game) -> Option<StructKind> {
+pub(crate) fn shop_at(game: &Game) -> Option<StructKind> {
     let (px, py) = (game.player.x, game.player.y);
     game.map
         .structures

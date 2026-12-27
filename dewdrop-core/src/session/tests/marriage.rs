@@ -151,6 +151,16 @@ fn a_village_spouse_moves_home() {
     g.player.held = g.player.bag.len() - 1;
     g.player.x = g.npcs[i].x + 1.0;
     g.player.y = g.npcs[i].y;
+    // villagers amble - park everyone else out of talk reach so the
+    // ring can't land on a bystander who wandered over
+    for (j, n) in g.npcs.iter_mut().enumerate() {
+        if j != i {
+            n.x = 200.0;
+            n.y = 200.0;
+            n.target = None;
+            n.path.clear();
+        }
+    }
     g.command(Command::Give);
     assert!(!g.npcs.iter().any(|n| n.name == "Olivia"), "spouse stayed in the village");
     let (_, cast, _) = g.worlds.get("farm").unwrap();

@@ -247,12 +247,21 @@ impl View {
             let (bx, by, _, _) = dewdrop_core::session::shops::BOOTH_RECT;
             let ox = bx * TILE;
             let oy = (by + 1) * TILE; // cart sits on the rect's south row
-            // cow: pink body + head, facing the cart (east)
-            ellipse(&mut world, ox + 8, oy + 8, 7, 5, 240, 150, 170);
-            ellipse(&mut world, ox + 15, oy + 5, 4, 4, 245, 170, 185);
-            world.rect(ox + 18, oy + 6, 3, 2, 240, 120, 140); // snout
-            world.rect(ox + 6, oy + 12, 2, 4, 200, 110, 130); // legs
-            world.rect(ox + 11, oy + 12, 2, 4, 200, 110, 130);
+            // cow: white body, black spots, horns, udder - pink enough
+            // to read as a cow, not the pig it was mistaken for
+            ellipse(&mut world, ox + 8, oy + 9, 7, 5, 245, 240, 235);
+            for (sx, sy, sr) in [(5, 8, 2), (10, 11, 2), (7, 12, 1)] {
+                ellipse(&mut world, ox + sx, oy + sy, sr, sr, 40, 36, 34); // spots
+            }
+            ellipse(&mut world, ox + 15, oy + 5, 4, 4, 245, 240, 235); // head
+            world.rect(ox + 14, oy + 2, 2, 2, 230, 220, 200); // horn
+            world.rect(ox + 17, oy + 2, 2, 2, 230, 220, 200); // horn
+            world.rect(ox + 18, oy + 6, 3, 2, 240, 150, 160); // snout
+            world.rect(ox + 5, oy + 13, 2, 3, 200, 110, 130); // udder
+            world.rect(ox + 6, oy + 14, 4, 2, 240, 150, 160); // udder
+            world.rect(ox + 1, oy + 8, 1, 5, 240, 240, 235); // tail
+            world.rect(ox + 6, oy + 13, 1, 3, 200, 110, 130); // legs
+            world.rect(ox + 11, oy + 13, 1, 3, 200, 110, 130);
             // cart: wooden bed, two wheels, pink/white awning
             world.rect(ox + 22, oy + 6, 22, 10, 150, 100, 60);
             world.rect(ox + 22, oy + 4, 22, 3, 250, 240, 230);
@@ -471,6 +480,20 @@ impl View {
         if let Some(&(item, n)) = m.player.bag.get(m.player.held) {
             let held = format!("HOLDING {} X{} - G GIVE - Q NEXT", item.name(), n).to_uppercase();
             text::text_sh(&mut out, 6, 25, 1, (220, 224, 210), &held);
+        }
+        // the verbs in reach, centred above the dialogue box - this is
+        // how a player learns the duck pen, the seed box, and friends
+        // exist without a manual
+        if let Some(hint) = &m.hint {
+            let hw = text::text_w(hint) * 2;
+            let hx = ((self.w as i32 - hw) / 2).max(6);
+            let hy = self.h as i32 - 34 - 6 - 18;
+            for yy in hy..hy + 14 {
+                for xx in hx - 6..(hx + hw + 6).min(self.w as i32 - 6) {
+                    out.set_blend(xx, yy, 24, 28, 40, 180);
+                }
+            }
+            text::text_sh(&mut out, hx, hy + 2, 2, (250, 230, 140), hint);
         }
 
         // the dialogue box: the last thing said, where a player can see it

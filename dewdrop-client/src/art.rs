@@ -695,6 +695,9 @@ const NPC_LOOKS: &[((u8, u8, u8), (u8, u8, u8))] = &[
     ((160, 100, 180), (35, 30, 35)),  // 13 Vivian: purple dress, black hair
     ((40, 130, 140), (30, 60, 70)),   // 14 Yara: sea-teal cloak, dark hair
     ((100, 60, 150), (215, 215, 220)),// 15 Wizard: purple robe, white beard
+    ((50, 48, 52), (95, 65, 40)),     // 16 Jerry: black jacket, brown hair
+    ((225, 215, 200), (215, 55, 50)), // 17 Ria: white shirt, red ponytail
+    ((35, 32, 38), (190, 55, 50)),    // 18 Raina: black dress, red braid
 ];
 
 // ---- procedural placeholders -------------------------------------------

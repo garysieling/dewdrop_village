@@ -93,5 +93,34 @@ fn villagers_amble_deterministically() {
     for n in &a.npcs {
         assert!(a.map.ground(n.x as i32, n.y as i32) != Ground::Soil,
             "{} strolled into a crop plot", n.name);
+        assert!(!a.map.blocked_point(n.x, n.y),
+            "{} ended up inside a wall", n.name);
     }
+}
+
+#[test]
+fn villagers_route_around_structures() {
+    let g = Game::new_seeded(1);
+    // the coop sits mid-farm: a stroll across it must route around,
+    // never through - every waypoint stays on open ground
+    let s = g
+        .map
+        .structures
+        .iter()
+        .find(|s| s.kind == StructKind::Coop)
+        .expect("the farm has a coop");
+    let cy = s.y as f32 + s.h as f32 / 2.0;
+    let from = (s.x as f32 - 1.5, cy + 0.5);
+    let to = ((s.x + s.w) as f32 + 1.5, cy + 0.5);
+    let path = npcs::stroll_path(&g.map, from, to).expect("a route exists");
+    assert!(!path.is_empty());
+    for &(wx, wy) in &path {
+        let (tx, ty) = (wx.floor() as i32, wy.floor() as i32);
+        assert!(
+            !g.map.blocked(tx, ty),
+            "waypoint ({wx}, {wy}) cuts through a wall"
+        );
+    }
+    // and a target inside the coop itself is unreachable
+    assert!(npcs::stroll_path(&g.map, from, (s.x as f32 + 0.5, cy)).is_none());
 }

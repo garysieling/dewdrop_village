@@ -92,6 +92,34 @@ fn watered_crop_grows_and_dries() {
 }
 
 #[test]
+fn interact_hint_names_the_verb() {
+    let mut g = Game::new_seeded(1);
+    // faced soil + a held seed -> the plant verb
+    g.player.bag = vec![(ItemKind::ParsnipSeed, 3)];
+    g.player.held = 0;
+    g.player.x = 34.0;
+    g.player.y = 13.0;
+    g.player.facing = Dir::Up;
+    let h = g.interact_hint().expect("a hint over soil");
+    assert!(h.contains("PLANT"), "hint: {h}");
+    g.command(Command::Interact);
+    // now it's a seedling -> water
+    let h = g.interact_hint().expect("still a hint");
+    assert!(h.contains("WATER"), "hint: {h}");
+    // beside a villager -> talk, with the real key
+    g.player.x = g.npcs[0].x + 1.0;
+    g.player.y = g.npcs[0].y;
+    let h = g.interact_hint().expect("a hint beside a villager");
+    assert!(h.contains("TALK TO MARY"), "hint: {h}");
+    // open grass, nothing held, no pet -> no hint
+    g.player.x = 5.0;
+    g.player.y = 30.0;
+    g.player.facing = Dir::Down;
+    g.player.bag.clear();
+    assert!(g.interact_hint().is_none());
+}
+
+#[test]
 fn interact_needs_a_held_seed() {
     let mut g = Game::new_seeded(1);
     g.player.bag = vec![(ItemKind::Flower, 2)]; // not a seed

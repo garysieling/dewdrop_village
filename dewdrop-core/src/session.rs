@@ -359,6 +359,7 @@ impl Game {
                     n.x = ax;
                     n.y = ay;
                     n.target = None;
+                    n.path.clear();
                     npcs.push(n);
                 }
             }
@@ -374,6 +375,7 @@ impl Game {
                     n.x = n.ax;
                     n.y = n.ay;
                     n.target = None;
+                    n.path.clear();
                     npcs.push(n);
                 }
             }
@@ -620,6 +622,7 @@ impl Game {
         n.ax = 24.0;
         n.ay = 10.5;
         n.target = None;
+        n.path.clear();
         if self.loc == "farm" {
             return;
         }
@@ -755,6 +758,7 @@ impl Game {
                 })
                 .map(|e| e.to)
                 .collect(),
+            hint: self.interact_hint(),
             player: PlayerView {
                 x: self.player.x,
                 y: self.player.y,

@@ -243,13 +243,17 @@ fn a_grown_duck_lays_an_egg_on_marys_farm() {
     duck.age_days = 3;
     duck.mood = 100;
     run(&mut g, DAY_FRAMES);
+    // the duck may wander over the player overnight - a drop on their
+    // head gets collected straight into the bag
+    let is_egg = |i: &ItemKind| {
+        matches!(i, ItemKind::Egg | ItemKind::EggSilver
+            | ItemKind::EggGold | ItemKind::EggPurple)
+    };
     assert!(
-        g.ground_items
-            .iter()
-            .any(|d| d.loc == "marys_farm"
-                && matches!(d.item, ItemKind::Egg | ItemKind::EggSilver
-                    | ItemKind::EggGold | ItemKind::EggPurple)),
-        "the duck laid on Mary's Farm: {:?}",
-        g.ground_items.iter().map(|d| (d.loc, d.item)).collect::<Vec<_>>()
+        g.ground_items.iter().any(|d| d.loc == "marys_farm" && is_egg(&d.item))
+            || g.player.bag.iter().any(|(i, _)| is_egg(i)),
+        "the duck laid on Mary's Farm: {:?} / bag {:?}",
+        g.ground_items.iter().map(|d| (d.loc, d.item)).collect::<Vec<_>>(),
+        g.player.bag
     );
 }
