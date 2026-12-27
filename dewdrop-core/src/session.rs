@@ -15,7 +15,7 @@ pub mod weather;
 #[cfg(test)]
 pub mod tests;
 
-pub use map::{Exit, Ground, Map, StructKind, Structure};
+pub use map::{Crop, CropKind, Exit, Ground, Map, StructKind, Structure};
 pub use model::{CropView, CritterView, NpcView, PlayerView, StructView, UiModel};
 pub use npcs::{ItemKind, Npc};
 pub use weather::{Season, Weather};
@@ -631,7 +631,13 @@ impl Game {
                     .map
                     .crops
                     .iter()
-                    .map(|(&(x, y), &stage)| CropView { x, y, stage })
+                    .map(|(&(x, y), c)| CropView {
+                        x,
+                        y,
+                        stage: c.stage,
+                        kind: c.kind,
+                        watered: c.watered,
+                    })
                     .collect();
                 // det map iterates in insertion order - sort so the view
                 // is stable regardless of plant order
@@ -716,13 +722,14 @@ impl Game {
             mix(n.room_ok as u64);
         }
         // sorted so the digest doesn't depend on det-map insertion order
-        let mut crops: Vec<(i32, i32, u8)> =
-            self.map.crops.iter().map(|(&t, &s)| (t.0, t.1, s)).collect();
-        crops.sort();
-        for (x, y, s) in crops {
+        let mut crops: Vec<(i32, i32, Crop)> = self.map.crops.iter().map(|(&t, &c)| (t.0, t.1, c)).collect();
+        crops.sort_by_key(|&(x, y, _)| (x, y));
+        for (x, y, c) in crops {
             mix(x as u64);
             mix(y as u64);
-            mix(s as u64);
+            mix(c.kind as u64);
+            mix(c.stage as u64);
+            mix(c.watered as u64);
         }
         h
     }

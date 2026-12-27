@@ -21,13 +21,17 @@ fn plant_grow_harvest() {
     facing_soil(&mut g);
     let g0 = g.gold;
     g.command(Command::Interact);
-    assert_eq!(g.map.crops.get(&(34, 12)), Some(&1), "a seedling is planted");
+    assert_eq!(
+        g.map.crops.get(&(34, 12)).map(|c| c.stage),
+        Some(1),
+        "a seedling is planted"
+    );
     assert_eq!(g.event_log.len(), 1);
     // plant elsewhere too, grow: 2 midnights -> stage 3 (ripe)
     g.player.x = 33.0;
     g.command(Command::Interact);
     run(&mut g, DAY_FRAMES * 2);
-    assert_eq!(g.map.crops.get(&(34, 12)), Some(&3));
+    assert_eq!(g.map.crops.get(&(34, 12)).map(|c| c.stage), Some(3));
     // harvest the faced tile: crop gone, gold up, log grew
     g.player.x = 34.0;
     g.command(Command::Interact);
@@ -66,7 +70,29 @@ fn day_roll_grows_crops() {
     facing_soil(&mut g);
     g.command(Command::Interact);
     run(&mut g, DAY_FRAMES);
-    assert_eq!(g.map.crops.get(&(34, 12)), Some(&2), "a midnight per stage");
+    assert_eq!(
+        g.map.crops.get(&(34, 12)).map(|c| c.stage),
+        Some(2),
+        "a midnight per stage"
+    );
+}
+
+#[test]
+fn starter_bag_and_crop_view_carry_the_new_model() {
+    let mut g = Game::new_seeded(1);
+    // the farmer's gift: five parsnip seeds
+    assert!(g.player.bag.contains(&(ItemKind::ParsnipSeed, 5)));
+    facing_soil(&mut g);
+    g.command(Command::Interact);
+    let m = g.ui_model();
+    let c = m
+        .crops
+        .iter()
+        .find(|c| c.x == 34 && c.y == 12)
+        .expect("the planted crop is in the view");
+    assert_eq!(c.kind, CropKind::Parsnip);
+    assert!(!c.watered);
+    assert_eq!(c.stage, 1);
 }
 
 #[test]
