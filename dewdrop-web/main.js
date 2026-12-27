@@ -229,7 +229,9 @@ async function start() {
   press('b-give', () => g.give());
   press('b-use', () => g.interact());
   press('b-buy', () => g.buy());
+  press('b-sell', () => g.sell());
   press('b-item', () => g.cycle_item());
+  press('b-pause', () => g.toggle_pause());
   const runBtn = document.getElementById('b-run');
   runBtn.addEventListener('pointerdown', (e) => {
     e.preventDefault(); runBtn.classList.add('held'); g.run(true);
@@ -270,6 +272,7 @@ async function start() {
     else if (k === 'f') g.interact();
     else if (k === 'g') g.give();
     else if (k === 'b') g.buy();
+    else if (k === 's') g.sell();
     else if (k === 'q') g.cycle_item();
     else if (k === 'p') g.toggle_pause();
     else if (k === '1') g.choose(0);

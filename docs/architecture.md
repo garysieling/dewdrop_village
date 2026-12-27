@@ -64,3 +64,20 @@ Rules:
 
 The client is its own crate so the compiler enforces rules 1 and 2; probe use
 is enforced by review and tests.
+
+## Input parity
+
+Every player-facing `Command` is reachable on all three clients. Context
+verbs ride on `Interact`/`Talk`/`Give`/`Buy`/`Sell`/`Choice` - farming,
+pet care, shops, the barn, and scenes add no new command surface.
+
+| Command | `dewdrop_ui` | `record_video` script | wasm (`dewdrop-web`) |
+|---------|--------------|----------------------|----------------------|
+| Walk / MoveTo / ClickMap | WASD + click | `walk`/`moveto`/`click` | `steer`/`tap` |
+| CancelApproach | `Esc` | `cancel` | re-tap / steer |
+| Talk / Interact / Give | `E` / `F` / `G` | `talk`/`use`/`give` | TALK/GIVE/USE buttons + `e`/`f`/`g` |
+| CycleItem / Buy / Sell | `Q` / `B` / `S` | `cycle`/`buy`/`sell` | ITEM/BUY/SELL buttons + `q`/`b`/`s` |
+| Run / TogglePause | `Shift` / `P` | `run`/`walk_on`/`pause` | RUN hold + PAUSE button, `shift`/`p` |
+| Choice | `1`/`2`/`3` | `choice N` | choice box buttons + `1`/`2`/`3` |
+| Customize | start picker | `DEWDROP_LOOK` env | create screen |
+| SetWeather | `--weather` flag | `weather` op | - (debug only) |
