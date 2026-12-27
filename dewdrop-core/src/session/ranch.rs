@@ -24,6 +24,10 @@ pub struct GroundItem {
 /// Bia's coop upgrade (answers-farming-chickens.jpg).
 pub const COOP_UPGRADE_GOLD: u32 = 1000;
 pub const COOP_UPGRADE_WOOD: u16 = 400;
+/// Adopting a duck from Mary's pen (answers-farming-chickens.jpg).
+pub const DUCK_ADOPT_GOLD: u32 = 1500;
+/// One-time flag: the duck already lives at Mary's.
+const DUCK_FLAG: &str = "mary_duck";
 /// Tiles a chopped/broken structure needs to regrow.
 pub const REGROW_DAYS: u64 = 3;
 /// How close the player must stand to pick a ground item up, tiles.
@@ -88,8 +92,14 @@ pub fn interact_structure(game: &mut Game, t: (i32, i32)) -> bool {
     if let Some((item, count)) = gather_yield(kind) {
         return gather(game, t, kind, item, count);
     }
-    if kind == StructKind::Coop {
+    // Bia's coop upgrade is a farm thing - Mary's shed shares the Coop
+    // sprite but must not sell upgrades
+    if kind == StructKind::Coop && game.loc == "farm" {
         coop_upgrade(game);
+        return true;
+    }
+    if kind == StructKind::DuckPen {
+        duck_adopt(game);
         return true;
     }
     if kind == StructKind::PetBowl {
@@ -209,6 +219,51 @@ fn coop_upgrade(game: &mut Game) {
         "day {} - Bia upgraded the chicken coop (-{}g, -{} wood)! \
          The hens will lay finer eggs.",
         game.day, COOP_UPGRADE_GOLD, COOP_UPGRADE_WOOD
+    ));
+}
+
+/// Mary's duck pen: one duck for 1,500 gold, once (the page says ducks
+/// can be adopted from Mary's Farm - it doesn't say how many, so one
+/// keeps it simple; a second pen can revisit later).
+fn duck_adopt(game: &mut Game) {
+    if game.flags.contains(DUCK_FLAG) {
+        game.event_log.push(format!(
+            "day {} - Mary: your duck's already settled in!",
+            game.day
+        ));
+        return;
+    }
+    if game.gold < DUCK_ADOPT_GOLD {
+        game.event_log.push(format!(
+            "day {} - Mary: a duck runs {}g - eggs and all. Save up!",
+            game.day, DUCK_ADOPT_GOLD
+        ));
+        return;
+    }
+    game.gold -= DUCK_ADOPT_GOLD;
+    game.flags.insert(DUCK_FLAG.to_string());
+    // the duckling waits on the grass south of the pen (the pen only
+    // exists on marys_farm, so the live critters are always the right
+    // list here)
+    let pen = game
+        .map
+        .structures
+        .iter()
+        .find(|s| s.kind == StructKind::DuckPen)
+        .map(|s| (s.x + s.w / 2, s.y + s.h + 1))
+        .unwrap_or((29, 23));
+    let x = pen.0 as f32 + 0.5;
+    let mut y = pen.1 as f32 + 0.5;
+    if game.map.blocked_point(x, y) {
+        y -= 1.0; // the row between pen and lake instead
+    }
+    let variant = game.rng.gen_range(0, 4) as u8;
+    game.critters
+        .push(super::npcs::Critter::chick(5, variant, x, y));
+    game.event_log.push(format!(
+        "day {} - Mary sold you a duckling (-{}g)! It'll grow up by the \
+         lake and lay eggs when it's happy.",
+        game.day, DUCK_ADOPT_GOLD
     ));
 }
 

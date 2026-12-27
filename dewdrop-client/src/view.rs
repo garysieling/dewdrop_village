@@ -87,6 +87,8 @@ impl View {
             StructKind::Barn => &art.house,
             // a mailbox is a little box on a post - the seed crate reads right
             StructKind::Mailbox => &art.seed_box,
+            // Mary's duck pen draws as a small coop until it has a sprite
+            StructKind::DuckPen => &art.coop,
         }
     }
 

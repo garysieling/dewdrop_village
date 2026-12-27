@@ -203,8 +203,9 @@ Implemented in `dewdrop-core/src/session/shops.rs` (`price` = buy,
   200 wood + 100 rocks.
 - **Known gap**: the town "supply seed" villager swap box from
   answers-farming-chickens.jpg is not implemented - only the player's
-  farm seed box exists. Duck adoption (1,500g, Mary's Farm) is also
-  unimplemented - filed as a follow-up.
+  farm seed box exists. Duck adoption is implemented (#44): a DuckPen
+  by Mary's lake sells one duckling for 1,500g, once (`mary_duck` flag);
+  it grows and lays eggs like the coop hens.
 
 ## friendship-olivia-part2.jpg - "Friendship Stars Series Part 2 - Olivia"
 
