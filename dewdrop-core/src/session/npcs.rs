@@ -732,6 +732,18 @@ pub struct Critter {
     pub mood: u8,
     /// The day they were last petted (one cheer per day)
     pub petted_day: u64,
+    /// A day-11 wanderer that hasn't been adopted yet - it roams the
+    /// farm instead of following, until `Interact` + a name choice
+    /// turns it into a pet
+    pub stray: bool,
+    /// The pet's name (empty until a stray is named; pets show their
+    /// species instead)
+    pub name: String,
+    /// 0-5 care hearts - a pet gains one for a fed+petted day, loses
+    /// one for a day with neither
+    pub hearts: u8,
+    /// The day the pet bowl was last filled
+    pub fed_day: u64,
 }
 
 /// Days a chick needs to grow into a laying adult.
@@ -760,6 +772,7 @@ impl Critter {
             x, y, facing: Dir::Down, ax: x, ay: y,
             target: None, moving: false, kind, variant,
             age_days: 0, mood: 100, petted_day: 0,
+            stray: false, name: String::new(), hearts: 1, fed_day: 0,
         }
     }
 
@@ -769,6 +782,34 @@ impl Critter {
             x, y, facing: Dir::Down, ax: x, ay: y,
             target: None, moving: false, kind, variant,
             age_days: 0, mood: 60, petted_day: 0,
+            stray: false, name: String::new(), hearts: 0, fed_day: 0,
+        }
+    }
+
+    /// The day-11 stray: a pet species that roams the farm until the
+    /// player helps it and picks a name.
+    pub fn stray(kind: u8, variant: u8, x: f32, y: f32) -> Critter {
+        Critter {
+            x, y, facing: Dir::Down, ax: x, ay: y,
+            target: None, moving: false, kind, variant,
+            age_days: 0, mood: 60, petted_day: 0,
+            stray: true, name: String::new(), hearts: 0, fed_day: 0,
+        }
+    }
+
+    /// What to call this critter in log lines: the pet's name, else
+    /// its species ("dog", "hen", "chick").
+    pub fn label(&self) -> &str {
+        if !self.name.is_empty() {
+            return self.name.as_str();
+        }
+        match self.kind {
+            0 => "chicken",
+            1 => "parrot",
+            2 => "dog",
+            3 => "cat",
+            4 => "horse",
+            _ => "duck",
         }
     }
 
@@ -810,7 +851,8 @@ pub fn step_critters(game: &mut super::Game) {
     const HEN_ODDS: f32 = 1.0 / 90.0;
     const HEN_RANGE: i32 = 2;
     for i in 0..game.critters.len() {
-        let pet = is_pet(game.critters[i].kind);
+        // a stray wanders the farm like livestock until it's adopted
+        let pet = is_pet(game.critters[i].kind) && !game.critters[i].stray;
         if pet {
             // a pet's home is its person - chase when beyond heel range
             let (px, py) = (game.player.x, game.player.y);

@@ -8,6 +8,7 @@ mod livestock;
 mod map;
 mod marriage;
 mod npcs;
+mod pets;
 mod play;
 mod shops;
 mod travel;

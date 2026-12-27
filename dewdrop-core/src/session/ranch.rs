@@ -7,8 +7,8 @@
 //! pick up - the same path future forage (meadow mushrooms) will use.
 
 use super::map::StructKind;
-use super::npcs::{is_livestock, ItemKind, LAY_MOOD, MOOD_DECAY, PET_MOOD};
-use super::Game;
+use super::npcs::{is_livestock, is_pet, ItemKind, LAY_MOOD, MOOD_DECAY, PET_MOOD};
+use super::{ChoiceKind, Game, PendingChoice};
 
 /// An item lying in the world, waiting to be picked up. `loc` pins it
 /// to the world it was found in - a farm egg can't be grabbed from the
@@ -30,6 +30,12 @@ pub const REGROW_DAYS: u64 = 3;
 pub const PICKUP_REACH: f32 = 0.8;
 /// How close a chicken must be to be petted, tiles.
 pub const PET_REACH: f32 = 1.6;
+/// The day the stray animal shows up on the farm (answers-pets-crops).
+pub const STRAY_DAY: u64 = 11;
+/// Pet care hearts cap out here.
+pub const MAX_HEARTS: u8 = 5;
+/// The names the stray adoption offers.
+pub const STRAY_NAMES: [&str; 3] = ["Biscuit", "Clover", "Maple"];
 
 /// Egg quality odds (answers-money-shops.jpg bands): regular ~20g,
 /// silver-star ~50g, gold ~75g, purple-star ~125g. Upgraded coops roll
@@ -86,7 +92,44 @@ pub fn interact_structure(game: &mut Game, t: (i32, i32)) -> bool {
         coop_upgrade(game);
         return true;
     }
+    if kind == StructKind::PetBowl {
+        pet_bowl(game);
+        return true;
+    }
     false
+}
+
+/// The pet bowl: fill food + water once a day for whichever pet the
+/// picker chose (answers-pets-crops.jpg - dogs/cats/parrots/horses
+/// all eat from it).
+fn pet_bowl(game: &mut Game) {
+    let Some(p) = game
+        .critters
+        .iter()
+        .position(|c| is_pet(c.kind) && !c.stray)
+    else {
+        game.event_log.push(format!(
+            "day {} - the pet bowl sits empty - no pet yet",
+            game.day
+        ));
+        return;
+    };
+    let c = &mut game.critters[p];
+    if c.fed_day == game.day {
+        game.event_log.push(format!(
+            "day {} - {}'s bowl is already full",
+            game.day,
+            c.label()
+        ));
+        return;
+    }
+    c.fed_day = game.day;
+    c.mood = c.mood.saturating_add(PET_MOOD / 2).min(100);
+    game.event_log.push(format!(
+        "day {} - filled {}'s food and water bowls",
+        game.day,
+        c.label()
+    ));
 }
 
 /// Chop/mine/pick the faced structure once per `REGROW_DAYS`.
@@ -169,14 +212,16 @@ fn coop_upgrade(game: &mut Game) {
     ));
 }
 
-/// `Interact` with no tile action: pet the nearest chicken/duck in
-/// reach. Returns true when something was petted.
+/// `Interact` with no tile action: pet the nearest critter in reach -
+/// livestock or your own pet (a stray wants `try_stray` first).
+/// Returns true when something was petted.
 pub fn try_pet(game: &mut Game) -> bool {
     let (px, py) = (game.player.x, game.player.y);
     let mut best: Option<usize> = None;
     let mut best_d = PET_REACH * PET_REACH;
     for (i, c) in game.critters.iter().enumerate() {
-        if !is_livestock(c.kind) {
+        let ours = is_livestock(c.kind) || (is_pet(c.kind) && !c.stray);
+        if !ours {
             continue;
         }
         let d = (c.x - px).hypot(c.y - py);
@@ -187,26 +232,153 @@ pub fn try_pet(game: &mut Game) -> bool {
     }
     let Some(i) = best else { return false };
     let c = &mut game.critters[i];
+    let label = if is_pet(c.kind) {
+        c.label().to_string()
+    } else if c.grown() {
+        if c.kind == 0 { "hen".to_string() } else { "duck".to_string() }
+    } else {
+        "chick".to_string()
+    };
     if c.petted_day == game.day {
         game.event_log.push(format!(
             "day {} - the {} already got its ear rubbed today",
-            game.day,
-            if c.kind == 0 { "chicken" } else { "duck" }
+            game.day, label
         ));
         return true;
     }
     c.petted_day = game.day;
     c.mood = c.mood.saturating_add(PET_MOOD).min(100);
-    let name = if c.grown() {
-        if c.kind == 0 { "hen" } else { "duck" }
-    } else {
-        "chick"
-    };
     game.event_log.push(format!(
         "day {} - petted the {} (it's cheerful)",
-        game.day, name
+        game.day, label
     ));
     true
+}
+
+/// `Interact` near the day-11 stray: offer to help it - the player
+/// picks a name from `STRAY_NAMES` through the usual choice scene.
+/// Returns true when a stray was in reach (handled or already pending).
+pub fn try_stray(game: &mut Game) -> bool {
+    if game.pending_choice.is_some() {
+        return false; // a scene is already waiting on an answer
+    }
+    let (px, py) = (game.player.x, game.player.y);
+    let near = game
+        .critters
+        .iter()
+        .any(|c| c.stray && (c.x - px).hypot(c.y - py) <= PET_REACH);
+    if !near {
+        return false;
+    }
+    game.pending_choice = Some(PendingChoice {
+        kind: ChoiceKind::PetName,
+        npc: u8::MAX,
+        prompt: "A friendly stray is watching you. What should we call it?"
+            .to_string(),
+        options: [STRAY_NAMES[0], STRAY_NAMES[1], STRAY_NAMES[2]],
+    });
+    game.event_log.push(format!(
+        "day {} - answer with 1, 2 or 3 to name your new pet!",
+        game.day
+    ));
+    true
+}
+
+/// `Command::Choice` on a `PetName` scene: the stray becomes a pet -
+/// it starts following and keeps the picked name forever.
+pub fn adopt_stray(game: &mut Game, name: &str) {
+    // the stray may be parked in the farm world if the player travelled
+    let mut found = false;
+    for c in game
+        .critters
+        .iter_mut()
+        .chain(game.worlds.values_mut().flat_map(|w| w.2.iter_mut()))
+    {
+        if c.stray {
+            c.stray = false;
+            c.name = name.to_string();
+            c.hearts = 1;
+            c.ax = c.x;
+            c.ay = c.y;
+            found = true;
+            break;
+        }
+    }
+    if found {
+        game.event_log.push(format!(
+            "day {} - {} joined the farm! Fill its bowl and pet it daily \
+             to grow its hearts.",
+            game.day, name
+        ));
+    }
+}
+
+/// Day 11: a stray dog/cat/parrot appears somewhere on the farm -
+/// deterministic per seed through `game.rng`.
+fn maybe_spawn_stray(game: &mut Game) {
+    if game.day != STRAY_DAY || game.flags.contains("stray_day11") {
+        return;
+    }
+    game.flags.insert("stray_day11".to_string());
+    let kind = game.rng.gen_range(1, 4) as u8; // dog, cat or parrot
+    let variant = game.rng.gen_range(0, 4) as u8;
+    // find the farm map wherever it's parked, then a free grass tile
+    let (map, critters) = if game.loc == "farm" {
+        (&mut game.map, &mut game.critters)
+    } else {
+        let w = game.worlds.get_mut("farm").expect("farm world exists");
+        (&mut w.0, &mut w.2)
+    };
+    let (w, h) = (map.w, map.h);
+    let mut spot = (10.0, 20.0);
+    for _ in 0..40 {
+        let x = game.rng.gen_range(3, w - 3) as f32 + 0.5;
+        let y = game.rng.gen_range(3, h - 3) as f32 + 0.5;
+        if !map.blocked_point(x, y)
+            && map.ground(x.floor() as i32, y.floor() as i32) != super::Ground::Soil
+        {
+            spot = (x, y);
+            break;
+        }
+    }
+    let species = match kind {
+        1 => "parrot",
+        2 => "dog",
+        _ => "cat",
+    };
+    critters.push(super::npcs::Critter::stray(kind, variant, spot.0, spot.1));
+    game.event_log.push(format!(
+        "day {} - a stray {} is hanging around the farm - maybe it needs a home",
+        game.day, species
+    ));
+}
+
+/// Midnight pet care: a pet that was both fed and petted yesterday
+/// gains a heart (cap `MAX_HEARTS`); one that got neither loses one.
+fn care_pets(game: &mut Game) {
+    let yday = game.day.saturating_sub(1);
+    for c in game.critters.iter_mut() {
+        if !(is_pet(c.kind) && !c.stray) {
+            continue;
+        }
+        let fed = c.fed_day == yday;
+        let petted = c.petted_day == yday;
+        if fed && petted && c.hearts < MAX_HEARTS {
+            c.hearts += 1;
+            game.event_log.push(format!(
+                "day {} - {} seems happy (+1 heart)",
+                game.day,
+                c.label()
+            ));
+        } else if !fed && !petted && c.hearts > 0 {
+            c.hearts -= 1;
+            game.event_log.push(format!(
+                "day {} - {} seems a little neglected (-1 heart)",
+                game.day,
+                c.label()
+            ));
+        }
+    }
 }
 
 /// One world's livestock at midnight: age a day, moods sag, and happy
@@ -250,6 +422,8 @@ pub fn day_roll(game: &mut Game) {
     for (name, (_, _, critters)) in game.worlds.iter_mut() {
         age_livestock(critters, &mut game.rng, upgraded, *name, &mut game.ground_items);
     }
+    care_pets(game);
+    maybe_spawn_stray(game);
 }
 
 /// Walk-over pickup: ground items within reach fly into the bag.

@@ -264,6 +264,25 @@ impl View {
             world.blit_from(spr, 0, 0, dx, dy, spr.width as i32, spr.height as i32);
         }
 
+        // pet care: heart pips + name float over follower pets
+        for c in &m.critters {
+            if !(1..=4).contains(&c.kind) || (c.hearts == 0 && c.name.is_empty()) {
+                continue;
+            }
+            let px = (c.x * TILE as f32) as i32;
+            let mut py = (c.y * TILE as f32) as i32 - 24;
+            if !c.name.is_empty() {
+                let wpx = text::text_w(&c.name) * 2;
+                text::text_sh(&mut world, px - wpx / 2, py, 2, (255, 240, 240), &c.name);
+                py -= 10;
+            }
+            for i in 0..c.hearts.min(5) {
+                let hx = px - 8 + i as i32 * 4;
+                world.rect(hx, py, 3, 3, 220, 70, 80);
+                world.rect(hx + 1, py - 1, 1, 1, 220, 70, 80);
+            }
+        }
+
         // crop the camera view out of the world at zoom
         let mut out = Buffer::filled(self.w, self.h, 20, 24, 20);
         let z = self.zoom.max(0.05);

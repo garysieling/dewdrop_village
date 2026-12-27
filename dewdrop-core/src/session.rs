@@ -20,7 +20,7 @@ pub use map::{Crop, CropKind, Exit, Ground, Map, StructKind, Structure};
 pub use model::{CropView, CritterView, GroundItemView, NpcView, PlayerView, StructView, UiModel};
 pub use npcs::{ItemKind, Npc};
 pub use weather::{Season, Weather};
-pub use events::PendingChoice;
+pub use events::{ChoiceKind, PendingChoice};
 
 use crate::engine::Rng;
 
@@ -369,7 +369,8 @@ impl Game {
         // pets follow their person across every world, landing at heel
         let mut stay = Vec::new();
         for c in std::mem::take(&mut self.critters) {
-            if c.kind != 0 {
+            // pets follow their person; a stray stays behind on the farm
+            if c.kind != 0 && !c.stray {
                 let mut c = c;
                 c.x = lx + 1.0;
                 c.y = ly + 0.5;
@@ -644,6 +645,9 @@ impl Game {
                     kind: c.kind,
                     variant: c.variant,
                     grown: c.grown(),
+                    hearts: c.hearts,
+                    fed: c.fed_day == self.day,
+                    name: c.name.clone(),
                 })
                 .collect(),
             ground_items: self
@@ -778,6 +782,13 @@ impl Game {
             mix(c.age_days);
             mix(c.mood as u64);
             mix(c.petted_day);
+            mix(c.stray as u64);
+            mix(c.hearts as u64);
+            mix(c.fed_day);
+            for &b in c.name.as_bytes() {
+                mix(b as u64);
+            }
+            mix(0x500);
         }
         for (i, g) in self.map.grounds.iter().enumerate() {
             if i % 37 == 0 {
