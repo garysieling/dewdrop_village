@@ -306,23 +306,24 @@ impl View {
         };
         for n in &m.npcs {
             name_at(&mut out, n.x, n.y, 20, n.name);
-            // a little heart tag over a dating partner (two for a spouse)
-            if n.dating || n.married {
+            // heart tags over sweethearts: pink while dating, gold once
+            // engaged (10+ stars), both hearts when married
+            if n.dating || n.married || n.engaged {
                 let hx = ((n.x * TILE as f32 - self.cam_x) * z) as i32 + 6;
                 let hy = ((n.y * TILE as f32 - self.cam_y) * z) as i32 - 34;
+                let pink = n.dating && !n.engaged;
+                let gold = n.engaged || n.married;
+                let gold_dx = if pink { -4 } else { 0 };
                 for (dy, row) in ["# #", "###", " # "].iter().enumerate() {
                     for (dx, p) in row.chars().enumerate() {
-                        if p == '#' {
+                        if p != '#' {
+                            continue;
+                        }
+                        if pink {
                             out.set(hx + dx as i32, hy + dy as i32, 240, 80, 110);
                         }
-                    }
-                }
-                if n.married {
-                    for (dy, row) in ["# #", "###", " # "].iter().enumerate() {
-                        for (dx, p) in row.chars().enumerate() {
-                            if p == '#' {
-                                out.set(hx + dx as i32 - 4, hy + dy as i32, 240, 160, 60);
-                            }
+                        if gold {
+                            out.set(hx + gold_dx + dx as i32, hy + dy as i32, 240, 160, 60);
                         }
                     }
                 }

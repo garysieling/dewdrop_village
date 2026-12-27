@@ -134,6 +134,81 @@ fn defying_a_jealous_partner_ends_it() {
 }
 
 #[test]
+fn ten_stars_while_dating_is_engaged_and_announced_once() {
+    let mut g = Game::new_seeded(1);
+    g.npcs[3].dating = true;
+    g.npcs[3].friendship = npcs::PTS_PER_STAR * 10;
+    assert!(g.npcs[3].engaged());
+    events::check(&mut g);
+    assert_eq!(g.talk_log.iter().filter(|l| l.contains("engaged now")).count(), 1);
+    // a second check doesn't repeat the news
+    events::check(&mut g);
+    assert_eq!(g.talk_log.iter().filter(|l| l.contains("engaged now")).count(), 1);
+    // drop below the tier: un-engaged, and re-crossing announces again
+    g.npcs[3].friendship = npcs::PTS_PER_STAR * 9;
+    assert!(!g.npcs[3].engaged());
+    events::check(&mut g);
+    g.npcs[3].friendship = npcs::PTS_PER_STAR * 10;
+    events::check(&mut g);
+    assert_eq!(g.talk_log.iter().filter(|l| l.contains("engaged now")).count(), 2);
+}
+
+#[test]
+fn engaged_partners_can_be_kissed_but_daters_cant() {
+    let mut g = Game::new_seeded(1);
+    // dating-only at 5 stars: no kiss
+    g.npcs[3].dating = true;
+    g.npcs[3].friendship = npcs::PTS_PER_STAR * 5;
+    g.player.energy = 50;
+    beside(&mut g, 3);
+    g.command(Command::Talk);
+    assert_eq!(g.player.energy, 50, "dating-only partners can't be kissed");
+    // next day at 10 stars: engaged, and the kiss lands
+    run(&mut g, DAY_FRAMES);
+    g.npcs[3].friendship = npcs::PTS_PER_STAR * 10;
+    g.player.x = g.npcs[3].x + 1.0; // she ambles - stay in reach
+    g.player.y = g.npcs[3].y;
+    g.player.energy = 50;
+    g.command(Command::Talk);
+    assert_eq!(g.player.energy, 60, "engaged partners can be kissed");
+}
+
+#[test]
+fn the_ring_waits_while_engaged_to_someone_else() {
+    let mut g = Game::new_seeded(1);
+    // Marigold ready to marry; Cleo already engaged to you
+    let m = g.npcs.iter().position(|n| n.name == "Marigold").unwrap();
+    let c = g.npcs.iter().position(|n| n.name == "Cleo").unwrap();
+    g.npcs[m].friendship = 1500;
+    g.npcs[m].dating = true;
+    g.npcs[c].friendship = 1200;
+    g.npcs[c].dating = true;
+    g.player.has_bed = true;
+    hold(&mut g, ItemKind::Ring, 1);
+    beside(&mut g, m);
+    g.command(Command::Give);
+    assert!(!g.npcs[m].married, "married while engaged to someone else");
+    assert!(g.talk_log.iter().any(|l| l.contains("Cleo")),
+        "no 'settle things' warning: {:?}", g.talk_log);
+    // Cleo bows out -> the ring lands
+    g.npcs[c].dating = false;
+    hold(&mut g, ItemKind::Ring, 1);
+    g.command(Command::Give);
+    assert!(g.npcs[m].married);
+}
+
+#[test]
+fn a_married_villager_cant_be_dated() {
+    let mut g = Game::new_seeded(1);
+    g.npcs[3].married = true;
+    g.npcs[3].friendship = npcs::PTS_PER_STAR * 6;
+    hold(&mut g, ItemKind::Flower, 1);
+    beside(&mut g, 3);
+    g.command(Command::Give);
+    assert!(!g.npcs[3].dating, "dated a married villager");
+}
+
+#[test]
 fn other_witnessed_gifts_just_sting() {
     let mut g = Game::new_seeded(1);
     g.npcs[1].dating = true;

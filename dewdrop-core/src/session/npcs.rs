@@ -2,18 +2,23 @@
 //! around an authored anchor, and `Command::Talk` trades a sheet-grounded
 //! line for friendship - +20 points once a day (canon's cadence), 100
 //! points a star. Stars are the design's progression: 3 enters their
-//! room, 5 starts dating (flowers from Haveir), 10 marries
-//! (`design/INDEX.md`, `design/npcs.md` for the sheets).
+//! room, 5 starts dating (flowers from Haveir), 10 gets engaged, 15
+//! marries (`design/INDEX.md`, `design/npcs.md` for the sheets;
+//! `answers-stars-marry.jpg` set the ladder).
 
 use super::map::Ground;
 use super::Dir;
 
-/// Friendship points per star. The meter runs 0-10 stars.
+/// Friendship points per star. The meter runs 0-15 stars.
 pub const PTS_PER_STAR: u32 = 100;
 /// A daily chat is worth this much (canon's +20).
 pub const TALK_PTS: u32 = 20;
-/// The meter tops out at the design's marriage threshold.
-pub const MAX_PTS: u32 = PTS_PER_STAR * 10;
+/// The meter tops out at the design's marriage threshold (15 stars).
+pub const MAX_PTS: u32 = PTS_PER_STAR * 15;
+/// Star tiers on the ladder (answers-stars-marry.jpg).
+pub const DATING_STARS: u32 = 5;
+pub const ENGAGED_STARS: u32 = 10;
+pub const MARRIED_STARS: u32 = 15;
 /// How close the player must stand to talk, in tiles.
 pub const TALK_REACH: f32 = 1.8;
 /// Villager stroll speed, tiles/sec - slower than the player's 4.5.
@@ -129,9 +134,17 @@ pub struct Npc {
 }
 
 impl Npc {
-    /// The design's star meter, 0-10.
+    /// The design's star meter, 0-15.
     pub fn stars(&self) -> u32 {
         (self.friendship / PTS_PER_STAR).min(MAX_PTS / PTS_PER_STAR)
+    }
+
+    /// Engaged: dating and past the 10-star tier, until the wedding.
+    /// Derived rather than stored, so a breakup or a friendship drop
+    /// below 10 stars unwinds it for free (answers-stars-marry.jpg:
+    /// engaged partners can be kissed but don't move in yet).
+    pub fn engaged(&self) -> bool {
+        self.dating && !self.married && self.friendship >= PTS_PER_STAR * ENGAGED_STARS
     }
 
     /// Whether the villager is out today - rain-only vendors vanish in

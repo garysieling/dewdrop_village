@@ -1,7 +1,8 @@
-//! The beach + marriage (marriage.jpg): the village's east gate opens
-//! onto the sand, Yara sells the mermaid ring only in the rain, the
-//! ring lands only on a dating 10-star partner with the double bed,
-//! and a spouse's first daily hello is the design's energy kiss.
+//! The beach + marriage (marriage.jpg + answers-stars-marry.jpg): the
+//! village's east gate opens onto the sand, Yara sells the mermaid ring
+//! only in the rain, the ring lands only on an engaged 15-star partner
+//! with the double bed, and a partner's first daily hello is the
+//! design's energy kiss.
 
 use crate::session::*;
 
@@ -73,11 +74,11 @@ fn yara_sells_the_mermaid_ring_only_in_the_rain() {
 }
 
 #[test]
-fn the_ring_marries_a_dating_ten_star_partner_with_the_bed() {
+fn the_ring_marries_an_engaged_fifteen_star_partner_with_the_bed() {
     let mut g = Game::new_seeded(1);
-    // court Marigold all the way: 10 stars, dating, the bed bought
+    // court Marigold all the way: 15 stars, dating (engaged at 10), the bed bought
     let i = g.npcs.iter().position(|n| n.name == "Marigold").unwrap();
-    g.npcs[i].friendship = 1000;
+    g.npcs[i].friendship = 1500;
     g.npcs[i].dating = true;
     g.player.has_bed = true;
     g.player.bag.push((ItemKind::Ring, 1));
@@ -98,12 +99,14 @@ fn the_ring_waits_on_stars_dating_and_the_bed() {
     g.player.held = g.player.bag.len() - 1;
     g.player.x = g.npcs[i].x + 1.0;
     g.player.y = g.npcs[i].y;
-    // 10 stars but no bed, not dating
+    // engaged at 10 stars but the ring wants 15
     g.npcs[i].friendship = 1000;
-    g.command(Command::Give);
-    assert!(!g.npcs[i].married);
-    // dating + stars but still no bed
     g.npcs[i].dating = true;
+    g.command(Command::Give);
+    assert!(!g.npcs[i].married, "married at 10 stars");
+    assert!(g.npcs[i].engaged(), "10 stars while dating is engaged");
+    // 15 stars but still no bed
+    g.npcs[i].friendship = 1500;
     g.player.bag.push((ItemKind::Ring, 1));
     g.player.held = g.player.bag.len() - 1;
     g.command(Command::Give);
@@ -121,7 +124,7 @@ fn a_spouse_moves_onto_the_farm() {
     let mut g = Game::new_seeded(1);
     // propose on the farm: Marigold re-anchors to the farmhouse door
     let i = g.npcs.iter().position(|n| n.name == "Marigold").unwrap();
-    g.npcs[i].friendship = 1000;
+    g.npcs[i].friendship = 1500;
     g.npcs[i].dating = true;
     g.player.has_bed = true;
     g.player.bag.push((ItemKind::Ring, 1));
@@ -141,7 +144,7 @@ fn a_village_spouse_moves_home() {
     run(&mut g, 900);
     assert_eq!(g.loc, "village");
     let i = g.npcs.iter().position(|n| n.name == "Olivia").unwrap();
-    g.npcs[i].friendship = 1000;
+    g.npcs[i].friendship = 1500;
     g.npcs[i].dating = true;
     g.player.has_bed = true;
     g.player.bag.push((ItemKind::Ring, 1));
