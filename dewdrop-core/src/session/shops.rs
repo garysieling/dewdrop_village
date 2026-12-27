@@ -32,6 +32,10 @@ pub fn price(k: ItemKind) -> u32 {
         ItemKind::Parsnip => 8,
         ItemKind::Egg | ItemKind::EggSilver | ItemKind::EggGold | ItemKind::EggPurple => 0,
         ItemKind::Wood | ItemKind::Rock | ItemKind::Branch => 0,
+        // booth-only luxuries - `booth_goods` is the real stock list
+        ItemKind::Truffle => TRUFFLE_PRICE,
+        ItemKind::Pearl => PEARL_PRICE,
+        ItemKind::Starfruit => STARFRUIT_PRICE,
     }
 }
 
@@ -62,6 +66,10 @@ pub fn sell_price(k: ItemKind) -> u32 {
         ItemKind::Wood => 2,
         ItemKind::Rock => 2,
         ItemKind::Branch => 1,
+        // the booth buys its own exotics back at a third of stock
+        ItemKind::Truffle => TRUFFLE_PRICE / 3,
+        ItemKind::Pearl => PEARL_PRICE / 3,
+        ItemKind::Starfruit => STARFRUIT_PRICE / 3,
     }
 }
 
@@ -130,6 +138,174 @@ pub const BED_PRICE: u32 = 500;
 /// How close the player must stand to a storefront, tiles.
 pub const SHOP_REACH: f32 = 2.8;
 
+// --- Nora's booth store (answers-money-shops.jpg) -------------------
+// "Appears Tuesday and Thursday, noon-6pm; sells random exotic things
+// from a cart pulled by a pink cow." Day 1 is a Monday (the pages don't
+// anchor a weekday - this is the sim's choice), the year wraps every
+// 7 days, and a game hour is `DAY_FRAMES / 24` ticks.
+
+/// Nora's exotics and their prices - the design gives no numbers, so
+/// these sit above Haveir's groceries but below the ring.
+pub const TRUFFLE_PRICE: u32 = 120;
+pub const STARFRUIT_PRICE: u32 = 90;
+pub const PEARL_PRICE: u32 = 300;
+
+/// The cart's footprint on the village plaza (x, y, w, h) - a virtual
+/// structure: walkable ground until it rolls into town.
+pub const BOOTH_RECT: (i32, i32, i32, i32) = (36, 14, 3, 2);
+
+/// Day-of-week for `day`: 0 = Monday .. 6 = Sunday.
+pub fn weekday(day: u64) -> u8 {
+    ((day - 1) % 7) as u8
+}
+
+/// The game's hour 0-23 from the day clock.
+pub fn hour(tick_of_day: u64) -> u8 {
+    (tick_of_day / (super::DAY_FRAMES / 24)) as u8
+}
+
+/// Is the booth on its rounds today? Tuesday or Thursday.
+pub fn booth_day(day: u64) -> bool {
+    matches!(weekday(day), 1 | 3)
+}
+
+/// Is the cart in town right now? Tuesday/Thursday, noon through 6pm.
+pub fn booth_open(game: &Game) -> bool {
+    booth_day(game.day) && (12..18).contains(&hour(game.tick_of_day))
+}
+
+/// Is the booth actually here - open hours AND we're in the village?
+pub fn booth_here(game: &Game) -> bool {
+    game.loc == "village" && booth_open(game)
+}
+
+/// The two exotics on the cart today - "random" per the pages, so the
+/// stock rotates deterministically by day (one of the three rests).
+pub fn booth_goods(day: u64) -> [(ItemKind, u32); 2] {
+    const ALL: [(ItemKind, u32); 3] = [
+        (ItemKind::Truffle, TRUFFLE_PRICE),
+        (ItemKind::Starfruit, STARFRUIT_PRICE),
+        (ItemKind::Pearl, PEARL_PRICE),
+    ];
+    let rest = (day % 3) as usize;
+    let mut out = [(ItemKind::Truffle, 0); 2];
+    let mut n = 0;
+    for (idx, (k, p)) in ALL.iter().enumerate() {
+        if idx != rest {
+            out[n] = (*k, *p);
+            n += 1;
+        }
+    }
+    out
+}
+
+/// Does Haveir buy this back? His counter takes food, plants and
+/// seeds (answers-selling.jpg) - including the eggs his customers'
+/// chickens lay. Woods/rocks/branches and oddities stay with the box.
+pub fn haveir_buys(k: ItemKind) -> bool {
+    matches!(
+        k,
+        ItemKind::Food
+            | ItemKind::Soda
+            | ItemKind::Fish
+            | ItemKind::Tea
+            | ItemKind::Parsnip
+            | ItemKind::Flower
+            | ItemKind::ParsnipSeed
+            | ItemKind::FlowerSeed
+            | ItemKind::Egg
+            | ItemKind::EggSilver
+            | ItemKind::EggGold
+            | ItemKind::EggPurple
+    )
+}
+
+/// Is the player close enough to Nora's cart to trade?
+fn near_booth(game: &Game) -> bool {
+    if !booth_here(game) {
+        return false;
+    }
+    let (px, py) = (game.player.x, game.player.y);
+    let (x, y, w, h) = BOOTH_RECT;
+    // distance to the cart's rectangle - the counter faces south
+    let cx = px.clamp(x as f32, (x + w) as f32);
+    let cy = py.clamp(y as f32, (y + h) as f32);
+    (px - cx).hypot(py - cy) <= SHOP_REACH
+}
+
+/// `Command::Sell`: hand the held stack to the nearest shop that
+/// wants it - Haveir's groceries counter or Nora's booth. Pays the
+/// shipping-box price per item (answers-selling.jpg).
+pub fn sell(game: &mut Game) {
+    let Some(&(item, count)) = game.player.bag.get(game.player.held) else {
+        game.event_log.push(format!(
+            "day {} - hold what you want to sell (Q cycles).",
+            game.day
+        ));
+        return;
+    };
+    if item == ItemKind::Ring || !sellable(item) {
+        game.event_log.push(format!(
+            "day {} - {} isn't for sale.",
+            game.day,
+            item.name()
+        ));
+        return;
+    }
+    // Nora's cart buys back its own exotics - nothing else
+    if near_booth(game) {
+        if !matches!(item, ItemKind::Truffle | ItemKind::Pearl | ItemKind::Starfruit) {
+            game.event_log.push(format!(
+                "day {} - Nora: {}? My cart only deals in wonders.",
+                game.day, item.name()
+            ));
+            return;
+        }
+        let total = sell_price(item) * count as u32;
+        take_held_stack(game);
+        game.gold += total;
+        game.event_log.push(format!(
+            "day {} - Nora: sold {} x{} for {}g!",
+            game.day, item.name(), count, total
+        ));
+        return;
+    }
+    match shop_at(game) {
+        Some(StructKind::Shop) if haveir_buys(item) => {
+            let total = sell_price(item) * count as u32;
+            take_held_stack(game);
+            game.gold += total;
+            game.event_log.push(format!(
+                "day {} - Haveir: sold {} x{} for {}g",
+                game.day, item.name(), count, total
+            ));
+        }
+        Some(StructKind::Shop) => {
+            game.event_log.push(format!(
+                "day {} - Haveir: {}? I only buy food, plants and seeds.",
+                game.day, item.name()
+            ));
+        }
+        _ => {
+            game.event_log.push(format!(
+                "day {} - no shop here will buy {} - use the shipping box.",
+                game.day, item.name()
+            ));
+        }
+    }
+}
+
+/// Remove the whole held stack (selling hands over everything held).
+fn take_held_stack(game: &mut Game) {
+    let held = game.player.held;
+    if held < game.player.bag.len() {
+        game.player.bag.remove(held);
+    }
+    if game.player.held >= game.player.bag.len() {
+        game.player.held = game.player.bag.len().saturating_sub(1);
+    }
+}
+
 /// A villager's posted request on the board: bring them an item for a
 /// gold reward (the Ideas page's "board with requests").
 pub struct Request {
@@ -170,8 +346,12 @@ fn shop_at(game: &Game) -> Option<StructKind> {
 }
 
 /// `Command::Buy`: at Haveir's, one of the held item kind goes into the
-/// bag for its price; at Rin's, the double bed (once).
+/// bag for its price; at Rin's, the double bed (once); at Nora's open
+/// booth, one of the day's exotics.
 pub fn buy(game: &mut Game) {
+    if near_booth(game) {
+        return booth_buy(game);
+    }
     match shop_at(game) {
         Some(StructKind::Furniture) => {
             if game.player.has_bed {
@@ -266,6 +446,41 @@ pub fn buy(game: &mut Game) {
             ));
         }
     }
+}
+
+/// Nora's cart: buy one of today's exotics - the held stack must be a
+/// kind she's actually stocking.
+fn booth_buy(game: &mut Game) {
+    let Some(&(item, _)) = game.player.bag.get(game.player.held) else {
+        game.event_log.push(format!(
+            "day {} - Nora: welcome! Hold what you fancy (Q cycles).",
+            game.day
+        ));
+        return;
+    };
+    let Some(&(_, cost)) = booth_goods(game.day)
+        .iter()
+        .find(|(k, _)| *k == item)
+    else {
+        game.event_log.push(format!(
+            "day {} - Nora: {}? Not today - come back on market day.",
+            game.day, item.name()
+        ));
+        return;
+    };
+    if game.gold < cost {
+        game.event_log.push(format!(
+            "day {} - Nora: that's {}g, dear - you're short.",
+            game.day, cost
+        ));
+        return;
+    }
+    game.gold -= cost;
+    merge_stack(&mut game.player.bag, item, 1);
+    game.event_log.push(format!(
+        "day {} - Nora sold you {} (-{}g)",
+        game.day, item.name(), cost
+    ));
 }
 
 /// `Interact` on the notice board reads the open requests aloud.

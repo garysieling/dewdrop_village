@@ -69,6 +69,11 @@ pub enum ItemKind {
     Wood,
     Rock,
     Branch,
+    /// Nora's booth exotics (answers-money-shops.jpg: "random exotic
+    /// things" from the pink-cow cart, Tuesday/Thursday noon-6)
+    Truffle,
+    Pearl,
+    Starfruit,
 }
 
 impl ItemKind {
@@ -95,6 +100,9 @@ impl ItemKind {
             ItemKind::Wood => "a piece of wood",
             ItemKind::Rock => "a rock",
             ItemKind::Branch => "a branch",
+            ItemKind::Truffle => "a truffle",
+            ItemKind::Pearl => "a pearl",
+            ItemKind::Starfruit => "a starfruit",
         }
     }
 }

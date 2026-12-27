@@ -86,6 +86,23 @@ fn dump_frame(args: &[String]) -> ! {
             options: ["Biscuit", "Clover", "Maple"],
         });
     }
+    // DEWDROP_BOOTH=1 - stage Nora's cart: Tuesday 1pm, player walked
+    // to the village plaza (for booth-open shots)
+    if std::env::var("DEWDROP_BOOTH").is_ok() {
+        game.day = 2;
+        game.tick_of_day = 13 * (dewdrop_core::session::DAY_FRAMES / 24);
+        game.player.x = 24.0;
+        game.player.y = 32.8;
+        game.command(Command::Walk(0.0, 1.0));
+        for _ in 0..90 {
+            game.update();
+        }
+        game.command(Command::Walk(0.0, 0.0));
+        game.command(Command::MoveTo(37.0, 16.0));
+        for _ in 0..700 {
+            game.update();
+        }
+    }
     // DEWDROP_SCENE=1 - stage a jealousy scene for a dump-frame shot
     if std::env::var("DEWDROP_SCENE").is_ok() {
         game.pending_choice = Some(dewdrop_core::session::PendingChoice {
@@ -423,6 +440,9 @@ fn window(args: &[String]) {
         }
         if win.is_key_pressed(Key::B, minifb::KeyRepeat::No) {
             game.command(Command::Buy);
+        }
+        if win.is_key_pressed(Key::S, minifb::KeyRepeat::No) {
+            game.command(Command::Sell);
         }
         if win.is_key_pressed(Key::Q, minifb::KeyRepeat::No) {
             game.command(Command::CycleItem);

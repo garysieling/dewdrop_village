@@ -139,6 +139,11 @@ impl WasmGame {
         self.game.command(Command::Buy);
     }
 
+    /// Sell the held stack at a shop that buys it.
+    pub fn sell(&mut self) {
+        self.game.command(Command::Sell);
+    }
+
     /// Sprint toggle for a Run button (hold-to-run like Shift).
     pub fn run(&mut self, on: bool) {
         self.game.command(Command::Run(on));
