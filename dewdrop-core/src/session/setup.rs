@@ -138,6 +138,8 @@ pub fn new_seeded(seed: u64) -> Game {
                 (super::npcs::ItemKind::Tea, 1),
                 (super::npcs::ItemKind::Soda, 1),
                 (super::npcs::ItemKind::Trash, 2),
+                // the farmer's gift: five parsnip seeds (farming pages)
+                (super::npcs::ItemKind::ParsnipSeed, 5),
             ],
             held: 0,
             has_bed: false,

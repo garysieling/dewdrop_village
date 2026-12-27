@@ -2,7 +2,7 @@
 //! wasm page, bot) may know about a frame. Serializable-friendly plain
 //! data - no `Game` internals, no probe truth.
 
-use super::map::{Exit, Ground, StructKind};
+use super::map::{CropKind, Exit, Ground, StructKind};
 use super::npcs::ItemKind;
 use super::weather::{Season, Weather};
 use super::{Dir, Look};
@@ -58,6 +58,10 @@ pub struct CropView {
     pub y: i32,
     /// 1 seedling .. 3 ripe
     pub stage: u8,
+    /// What was planted (parsnip, flower, ...)
+    pub kind: CropKind,
+    /// Watered today - the client can show a dry/wet soil tint
+    pub watered: bool,
 }
 
 #[derive(Debug, Clone)]

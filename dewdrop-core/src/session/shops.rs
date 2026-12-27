@@ -10,7 +10,10 @@ use super::map::StructKind;
 use super::npcs::ItemKind;
 use super::Game;
 
-/// Haveir's prices per item kind.
+/// Haveir's prices per item kind - his shelf and the seed stock
+/// (answers-money-shops.jpg: seeds run ~10-70g). Goods you can't buy
+/// anywhere (eggs come from chickens, wood/rocks come from the land)
+/// price at 0 - `sold_by_haveir` keeps them off his shelf.
 pub fn price(k: ItemKind) -> u32 {
     match k {
         ItemKind::Soda => 6,
@@ -24,7 +27,34 @@ pub fn price(k: ItemKind) -> u32 {
         ItemKind::Weapon => 50,
         ItemKind::Trash => 1,
         ItemKind::Ring => RING_PRICE,
+        ItemKind::ParsnipSeed => 15,
+        ItemKind::FlowerSeed => 25,
+        ItemKind::Parsnip => 8,
+        ItemKind::Egg | ItemKind::EggSilver | ItemKind::EggGold | ItemKind::EggPurple => 0,
+        ItemKind::Wood | ItemKind::Rock | ItemKind::Branch => 0,
     }
+}
+
+/// Does Haveir stock this kind? Seeds and groceries yes; eggs come
+/// from chickens, wood/rocks from the land, the ring only from Yara -
+/// #22 owns the real stock lists and sell prices.
+pub fn sold_by_haveir(k: ItemKind) -> bool {
+    matches!(
+        k,
+        ItemKind::Soda
+            | ItemKind::Food
+            | ItemKind::Flower
+            | ItemKind::Fish
+            | ItemKind::Tea
+            | ItemKind::Art
+            | ItemKind::Book
+            | ItemKind::Doll
+            | ItemKind::Weapon
+            | ItemKind::Trash
+            | ItemKind::ParsnipSeed
+            | ItemKind::FlowerSeed
+            | ItemKind::Parsnip
+    )
 }
 
 /// Yara's mermaid ring - the proposal item (marriage.jpg). Only she
@@ -109,6 +139,14 @@ pub fn buy(game: &mut Game) {
                     "day {} - Haveir: a mermaid ring? Only Yara at the beach \
                      sells those - and only in the rain.",
                     game.day
+                ));
+                return;
+            }
+            if !sold_by_haveir(item) {
+                game.event_log.push(format!(
+                    "day {} - Haveir: {}? I don't stock that.",
+                    game.day,
+                    item.name()
                 ));
                 return;
             }

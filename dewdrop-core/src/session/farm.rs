@@ -1,9 +1,9 @@
 //! Farming: the design's money loop ("earn money selling goods",
 //! ideas.jpg) on the Map 1 tilled plots. `Command::Interact` works the
 //! tile the player faces: empty soil plants a seed, a ripe crop harvests
-//! to gold. Crops grow one stage a day at midnight - watering isn't in
-//! the designer's pages, so growth is unconditional for now; rain
-//! watering hooks in `grow` when chores land.
+//! to gold. Crops grow one stage a day at midnight - the pages' daily
+//! watering chore and unwatered-crop death land in #19 on top of the
+//! `Crop { kind, stage, watered }` state introduced in #18.
 
 use super::{Game, Ground};
 
@@ -47,9 +47,9 @@ impl Game {
         if self.map.ground(t.0, t.1) != Ground::Soil {
             return;
         }
-        let workable = match self.map.crops.get(&t).copied().unwrap_or(0) {
-            0 => true,
-            s => s >= MAX_STAGE,
+        let workable = match self.map.crops.get(&t) {
+            None => true,
+            Some(c) => c.stage >= MAX_STAGE,
         };
         if !workable {
             return; // still growing
@@ -65,19 +65,27 @@ impl Game {
             self.event_log
                 .push(format!("day {} - harvested a crop (+{}g)", self.day, CROP_PRICE));
         } else {
-            self.map.crops.insert(t, 1);
+            // a generic seedling until #19 plants the held seed kind
+            self.map.crops.insert(
+                t,
+                super::map::Crop {
+                    kind: super::map::CropKind::Parsnip,
+                    stage: 1,
+                    watered: false,
+                },
+            );
             self.event_log
                 .push(format!("day {} - planted a seed", self.day));
         }
     }
 
-    /// Midnight farm work: every planted crop grows a stage. Unconditional
-    /// for now - the designer's pages have no watering, and a rainy day
-    /// will credit here once chores land.
+    /// Midnight farm work: every planted crop grows a stage.
+    /// Unconditional for now - #19 adds the watering check (unwatered
+    /// crops die) and rain auto-watering on top of this.
     pub fn grow_crops(&mut self) {
-        for s in self.map.crops.values_mut() {
-            if *s < MAX_STAGE {
-                *s += 1;
+        for c in self.map.crops.values_mut() {
+            if c.stage < MAX_STAGE {
+                c.stage += 1;
             }
         }
     }

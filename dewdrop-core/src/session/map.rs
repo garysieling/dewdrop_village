@@ -75,6 +75,25 @@ pub struct Exit {
     pub ey: f32,
 }
 
+/// What a planted crop grows into - each has its own seed item and
+/// sell price (answers-farming-chickens.jpg).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CropKind {
+    Parsnip,
+    Flower,
+}
+
+/// One planted crop on a soil tile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Crop {
+    pub kind: CropKind,
+    /// 1 seedling .. 3 ripe (harvestable)
+    pub stage: u8,
+    /// Watered today - unwatered crops die at midnight once the
+    /// watering chore lands (#19)
+    pub watered: bool,
+}
+
 pub struct Map {
     pub w: i32,
     pub h: i32,
@@ -82,8 +101,8 @@ pub struct Map {
     pub grounds: Vec<Ground>,
     pub structures: Vec<Structure>,
     pub exits: Vec<Exit>,
-    /// planted crops: soil tile -> growth stage (1..=3, 3 = ripe)
-    pub crops: crate::engine::det::HashMap<(i32, i32), u8>,
+    /// planted crops: soil tile -> crop state
+    pub crops: crate::engine::det::HashMap<(i32, i32), Crop>,
     /// The playable tile rect (x0, y0, x1, y1), exclusive - the fence
     /// line. Tiles outside still render (the tree line beyond the
     /// fence) but are solid, so dead edges never dead-end against an

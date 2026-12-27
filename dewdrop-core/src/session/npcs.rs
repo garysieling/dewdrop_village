@@ -30,8 +30,11 @@ pub const AMBLE_RANGE: i32 = 3;
 /// Canon's gift cadence: two per villager per week.
 pub const GIFTS_PER_WEEK: u8 = 2;
 
-/// Gift categories - the sheets' likes/dislikes translated into
-/// giveable things (design/npcs.md). A held item is one of these.
+/// Everything carryable: the sheets' gift categories (likes/dislikes)
+/// plus seeds, crops, eggs and resources from the farming pages
+/// (design/npcs.md, answers-money-shops.jpg). A held item is one of
+/// these; most new kinds taste Neutral to every villager until the
+/// designer says otherwise.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ItemKind {
     Flower,
@@ -47,6 +50,25 @@ pub enum ItemKind {
     /// Yara's mermaid ring - the proposal item, only sold on the rainy
     /// beach (marriage.jpg)
     Ring,
+    // --- crops, seeds and goods (answers-farming-chickens / money-shops) ---
+    /// A packet of parsnip seeds - the farmer's gift is five of these
+    ParsnipSeed,
+    /// A packet of flower seeds
+    FlowerSeed,
+    /// A harvested parsnip
+    Parsnip,
+    /// Chicken eggs by quality tier - names are `[?]` in the designer's
+    /// pages (silver-star ~50g, an unnamed ~70-80g tier, purple-star
+    /// ~100-150g)
+    Egg,
+    EggSilver,
+    EggGold,
+    EggPurple,
+    /// Choppable/mineable resources - worth little sold, needed for
+    /// building (the storage barn wants wood and rocks)
+    Wood,
+    Rock,
+    Branch,
 }
 
 impl ItemKind {
@@ -63,6 +85,16 @@ impl ItemKind {
             ItemKind::Soda => "a soda",
             ItemKind::Trash => "a scrap of trash",
             ItemKind::Ring => "the mermaid ring",
+            ItemKind::ParsnipSeed => "some parsnip seeds",
+            ItemKind::FlowerSeed => "some flower seeds",
+            ItemKind::Parsnip => "a parsnip",
+            ItemKind::Egg => "an egg",
+            ItemKind::EggSilver => "a silver-star egg",
+            ItemKind::EggGold => "a gold egg",
+            ItemKind::EggPurple => "a purple-star egg",
+            ItemKind::Wood => "a piece of wood",
+            ItemKind::Rock => "a rock",
+            ItemKind::Branch => "a branch",
         }
     }
 }

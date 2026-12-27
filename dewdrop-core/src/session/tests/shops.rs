@@ -38,6 +38,25 @@ fn haveir_sells_the_held_item_for_gold() {
 }
 
 #[test]
+fn haveir_stocks_seeds_but_not_eggs_or_wood() {
+    let mut g = Game::new_seeded(1);
+    to_village(&mut g);
+    g.player.x = 16.5;
+    g.player.y = 14.0;
+    // eggs come from chickens, wood from the land - not his shelf
+    g.player.bag = vec![(ItemKind::Egg, 1)];
+    g.player.held = 0;
+    g.command(Command::Buy);
+    assert_eq!(g.player.bag, vec![(ItemKind::Egg, 1)]);
+    // seeds are his stock, in the 10-70g band
+    g.player.bag = vec![(ItemKind::ParsnipSeed, 1)];
+    let gold0 = g.gold;
+    g.command(Command::Buy);
+    assert_eq!(g.gold, gold0 - 15, "parsnip seeds cost 15g");
+    assert_eq!(g.player.bag[0], (ItemKind::ParsnipSeed, 2));
+}
+
+#[test]
 fn rin_sells_the_double_bed_once() {
     let mut g = Game::new_seeded(1);
     to_village(&mut g);
