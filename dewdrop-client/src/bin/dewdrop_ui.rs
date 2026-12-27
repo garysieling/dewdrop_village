@@ -498,6 +498,9 @@ fn window(args: &[String]) {
         if win.is_key_pressed(Key::P, minifb::KeyRepeat::No) {
             game.command(Command::TogglePause);
         }
+        if win.is_key_pressed(Key::Escape, minifb::KeyRepeat::No) {
+            game.command(Command::CancelApproach);
+        }
         if win.is_key_pressed(Key::E, minifb::KeyRepeat::No) {
             game.command(Command::Talk);
         }
