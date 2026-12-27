@@ -154,6 +154,7 @@ pub fn parse_script(text: &str) -> Result<Vec<(u64, ScriptOp)>, String> {
             "use" => ScriptOp::Cmd(Command::Interact),
             "give" => ScriptOp::Cmd(Command::Give),
             "buy" => ScriptOp::Cmd(Command::Buy),
+            "sell" => ScriptOp::Cmd(Command::Sell),
             "cycle" => ScriptOp::Cmd(Command::CycleItem),
             "run" => ScriptOp::Cmd(Command::Run(true)),
             "walk_on" => ScriptOp::Cmd(Command::Run(false)),

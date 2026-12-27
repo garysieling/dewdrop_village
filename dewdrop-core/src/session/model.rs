@@ -139,6 +139,10 @@ pub struct UiModel {
     pub gold: u32,
     /// Farm-day happenings, oldest first
     pub event_log: Vec<String>,
+    /// Nora's pink-cow cart is on the plaza right now (Tue/Thu,
+    /// noon-6pm, village only) - the client draws it and `Buy`/`Sell`
+    /// trade exotics at it
+    pub booth_open: bool,
     pub player: PlayerView,
     pub paused: bool,
 }

@@ -148,8 +148,11 @@ pub enum Command {
     /// Cycle which bag slot is held (skips empties)
     CycleItem,
     /// Buy at a storefront: the held item kind at Haveir's, the double
-    /// bed at Rin's
+    /// bed at Rin's, an exotic at Nora's open booth
     Buy,
+    /// Sell the held stack directly at a shop (Haveir's groceries,
+    /// Nora's booth) - answers-selling.jpg's other way to earn
+    Sell,
     /// Sprint while held (Shift / a touch Run toggle)
     Run(bool),
     /// Set the farmer's name and look - the start-of-game picker
@@ -444,6 +447,7 @@ impl Game {
             Command::Give => npcs::give(self),
             Command::CycleItem => npcs::cycle_item(self),
             Command::Buy => shops::buy(self),
+            Command::Sell => shops::sell(self),
             Command::Run(on) => self.player.running = on,
             Command::Customize { name, look } => {
                 self.player.name = name;
@@ -508,6 +512,24 @@ impl Game {
         events::check(self);
     }
 
+    /// Is this world point solid for the player? The map's own blockers
+    /// plus Nora's cart while it's in town (it isn't a baked structure,
+    /// so it only blocks during booth hours).
+    fn walk_blocked(&self, x: f32, y: f32) -> bool {
+        if self.map.blocked_point(x, y) {
+            return true;
+        }
+        if shops::booth_here(self) {
+            let (bx, by, bw, bh) = shops::BOOTH_RECT;
+            let tx = x.floor() as i32;
+            let ty = y.floor() as i32;
+            if tx >= bx && tx < bx + bw && ty >= by && ty < by + bh {
+                return true;
+            }
+        }
+        false
+    }
+
     fn step_player(&mut self) {
         let mut dir = self.player.walk;
         if let Some((tx, ty)) = self.player.target {
@@ -552,10 +574,10 @@ impl Game {
         let nx = ox + dir.0 * step;
         let ny = oy + dir.1 * step;
         // axis-separated slide: try x then y so walls slide instead of stick
-        if !self.map.blocked_point(nx, oy) {
+        if !self.walk_blocked(nx, oy) {
             self.player.x = nx;
         }
-        if !self.map.blocked_point(self.player.x, ny) {
+        if !self.walk_blocked(self.player.x, ny) {
             self.player.y = ny;
         }
         self.player.moving = true;
@@ -684,6 +706,7 @@ impl Game {
             },
             gold: self.gold,
             event_log: self.event_log.clone(),
+            booth_open: shops::booth_here(self),
             player: PlayerView {
                 x: self.player.x,
                 y: self.player.y,

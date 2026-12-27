@@ -89,6 +89,117 @@ fn the_notice_board_posts_requests() {
         "no board lines: {:?}", g.talk_log);
 }
 
+/// Put the player at Nora's cart on a booth day at 1pm.
+fn at_booth(g: &mut Game, day: u64, hour: u64) {
+    to_village(g);
+    g.day = day;
+    g.tick_of_day = hour * (DAY_FRAMES / 24);
+    g.player.x = 37.5;
+    g.player.y = 16.5;
+}
+
+#[test]
+fn the_booth_only_opens_tue_thu_noon_to_six() {
+    let mut g = Game::new_seeded(1);
+    // Tuesday (day 2) at 1pm - open
+    at_booth(&mut g, 2, 13);
+    assert!(g.ui_model().booth_open);
+    // Tuesday at 11am - not yet
+    at_booth(&mut g, 2, 11);
+    assert!(!g.ui_model().booth_open);
+    // Wednesday - market day's off
+    at_booth(&mut g, 3, 13);
+    assert!(!g.ui_model().booth_open);
+    // Thursday at 5pm - still open; 6pm - closed
+    at_booth(&mut g, 4, 17);
+    assert!(g.ui_model().booth_open);
+    at_booth(&mut g, 4, 18);
+    assert!(!g.ui_model().booth_open);
+    // open hours but not in the village - the cart isn't here
+    let mut g = Game::new_seeded(1);
+    g.day = 2;
+    g.tick_of_day = 13 * (DAY_FRAMES / 24);
+    assert!(!g.ui_model().booth_open, "farm has no booth");
+}
+
+#[test]
+fn nora_sells_the_days_exotics() {
+    let mut g = Game::new_seeded(1);
+    at_booth(&mut g, 2, 13); // day 2 rests the pearl: truffle + starfruit
+    g.player.bag = vec![(ItemKind::Truffle, 1)];
+    g.player.held = 0;
+    let gold0 = g.gold;
+    g.command(Command::Buy);
+    assert_eq!(g.gold, gold0 - shops::TRUFFLE_PRICE);
+    assert_eq!(g.player.bag, vec![(ItemKind::Truffle, 2)]);
+    // the resting exotic isn't for sale today
+    g.player.bag = vec![(ItemKind::Pearl, 1)];
+    g.command(Command::Buy);
+    assert_eq!(g.player.bag, vec![(ItemKind::Pearl, 1)]);
+    assert!(g.event_log.iter().any(|l| l.contains("Not today")));
+}
+
+#[test]
+fn the_booth_trades_nothing_when_closed() {
+    let mut g = Game::new_seeded(1);
+    at_booth(&mut g, 3, 13); // Wednesday
+    g.player.bag = vec![(ItemKind::Truffle, 1)];
+    g.player.held = 0;
+    let gold0 = g.gold;
+    g.command(Command::Buy);
+    g.command(Command::Sell);
+    assert_eq!(g.gold, gold0, "no trade with an absent cart");
+    assert_eq!(g.player.bag, vec![(ItemKind::Truffle, 1)]);
+}
+
+#[test]
+fn haveir_buys_food_plants_seeds_and_eggs() {
+    let mut g = Game::new_seeded(1);
+    to_village(&mut g);
+    g.player.x = 16.5;
+    g.player.y = 14.0;
+    // parsnips: 3 x 12g
+    g.player.bag = vec![(ItemKind::Parsnip, 3)];
+    g.player.held = 0;
+    let gold0 = g.gold;
+    g.command(Command::Sell);
+    assert_eq!(g.gold, gold0 + 36);
+    assert!(g.player.bag.is_empty(), "the whole stack sold");
+    // seeds buy back too
+    g.player.bag = vec![(ItemKind::FlowerSeed, 2)];
+    g.command(Command::Sell);
+    assert_eq!(g.gold, gold0 + 36 + 20);
+    // but not lumber - that's the shipping box's job
+    g.player.bag = vec![(ItemKind::Wood, 5)];
+    g.command(Command::Sell);
+    assert_eq!(g.gold, gold0 + 36 + 20);
+    assert_eq!(g.player.bag, vec![(ItemKind::Wood, 5)]);
+    assert!(g.event_log.iter().any(|l| l.contains("food, plants and seeds")));
+}
+
+#[test]
+fn nora_buys_back_her_exotics() {
+    let mut g = Game::new_seeded(1);
+    at_booth(&mut g, 2, 13);
+    g.player.bag = vec![(ItemKind::Truffle, 2)];
+    g.player.held = 0;
+    let gold0 = g.gold;
+    g.command(Command::Sell);
+    assert_eq!(g.gold, gold0 + shops::TRUFFLE_PRICE / 3 * 2);
+    assert!(g.player.bag.is_empty());
+    // a parsnip isn't booth stock - she doesn't want it
+    g.player.bag = vec![(ItemKind::Parsnip, 1)];
+    g.command(Command::Sell);
+    assert_eq!(g.player.bag, vec![(ItemKind::Parsnip, 1)]);
+    assert!(g.event_log.iter().any(|l| l.contains("wonders")));
+}
+
+#[test]
+fn seed_prices_stay_in_the_10_to_70_band() {
+    assert!((10..=70).contains(&shops::price(ItemKind::ParsnipSeed)));
+    assert!((10..=70).contains(&shops::price(ItemKind::FlowerSeed)));
+}
+
 #[test]
 fn delivering_a_request_pays_gold() {
     let mut g = Game::new_seeded(1);

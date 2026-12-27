@@ -211,6 +211,30 @@ impl View {
             world.blit_from(spr, 0, 0, dx, dy, spr.width as i32, spr.height as i32);
         }
 
+        // Nora's booth: a pink cow hitched to a striped cart, drawn only
+        // while she's in town (the sim gates booth_open by weekday+hour)
+        if m.booth_open {
+            let (bx, by, _, _) = dewdrop_core::session::shops::BOOTH_RECT;
+            let ox = bx * TILE;
+            let oy = (by + 1) * TILE; // cart sits on the rect's south row
+            // cow: pink body + head, facing the cart (east)
+            ellipse(&mut world, ox + 8, oy + 8, 7, 5, 240, 150, 170);
+            ellipse(&mut world, ox + 15, oy + 5, 4, 4, 245, 170, 185);
+            world.rect(ox + 18, oy + 6, 3, 2, 240, 120, 140); // snout
+            world.rect(ox + 6, oy + 12, 2, 4, 200, 110, 130); // legs
+            world.rect(ox + 11, oy + 12, 2, 4, 200, 110, 130);
+            // cart: wooden bed, two wheels, pink/white awning
+            world.rect(ox + 22, oy + 6, 22, 10, 150, 100, 60);
+            world.rect(ox + 22, oy + 4, 22, 3, 250, 240, 230);
+            for i in 0..4 {
+                if i % 2 == 0 {
+                    world.rect(ox + 23 + i * 5, oy + 4, 5, 3, 240, 140, 160);
+                }
+            }
+            ellipse(&mut world, ox + 26, oy + 18, 3, 3, 60, 50, 45);
+            ellipse(&mut world, ox + 40, oy + 18, 3, 3, 60, 50, 45);
+        }
+
         // walkers: villagers + player drawn feet-sorted so whoever's
         // lower on screen overlaps the other correctly
         let mut walkers: Vec<(f32, &Buffer, i32, i32)> = m
