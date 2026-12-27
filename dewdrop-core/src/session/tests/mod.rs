@@ -12,7 +12,7 @@ mod npcs;
 mod pets;
 mod play;
 mod quest;
-mod scenes;
+mod story;
 mod shops;
 mod travel;
 mod uimodel;

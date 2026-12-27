@@ -39,6 +39,7 @@ fn the_quest_counts_every_villager_but_wizard_and_yara() {
         quest::note_talk(&mut g, id);
     }
     assert!(g.quest_done, "meeting the whole cast completes it");
+    run(&mut g, 2); // the "bia_offer" story beat lands it
     assert!(g.barn_offer, "Bia's offer lands on completion");
     assert!(!g.barn_letter, "no letter needed - she called it in");
 }
@@ -51,8 +52,12 @@ fn ignoring_the_quest_brings_bias_letter() {
     quest::note_talk(&mut g, 7);
     run(&mut g, DAY_FRAMES); // day 1 -> 2
     assert!(g.barn_letter, "the mailbox letter arrives");
+    // the letter is an Auto beat - it lands without pausing for a pick
+    assert!(g.pending_choice.is_none());
+    assert!(g.event_log.iter().any(|l| l.contains("letter arrived")));
     assert!(!g.barn_offer, "the offer waits for the letter to be read");
     read_mailbox(&mut g);
+    g.update(); // the "bia_offer" story beat lands it
     assert!(g.barn_offer);
     assert!(!g.barn_letter);
     assert!(g.talk_log.iter().any(|l| l.contains("letter from Bia")));

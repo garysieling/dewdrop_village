@@ -47,11 +47,11 @@ fn the_2_star_magazine_scene_fires_at_9am_by_her_door() {
     stand(&mut g, "village", 10.5, 27.5);
     one_frame(&mut g);
     let c = g.pending_choice.as_ref().expect("magazine scene should fire");
-    assert_eq!(c.kind, ChoiceKind::Scene);
+    assert_eq!(c.kind, ChoiceKind::Story);
     assert!(c.prompt.contains("magazine"));
     g.command(Command::Choice(2)); // share it
     assert_eq!(olivia_pts_now(&g), 220, "sharing is a small plus");
-    assert!(g.flags.contains("scene:magazine"));
+    assert!(g.flags.contains("story:olivia_magazine"));
     // once-only: another frame doesn't refire
     one_frame(&mut g);
     assert!(g.pending_choice.is_none());
@@ -103,7 +103,7 @@ fn the_3_star_jar_scene_needs_their_kitchen_at_5pm() {
     assert!(c.prompt.contains("jar"));
     g.command(Command::Choice(1)); // refuse
     assert_eq!(olivia_pts_now(&g), 200, "refusing costs a star");
-    assert!(g.flags.contains("scene:jar"));
+    assert!(g.flags.contains("story:olivia_jar"));
 }
 
 #[test]

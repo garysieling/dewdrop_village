@@ -44,25 +44,29 @@ pub fn note_talk(game: &mut Game, id: u8) {
     if all_met {
         game.quest_done = true;
         game.barn_letter = false; // she calls instead of writing
-        game.barn_offer = true;
+        // the offer itself is a story beat (story.rs "bia_offer") -
+        // the flag just says it's due
+        game.flags.insert("bia:offer_due".to_string());
+        game.flags.remove("bia:letter_due");
         game.event_log.push(format!(
-            "day {} - quest complete: you met all the neighbours! \
-             Bia wants to build you a storage barn - find the marked \
-             plot by the field.",
+            "day {} - quest complete: you met all the neighbours!",
             game.day
         ));
     }
 }
 
 /// Midnight quest work: day 2 with the quest untouched means the
-/// mailbox gets Bia's letter.
+/// mailbox gets Bia's letter - the "bia_letter" story beat (story.rs)
+/// turns the flag into the actual letter + log line.
 pub fn day_roll(game: &mut Game) {
-    if game.day == 2 && !game.quest_done && !game.barn_letter && !game.barn_offer {
-        game.barn_letter = true;
-        game.event_log.push(format!(
-            "day {} - a letter arrived in the mailbox",
-            game.day
-        ));
+    if game.day == 2
+        && !game.quest_done
+        && !game.barn_letter
+        && !game.barn_offer
+        && !game.flags.contains("bia:letter_due")
+        && !game.flags.contains("bia:offer_due")
+    {
+        game.flags.insert("bia:letter_due".to_string());
     }
 }
 
@@ -71,7 +75,9 @@ pub fn day_roll(game: &mut Game) {
 pub fn mailbox(game: &mut Game) -> bool {
     if game.barn_letter {
         game.barn_letter = false;
-        game.barn_offer = true;
+        // reading the letter makes Bia's offer due - the "bia_offer"
+        // story beat lands it on the next frame
+        game.flags.insert("bia:offer_due".to_string());
         game.talk_log.push(format!(
             "day {} - a letter from Bia: \"You were too busy to meet \
              everyone - no hard feelings! I can build you a small \

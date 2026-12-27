@@ -10,9 +10,9 @@ pub mod npcs;
 pub mod probe;
 pub mod quest;
 pub mod ranch;
-pub mod scenes;
 pub mod setup;
 pub mod shops;
+pub mod story;
 pub mod weather;
 
 #[cfg(test)]
@@ -299,7 +299,7 @@ impl Game {
             shops::settle_shipments(self);
             ranch::day_roll(self);
             quest::day_roll(self);
-            scenes::day_roll(self);
+            story::day_roll(self);
             // sleep fills the meter (a spouse's kiss tops it up later)
             self.player.energy = MAX_ENERGY;
         }
@@ -307,7 +307,7 @@ impl Game {
         ranch::collect_drops(self);
         npcs::step(self);
         npcs::step_critters(self);
-        scenes::check(self);
+        story::check(self);
         self.check_exit();
     }
 
