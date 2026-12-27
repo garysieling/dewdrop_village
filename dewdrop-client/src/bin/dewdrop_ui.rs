@@ -186,6 +186,16 @@ fn dump_frame(args: &[String]) -> ! {
         game.player.y = 18.0;
         game.player.facing = dewdrop_core::session::Dir::Up;
     }
+    // DEWDROP_POS=x,y - place the player anywhere (applies after the
+    // other staging envs, so it can reposition inside a swapped world)
+    if let Ok(v) = std::env::var("DEWDROP_POS") {
+        if let Some((x, y)) = v.split_once(',') {
+            if let (Ok(x), Ok(y)) = (x.trim().parse::<f32>(), y.trim().parse::<f32>()) {
+                game.player.x = x;
+                game.player.y = y;
+            }
+        }
+    }
     if let Some(w) = arg(args, "--weather") {
         let w = match w {
             "rain" => Weather::Rain,
