@@ -142,6 +142,10 @@ pub struct Npc {
     pub ax: f32,
     pub ay: f32,
     pub target: Option<(f32, f32)>,
+    /// Remaining waypoints (tile centres) to `target` - filled by BFS
+    /// when the stroll is picked so villagers walk AROUND buildings
+    /// instead of grinding into them
+    pub path: Vec<(f32, f32)>,
     pub moving: bool,
     /// Friendship points earned; `stars()` derives the meter.
     pub friendship: u32,
@@ -391,6 +395,7 @@ pub fn cast() -> Vec<Npc> {
         ax: x as f32,
         ay: y as f32,
         target: None,
+        path: Vec::new(),
         moving: false,
         friendship: 0,
         talk_pts_day: 0,
@@ -447,6 +452,7 @@ pub fn village_cast() -> Vec<Npc> {
         ax: x as f32,
         ay: y as f32,
         target: None,
+        path: Vec::new(),
         moving: false,
         friendship: 0,
         talk_pts_day: 0,
@@ -546,6 +552,7 @@ pub fn marys_farm_cast() -> Vec<Npc> {
         ax: x as f32,
         ay: y as f32,
         target: None,
+        path: Vec::new(),
         moving: false,
         friendship: 0,
         talk_pts_day: 0,
@@ -590,6 +597,7 @@ pub fn meadows_cast() -> Vec<Npc> {
         ax: 13.0,
         ay: 19.0,
         target: None,
+        path: Vec::new(),
         moving: false,
         friendship: 0,
         talk_pts_day: 0,
@@ -624,6 +632,7 @@ pub fn beach_cast() -> Vec<Npc> {
         ax: 25.0,
         ay: 21.0,
         target: None,
+        path: Vec::new(),
         moving: false,
         friendship: 0,
         talk_pts_day: 0,
@@ -645,6 +654,76 @@ pub fn beach_cast() -> Vec<Npc> {
     }]
 }
 
+/// BFS over walkable tiles from `from` to `to`: structures, water and
+/// the bounds block, and villagers keep off crop soil. Returns tile-
+/// centre waypoints after the start tile (the last is the exact `to`),
+/// or None when no route exists. Fixed neighbour order keeps it
+/// deterministic per seed.
+pub(crate) fn stroll_path(
+    map: &super::map::Map,
+    from: (f32, f32),
+    to: (f32, f32),
+) -> Option<Vec<(f32, f32)>> {
+    let passable = |x: i32, y: i32| {
+        x >= 0 && y >= 0 && x < map.w && y < map.h
+            && !map.blocked(x, y)
+            && map.ground(x, y) != Ground::Soil
+    };
+    let (tx, ty) = (to.0.floor() as i32, to.1.floor() as i32);
+    if !passable(tx, ty) {
+        return None;
+    }
+    let (fx, fy) = (from.0.floor() as i32, from.1.floor() as i32);
+    let (w, h) = (map.w, map.h);
+    if fx < 0 || fy < 0 || fx >= w || fy >= h {
+        return None; // off the map there is no route
+    }
+    if fx == tx && fy == ty {
+        return Some(vec![to]);
+    }
+    let mut prev = vec![-1i64; (w * h) as usize];
+    let mut queue = std::collections::VecDeque::new();
+    prev[(fy * w + fx) as usize] = (fy * w + fx) as i64;
+    queue.push_back((fx, fy));
+    let mut found = false;
+    while let Some((x, y)) = queue.pop_front() {
+        if (x, y) == (tx, ty) {
+            found = true;
+            break;
+        }
+        for (nx, ny) in [(x, y - 1), (x + 1, y), (x, y + 1), (x - 1, y)] {
+            if nx < 0 || ny < 0 || nx >= w || ny >= h {
+                continue;
+            }
+            let ni = (ny * w + nx) as usize;
+            if prev[ni] != -1 || !passable(nx, ny) {
+                continue;
+            }
+            prev[ni] = (y * w + x) as i64;
+            queue.push_back((nx, ny));
+        }
+    }
+    if !found {
+        return None;
+    }
+    let mut tiles = Vec::new();
+    let mut cur = (tx, ty);
+    while cur != (fx, fy) {
+        tiles.push(cur);
+        let p = prev[(cur.1 * w + cur.0) as usize];
+        cur = ((p % w as i64) as i32, (p / w as i64) as i32);
+    }
+    tiles.reverse();
+    let mut path: Vec<(f32, f32)> = tiles
+        .iter()
+        .map(|&(x, y)| (x as f32 + 0.5, y as f32 + 0.5))
+        .collect();
+    if let Some(last) = path.last_mut() {
+        *last = to;
+    }
+    Some(path)
+}
+
 /// One frame of village life: stroll to a target or pick a new one near
 /// the anchor. Shares the player's slide-walk so walls behave the same.
 pub fn step(game: &mut super::Game) {
@@ -653,14 +732,18 @@ pub fn step(game: &mut super::Game) {
         if !game.npcs[i].active(game.weather) {
             continue;
         }
-        // already strolling: step toward the target, drop it when stuck
-        if let Some((tx, ty)) = game.npcs[i].target {
+        // following a planned path: steer at the next waypoint
+        if !game.npcs[i].path.is_empty() {
+            let (wx, wy) = game.npcs[i].path[0];
             let (x, y) = (game.npcs[i].x, game.npcs[i].y);
-            let (dx, dy) = (tx - x, ty - y);
+            let (dx, dy) = (wx - x, wy - y);
             let dist = (dx * dx + dy * dy).sqrt();
-            if dist < 0.15 {
-                game.npcs[i].target = None;
-                game.npcs[i].moving = false;
+            if dist < 0.3 {
+                game.npcs[i].path.remove(0);
+                if game.npcs[i].path.is_empty() {
+                    game.npcs[i].target = None;
+                    game.npcs[i].moving = false;
+                }
                 continue;
             }
             let (ux, uy) = (dx / dist, dy / dist);
@@ -677,12 +760,18 @@ pub fn step(game: &mut super::Game) {
             }
             game.npcs[i].moving = true;
             if !moved {
+                // the route went stale (a door, a body) - give up and
+                // let the idle roll pick a fresh stroll
+                game.npcs[i].path.clear();
                 game.npcs[i].target = None;
+                game.npcs[i].moving = false;
             }
             continue;
         }
         game.npcs[i].moving = false;
-        // idle: maybe pick a new stroll near the anchor
+        game.npcs[i].target = None;
+        // idle: maybe pick a new stroll near the anchor - only ones a
+        // real route exists for, so nobody pushes at a wall forever
         if game.rng.chance(AMBLE_ODDS) {
             let (ax, ay) = (game.npcs[i].ax, game.npcs[i].ay);
             let tx = ax + game.rng.gen_range(-AMBLE_RANGE, AMBLE_RANGE + 1) as f32;
@@ -691,7 +780,16 @@ pub fn step(game: &mut super::Game) {
             if !game.map.blocked_point(tx, ty)
                 && game.map.ground(tx.floor() as i32, ty.floor() as i32) != Ground::Soil
             {
-                game.npcs[i].target = Some((tx, ty));
+                if let Some(path) = stroll_path(
+                    &game.map,
+                    (game.npcs[i].x, game.npcs[i].y),
+                    (tx, ty),
+                ) {
+                    if !path.is_empty() {
+                        game.npcs[i].path = path;
+                        game.npcs[i].target = Some((tx, ty));
+                    }
+                }
             }
         }
     }

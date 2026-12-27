@@ -173,6 +173,9 @@ pub struct UiModel {
     /// `home:*` exits currently locked - the door needs a 3-star
     /// invite, a room_ok flag, or a spouse inside
     pub locked_doors: Vec<&'static str>,
+    /// Context hint for the verbs in reach ("E - TALK TO OLIVIA",
+    /// "F - WATER") - the discoverability line above the HUD
+    pub hint: Option<String>,
     pub player: PlayerView,
     pub paused: bool,
 }

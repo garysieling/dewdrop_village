@@ -27,7 +27,7 @@ pub const COOP_UPGRADE_WOOD: u16 = 400;
 /// Adopting a duck from Mary's pen (answers-farming-chickens.jpg).
 pub const DUCK_ADOPT_GOLD: u32 = 1500;
 /// One-time flag: the duck already lives at Mary's.
-const DUCK_FLAG: &str = "mary_duck";
+pub const DUCK_FLAG: &str = "mary_duck";
 /// Tiles a chopped/broken structure needs to regrow.
 pub const REGROW_DAYS: u64 = 3;
 /// How close the player must stand to pick a ground item up, tiles.

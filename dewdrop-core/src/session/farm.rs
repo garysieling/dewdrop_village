@@ -82,6 +82,165 @@ impl Game {
         (self.player.x.floor() as i32 + dx, self.player.y.floor() as i32 + dy)
     }
 
+    /// What `Interact` would do on the faced tile, plus who `Talk`
+    /// would greet - the HUD hint that makes every verb discoverable.
+    /// Mirrors `interact`'s dispatch order; returns None when there's
+    /// nothing to do here.
+    pub fn interact_hint(&self) -> Option<String> {
+        if self.pending_choice.is_some() || self.paused {
+            return None;
+        }
+        let mut parts: Vec<String> = Vec::new();
+        // talk first - it's the verb with no world footprint
+        let (px, py) = (self.player.x, self.player.y);
+        if let Some(n) = self
+            .npcs
+            .iter()
+            .filter(|n| {
+                (n.x - px).hypot(n.y - py) <= super::npcs::TALK_REACH
+                    && n.active(self.weather)
+            })
+            .min_by(|a, b| {
+                (a.x - px)
+                    .hypot(a.y - py)
+                    .partial_cmp(&(b.x - px).hypot(b.y - py))
+                    .unwrap()
+            })
+        {
+            parts.push(format!("T - TALK TO {}", n.name.to_uppercase()));
+            if self.player.bag.get(self.player.held).is_some() {
+                parts.push(format!("G - GIVE TO {}", n.name.to_uppercase()));
+            }
+        }
+        let t = self.faced_tile();
+        let kind = self
+            .map
+            .structures
+            .iter()
+            .find(|s| {
+                t.0 >= s.x && t.0 < s.x + s.w && t.1 >= s.y && t.1 < s.y + s.h
+            })
+            .map(|s| s.kind);
+        let f = match kind {
+            Some(StructKind::NoticeBoard) => Some("F - READ THE BOARD".to_string()),
+            Some(StructKind::ShipBox) => Some("F - SHIP HELD ITEMS".to_string()),
+            Some(StructKind::SeedBox) => Some("F - SEED BOX".to_string()),
+            Some(StructKind::Mailbox) => Some("F - CHECK THE MAIL".to_string()),
+            Some(StructKind::Barn) => Some("F - BARN STORAGE".to_string()),
+            Some(StructKind::Coop) if self.loc == "farm" => Some(if self.coop_upgraded {
+                "F - THE COOP".to_string()
+            } else {
+                format!(
+                    "F - UPGRADE COOP ({}g + {} wood)",
+                    super::ranch::COOP_UPGRADE_GOLD, super::ranch::COOP_UPGRADE_WOOD
+                )
+            }),
+            Some(StructKind::DuckPen) => Some(if self.flags.contains(super::ranch::DUCK_FLAG) {
+                "F - YOUR DUCK".to_string()
+            } else {
+                format!("F - ADOPT A DUCK ({}g)", super::ranch::DUCK_ADOPT_GOLD)
+            }),
+            Some(StructKind::PetBowl) => {
+                let fed = self.critters.iter().any(|c| {
+                    super::npcs::is_pet(c.kind) && !c.stray && c.fed_day == self.day
+                });
+                Some(if fed {
+                    "F - BOWL ALREADY FULL".to_string()
+                } else {
+                    "F - FILL THE PET BOWL".to_string()
+                })
+            }
+            Some(StructKind::Tree) | Some(StructKind::Rock) | Some(StructKind::Bush) => {
+                let regrowing = self
+                    .map
+                    .regrow
+                    .get(&t)
+                    .map(|&day| day > self.day)
+                    .unwrap_or(false);
+                let verb = match kind {
+                    Some(StructKind::Tree) => "CHOP THE TREE",
+                    Some(StructKind::Rock) => "MINE THE ROCK",
+                    _ => "GATHER BRANCHES",
+                };
+                Some(if regrowing {
+                    format!("F - {} (REGROWING)", verb)
+                } else {
+                    format!("F - {}", verb)
+                })
+            }
+            _ => None,
+        };
+        if let Some(f) = f {
+            parts.push(f);
+        } else {
+            // no structure: the barn plot, a stray/pet, or a crop tile
+            let (bx, by, bw, bh) = super::quest::BARN_PLOT;
+            if self.barn_offer && !self.barn_built
+                && t.0 >= bx && t.0 < bx + bw && t.1 >= by && t.1 < by + bh
+            {
+                parts.push("F - BUILD THE BARN".to_string());
+            } else if self.map.ground(t.0, t.1) == Ground::Soil {
+                match self.map.crops.get(&t) {
+                    Some(c) if c.stage >= MAX_STAGE => {
+                        parts.push("F - HARVEST".to_string());
+                    }
+                    Some(c) if !c.watered => {
+                        parts.push("F - WATER".to_string());
+                    }
+                    Some(_) => {}
+                    None => {
+                        if let Some(&(item, _)) =
+                            self.player.bag.get(self.player.held)
+                        {
+                            if let Some(crop) = seed_to_crop(item) {
+                                let name = match crop {
+                                    CropKind::Parsnip => "PARSNIP",
+                                    CropKind::Flower => "FLOWER",
+                                };
+                                parts.push(format!("F - PLANT {}", name));
+                            }
+                        }
+                    }
+                }
+            } else {
+                // open ground: a stray wants help, else a pet wants ears
+                let near_stray = self
+                    .critters
+                    .iter()
+                    .any(|c| c.stray && (c.x - px).hypot(c.y - py) <= super::ranch::PET_REACH);
+                if near_stray {
+                    parts.push("F - HELP THE STRAY".to_string());
+                } else {
+                    let near_pet = self.critters.iter().any(|c| {
+                        super::npcs::is_livestock(c.kind)
+                            || (super::npcs::is_pet(c.kind) && !c.stray)
+                    } && (c.x - px).hypot(c.y - py) <= super::ranch::PET_REACH);
+                    if near_pet {
+                        parts.push("F - PET".to_string());
+                    }
+                }
+            }
+        }
+        // shops trade by proximity, not facing - advertise the counter
+        if super::shops::near_booth(self) {
+            parts.push("B - BUY - S - SELL".to_string());
+        } else {
+            match super::shops::shop_at(self) {
+                Some(StructKind::Shop) => parts.push("B - BUY - S - SELL".to_string()),
+                Some(StructKind::Furniture) if !self.player.has_bed => parts.push(format!(
+                    "B - BUY THE BED ({}g)",
+                    super::shops::BED_PRICE
+                )),
+                _ => {}
+            }
+        }
+        if parts.is_empty() {
+            None
+        } else {
+            Some(parts.join("    "))
+        }
+    }
+
     /// Work the faced tile - see the module docs for the dispatch.
     pub(crate) fn interact(&mut self) {
         let t = self.faced_tile();
