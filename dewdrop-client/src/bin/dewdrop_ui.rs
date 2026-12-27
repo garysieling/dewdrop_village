@@ -80,6 +80,7 @@ fn dump_frame(args: &[String]) -> ! {
         ));
         game.pending_choice = Some(dewdrop_core::session::PendingChoice {
             kind: dewdrop_core::session::ChoiceKind::PetName,
+            scene: 0,
             npc: u8::MAX,
             prompt: "A friendly stray is watching you. What should we call it?"
                 .to_string(),
@@ -132,6 +133,7 @@ fn dump_frame(args: &[String]) -> ! {
     if std::env::var("DEWDROP_SCENE").is_ok() {
         game.pending_choice = Some(dewdrop_core::session::PendingChoice {
             kind: dewdrop_core::session::ChoiceKind::Jealousy,
+            scene: 0,
             npc: 2,
             prompt: "Cleo saw the flower! \"I saw that. I SAW that. What do you say?\""
                 .to_string(),
@@ -141,6 +143,31 @@ fn dump_frame(args: &[String]) -> ! {
                 "I can see whoever I want!",
             ],
         });
+    }
+    // DEWDROP_OLIVIA=1 - stage the 2-star magazine scene: swap into the
+    // village, 9am, Olivia at 2 stars, player at her front door - the
+    // real scene fires on the first update
+    if std::env::var("DEWDROP_OLIVIA").is_ok() {
+        use dewdrop_core::session::DAY_FRAMES;
+        game.day = 1;
+        game.tick_of_day = 9 * (DAY_FRAMES / 24) + 1;
+        game.loc = "village";
+        let (map, npcs, critters) = game.worlds.remove("village").unwrap();
+        game.worlds.insert(
+            "farm",
+            (
+                std::mem::replace(&mut game.map, map),
+                std::mem::replace(&mut game.npcs, npcs),
+                std::mem::replace(&mut game.critters, critters),
+            ),
+        );
+        game.player.x = 10.5;
+        game.player.y = 27.5;
+        for n in game.npcs.iter_mut() {
+            if n.id == 4 {
+                n.friendship = 200;
+            }
+        }
     }
     if let Some(w) = arg(args, "--weather") {
         let w = match w {

@@ -441,6 +441,30 @@ pub fn run_recording(mut art: Art, mut opts: RecordOpts, seed: u64) -> std::io::
             (dewdrop_core::session::ItemKind::Rock, 150),
         ];
     }
+    // DEWDROP_OLIVIA=1 - stage the 2-star magazine scene (same as the
+    // window's dump path): village, 9am, Olivia at 2 stars, at her door
+    if std::env::var("DEWDROP_OLIVIA").is_ok() {
+        use dewdrop_core::session::DAY_FRAMES;
+        game.day = 1;
+        game.tick_of_day = 9 * (DAY_FRAMES / 24) + 1;
+        game.loc = "village";
+        let (map, npcs, critters) = game.worlds.remove("village").unwrap();
+        game.worlds.insert(
+            "farm",
+            (
+                std::mem::replace(&mut game.map, map),
+                std::mem::replace(&mut game.npcs, npcs),
+                std::mem::replace(&mut game.critters, critters),
+            ),
+        );
+        game.player.x = 10.5;
+        game.player.y = 27.5;
+        for n in game.npcs.iter_mut() {
+            if n.id == 4 {
+                n.friendship = 200;
+            }
+        }
+    }
     game.speed = opts.game_speed;
     let mut view = View::new(art);
     view.zoom = opts.zoom;

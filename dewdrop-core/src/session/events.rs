@@ -24,6 +24,8 @@ pub enum ChoiceKind {
     Jealousy,
     /// The day-11 stray: pick one of the offered names to adopt it
     PetName,
+    /// An Olivia friendship scene beat (scenes.rs table)
+    Scene,
 }
 
 /// A scene paused on the player's pick - the dating.jpg confrontation:
@@ -32,6 +34,8 @@ pub enum ChoiceKind {
 pub struct PendingChoice {
     /// Which scene this is - resolves differently per kind
     pub kind: ChoiceKind,
+    /// Index into the scenes table for `ChoiceKind::Scene` (0 otherwise)
+    pub scene: u8,
     /// The partner's npc id (looked up again at resolve - they may be
     /// parked in another world by then); unused for `PetName`
     pub npc: u8,
@@ -53,6 +57,10 @@ pub fn resolve_choice(game: &mut Game, pick: usize) {
         .push(format!("day {} - you: {}", game.day, c.options[pick]));
     if c.kind == ChoiceKind::PetName {
         super::ranch::adopt_stray(game, c.options[pick]);
+        return;
+    }
+    if c.kind == ChoiceKind::Scene {
+        super::scenes::resolve(game, c.scene, pick);
         return;
     }
     // find the partner wherever they're parked
@@ -246,6 +254,7 @@ pub fn after_gift(game: &mut Game, i: usize, item: ItemKind) {
         if item == ItemKind::Flower && game.pending_choice.is_none() {
             game.pending_choice = Some(PendingChoice {
                 kind: ChoiceKind::Jealousy,
+                scene: 0,
                 npc: game.npcs[j].id,
                 prompt: format!(
                     "{} saw the flower! \"I saw that. I SAW that. What do you say?\"",

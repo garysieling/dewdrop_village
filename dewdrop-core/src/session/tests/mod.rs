@@ -11,6 +11,7 @@ mod npcs;
 mod pets;
 mod play;
 mod quest;
+mod scenes;
 mod shops;
 mod travel;
 mod weather;
