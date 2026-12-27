@@ -178,6 +178,34 @@ Character sheets got their own file: `npcs.md`.
 - Q22 begins on the page but is cut off / unfinished; the notice-board
   request questions remain open.
 
+## Economy sync note (#29) - code vs pages
+
+Implemented in `dewdrop-core/src/session/shops.rs` (`price` = buy,
+`sell_price` = sell, `sold_by_haveir`/`haveir_buys`/`booth_goods` gates):
+
+- **Seeds**: ParsnipSeed 15g, FlowerSeed 25g to buy - inside the page's
+  10-70g band. Haveir buys seeds back at 6g/10g.
+- **Flowers**: sell for 5g, matching "flowers cost around 5 gold".
+- **Rocks/branches/wood**: sell at 2g/1g/2g - "very little", worth more
+  built with (coop 400 wood, barn 200 wood + 100 rocks).
+- **Eggs** (chickens only, never bought): code tiers Egg/EggSilver/
+  EggGold/EggPurple sell at 20/50/75/125g - inside the page's
+  20 / 50 / 70-80 / 100-150 bands. Tier names are best-effort reads;
+  still `[?]` for the designer.
+- **Nora's booth**: `weekday(day) = (day-1) % 7` with day 1 = Monday;
+  booth days are Tuesday (day%7==2) and Thursday (day%7==4), 12pm-6pm,
+  village plaza only. Exotics rotate deterministically by day.
+- **Starting gold**: 2,000g (ideas.jpg), unchanged.
+- **Gold sources**: shipping box overnight, direct shop sells, notice-
+  board request rewards (25-80g), booth exotic sells (1/3 stock price).
+- **Gold sinks**: Haveir goods 1-50g, Rin's bed 500g, Yara's ring
+  1000g, Bia's coop upgrade 1000g + 400 wood, Bia's barn 500g +
+  200 wood + 100 rocks.
+- **Known gap**: the town "supply seed" villager swap box from
+  answers-farming-chickens.jpg is not implemented - only the player's
+  farm seed box exists. Duck adoption (1,500g, Mary's Farm) is also
+  unimplemented - filed as a follow-up.
+
 ## friendship-olivia-part2.jpg - "Friendship Stars Series Part 2 - Olivia"
 
 - Tail of the Olivia 3-star necklace scene: returning the necklace gets a

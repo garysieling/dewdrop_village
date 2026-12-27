@@ -173,3 +173,23 @@ marked. Characters without an explicit flag are noted as unconfirmed
 - Nora <-> Olivia are sisters
 - Ria -> daughter Raina
 - Austin <-> Vivian best friends; Nina is their teacher
+
+## Shops & economy (synced in #29 - see INDEX.md economy note)
+
+- **Haveir** (village Shop): buys food, plants and seeds only
+  (`haveir_buys`); sells seeds (ParsnipSeed 15g, FlowerSeed 25g),
+  groceries and gift goods. Does NOT sell eggs, wood, rocks, or the
+  mermaid ring.
+- **Rin** (village Furniture): sells the double bed, 500g, once.
+- **Yara** (beach, rain only): sells the mermaid ring, 1000g, once.
+- **Nora's booth** (village plaza): open Tuesday & Thursday, noon-6pm,
+  two rotating exotics a day; buys back only its own exotics at 1/3
+  stock price.
+- **Bia** (first-day quest): barn offer 500g + 200 wood + 100 rocks;
+  coop upgrade 1000g + 400 wood.
+- **Shipping box** (farm): overnight sale at `sell_price`; earnings
+  logged next morning. Player seed box (farm crate) is a free stash
+  swap, unrelated to the unimplemented town villager swap box.
+- Gold sources/sinks and full price tables: see the economy sync note
+  in `design/INDEX.md`. Duck adoption at Mary's Farm (1500g) is
+  pending - filed as issue #44.
