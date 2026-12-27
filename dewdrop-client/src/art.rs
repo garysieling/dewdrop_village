@@ -21,6 +21,8 @@ pub struct Art {
     pub fence: Buffer,
     pub pet_bowl: Buffer,
     pub seed_box: Buffer,
+    /// The overnight shipping crate
+    pub ship_box: Buffer,
     pub bush: Buffer,
     /// The closed farm gate over an exit gap
     pub gate: Buffer,
@@ -270,6 +272,7 @@ impl Art {
             fence: asset(dir, "fence", sprite_fence),
             pet_bowl: asset(dir, "pet_bowl", sprite_bowl),
             seed_box: asset(dir, "seed_box", sprite_seedbox),
+            ship_box: asset(dir, "ship_box", sprite_shipbox),
             bush: asset(dir, "bush", sprite_bush),
             gate: asset(dir, "gate", sprite_gate),
             shop: asset(dir, "shop", sprite_shop),
@@ -806,6 +809,16 @@ fn sprite_seedbox() -> Buffer {
     b.rect(1, 1, 14, 2, 122, 88, 44);
     b.rect(3, 4, 10, 1, 122, 88, 44);
     b.rect(3, 7, 10, 1, 122, 88, 44);
+    b
+}
+
+/// 16x12 - the overnight shipping crate: a wider, darker box than the
+/// seed crate with a coin-slot front
+fn sprite_shipbox() -> Buffer {
+    let mut b = Buffer::new(16, 12);
+    b.rect(0, 2, 16, 9, 96, 84, 52);
+    b.rect(0, 2, 16, 2, 70, 60, 40);
+    b.rect(6, 6, 4, 3, 210, 180, 90);
     b
 }
 

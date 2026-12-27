@@ -30,6 +30,8 @@ fn the_south_gate_opens_into_the_village() {
 fn walking_back_north_returns_to_the_farm() {
     let mut g = Game::new_seeded(1);
     // plant a crop first - it must survive the round trip
+    g.player.bag = vec![(ItemKind::ParsnipSeed, 5)];
+    g.player.held = 0;
     g.player.x = 32.0;
     g.player.y = 11.5;
     g.player.facing = Dir::Down;

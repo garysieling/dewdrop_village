@@ -35,6 +35,71 @@ pub fn price(k: ItemKind) -> u32 {
     }
 }
 
+/// What the shipping box pays per item overnight (answers-selling.jpg
+/// + answers-money-shops.jpg bands: flowers ~5g, eggs 20/50/~75/125,
+/// rocks and branches "very little"). #22 owns the real sell tables and
+/// direct shop selling - this is the farm box's price list.
+pub fn sell_price(k: ItemKind) -> u32 {
+    match k {
+        ItemKind::Soda => 3,
+        ItemKind::Food => 4,
+        ItemKind::Flower => 5,
+        ItemKind::Fish => 5,
+        ItemKind::Tea => 6,
+        ItemKind::Art => 8,
+        ItemKind::Book => 8,
+        ItemKind::Doll => 10,
+        ItemKind::Weapon => 25,
+        ItemKind::Trash => 1,
+        ItemKind::Ring => 0, // the proposal keepsake never sells
+        ItemKind::ParsnipSeed => 6,
+        ItemKind::FlowerSeed => 10,
+        ItemKind::Parsnip => 12,
+        ItemKind::Egg => 20,
+        ItemKind::EggSilver => 50,
+        ItemKind::EggGold => 75,
+        ItemKind::EggPurple => 125,
+        ItemKind::Wood => 2,
+        ItemKind::Rock => 2,
+        ItemKind::Branch => 1,
+    }
+}
+
+/// Can the shipping box take this? Everything except the mermaid ring.
+pub fn sellable(k: ItemKind) -> bool {
+    k != ItemKind::Ring
+}
+
+/// Merge `count` of `item` into a (item, count) list - the shipping
+/// manifest and the seed-box stash share the shape.
+pub fn merge_stack(list: &mut Vec<(ItemKind, u8)>, item: ItemKind, count: u8) {
+    if let Some(s) = list.iter_mut().find(|s| s.0 == item) {
+        s.1 += count;
+    } else {
+        list.push((item, count));
+    }
+}
+
+/// Midnight: the shipping box sells its manifest and the morning log
+/// reports the earnings (answers-selling.jpg: "shows earnings the next
+/// morning").
+pub fn settle_shipments(game: &mut Game) {
+    if game.shipments.is_empty() {
+        return;
+    }
+    let mut total = 0u32;
+    for &(item, count) in &game.shipments {
+        total += sell_price(item) * count as u32;
+    }
+    game.shipments.clear();
+    game.gold += total;
+    game.event_log.push(format!(
+        "day {} - the shipping box earned {}g overnight",
+        game.day,
+        total
+    ));
+}
+
 /// Does Haveir stock this kind? Seeds and groceries yes; eggs come
 /// from chickens, wood/rocks from the land, the ring only from Yara -
 /// #22 owns the real stock lists and sell prices.

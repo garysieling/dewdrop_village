@@ -30,8 +30,11 @@ pub enum StructKind {
     Rock,
     Fence,
     PetBowl,
-    /// The "supply seed" crate by the house
+    /// The "supply seed" crate by the house - the player's seed stash
     SeedBox,
+    /// The shipping crate - held sellables go in, gold comes out at
+    /// midnight (answers-selling.jpg)
+    ShipBox,
     Bush,
     /// A closed farm gate over an exit gap - solid until the map it
     /// leads to exists

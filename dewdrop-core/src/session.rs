@@ -186,6 +186,9 @@ pub struct Player {
     pub held: usize,
     /// Rin's double bed - a marriage requirement (marriage.jpg)
     pub has_bed: bool,
+    /// The "supply seed" crate stash: (seed item, count) - a free
+    /// deposit/withdraw point by the farmhouse
+    pub seed_box: Vec<(ItemKind, u8)>,
 }
 
 /// The authoritative world state.
@@ -227,6 +230,9 @@ pub struct Game {
     pub flags: crate::engine::det::HashSet<String>,
     /// Open postings on the village notice board
     pub requests: Vec<shops::Request>,
+    /// The shipping crate's overnight manifest: (item, count) - sells
+    /// at midnight for `shops::sell_price` (answers-selling.jpg)
+    pub shipments: Vec<(ItemKind, u8)>,
     /// World-gen and event randomness - never OS entropy
     pub rng: Rng,
     /// Overworld spots for villagers currently inside a home interior -
@@ -257,7 +263,16 @@ impl Game {
             self.tick_of_day -= DAY_FRAMES;
             self.day += 1;
             self.roll_weather();
-            self.grow_crops();
+            let withered = self.grow_crops();
+            if withered > 0 {
+                self.event_log.push(format!(
+                    "day {} - {} crop{} withered without water",
+                    self.day,
+                    withered,
+                    if withered == 1 { "" } else { "s" }
+                ));
+            }
+            shops::settle_shipments(self);
             // sleep fills the meter (a spouse's kiss tops it up later)
             self.player.energy = MAX_ENERGY;
         }
@@ -704,6 +719,14 @@ impl Game {
         for &(item, count) in &self.player.bag {
             mix(item as u64);
             mix(count as u64);
+        }
+        for &(item, count) in &self.player.seed_box {
+            mix(item as u64);
+            mix(count as u64 | 0x100);
+        }
+        for &(item, count) in &self.shipments {
+            mix(item as u64);
+            mix(count as u64 | 0x200);
         }
         for (i, g) in self.map.grounds.iter().enumerate() {
             if i % 37 == 0 {

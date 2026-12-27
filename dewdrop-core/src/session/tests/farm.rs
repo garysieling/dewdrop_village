@@ -1,4 +1,5 @@
-//! Farming: plant on the faced soil tile, grow nightly, harvest to gold.
+//! Farming: plant the held seed on faced soil, water daily or the
+//! crop dies at midnight, harvest to the bag, ship overnight for gold.
 
 use crate::session::*;
 
@@ -8,38 +9,159 @@ fn run(g: &mut Game, frames: u64) {
     }
 }
 
-/// Put the player south of soil tile (32,12) facing up at it.
+/// Put the player south of soil tile (34,12) facing up at it, holding
+/// parsnip seeds.
 fn facing_soil(g: &mut Game) {
+    g.player.bag = vec![(ItemKind::ParsnipSeed, 9)];
+    g.player.held = 0;
     g.player.x = 34.0;
     g.player.y = 13.0;
     g.player.facing = Dir::Up; // faces tile (34, 12) - inside the first plot
 }
 
+/// Water every crop directly - for tests that aren't about watering.
+fn water_all(g: &mut Game) {
+    for c in g.map.crops.values_mut() {
+        c.watered = true;
+    }
+}
+
 #[test]
-fn plant_grow_harvest() {
+fn plant_water_grow_harvest() {
     let mut g = Game::new_seeded(1);
     facing_soil(&mut g);
-    let g0 = g.gold;
     g.command(Command::Interact);
-    assert_eq!(
-        g.map.crops.get(&(34, 12)).map(|c| c.stage),
-        Some(1),
-        "a seedling is planted"
-    );
+    let c = g.map.crops.get(&(34, 12)).expect("a seedling is planted");
+    assert_eq!(c.stage, 1);
+    assert_eq!(c.kind, CropKind::Parsnip);
+    assert!(!c.watered);
+    assert_eq!(g.player.bag[0], (ItemKind::ParsnipSeed, 8), "planting eats a seed");
     assert_eq!(g.event_log.len(), 1);
-    // plant elsewhere too, grow: 2 midnights -> stage 3 (ripe)
+    // plant elsewhere too, then two watered midnights -> stage 3 (ripe)
     g.player.x = 33.0;
     g.command(Command::Interact);
-    run(&mut g, DAY_FRAMES * 2);
+    for _ in 0..2 {
+        water_all(&mut g);
+        run(&mut g, DAY_FRAMES);
+    }
     assert_eq!(g.map.crops.get(&(34, 12)).map(|c| c.stage), Some(3));
-    // harvest the faced tile: crop gone, gold up, log grew
-    g.player.x = 34.0;
+    // harvest the faced tile: crop gone, a parsnip in the bag, no gold
+    let gold0 = g.gold;
+    facing_soil(&mut g);
+    g.player.facing = Dir::Up;
     g.command(Command::Interact);
     assert!(!g.map.crops.contains_key(&(34, 12)));
-    assert_eq!(g.gold, g0 + farm::CROP_PRICE);
+    assert!(g.player.bag.contains(&(ItemKind::Parsnip, 1)),
+        "harvest goes to the bag: {:?}", g.player.bag);
+    assert_eq!(g.gold, gold0, "harvest no longer pays gold directly");
     assert!(g.event_log.iter().any(|l| l.contains("harvested")));
-    // the other crop is still ripening
+    // the other crop is still on the plot
     assert!(g.map.crops.contains_key(&(33, 12)));
+}
+
+#[test]
+fn unwatered_crop_dies_at_midnight() {
+    let mut g = Game::new_seeded(1);
+    facing_soil(&mut g);
+    g.command(Command::Interact);
+    assert!(g.map.crops.contains_key(&(34, 12)));
+    run(&mut g, DAY_FRAMES);
+    assert!(!g.map.crops.contains_key(&(34, 12)), "thirsty crop withered");
+    assert!(g.event_log.iter().any(|l| l.contains("withered")));
+}
+
+#[test]
+fn watered_crop_grows_and_dries() {
+    let mut g = Game::new_seeded(1);
+    facing_soil(&mut g);
+    g.command(Command::Interact);
+    // face the crop and water it through Interact: stand north of the
+    // crop tile (34,12), facing down at it
+    g.player.x = 34.0;
+    g.player.y = 11.0;
+    g.player.facing = Dir::Down; // faces (34,12)
+    g.command(Command::Interact);
+    assert!(g.map.crops.get(&(34, 12)).unwrap().watered, "the can reached it");
+    // watering an already-watered crop is a no-op
+    g.command(Command::Interact);
+    assert!(g.event_log.iter().any(|l| l.contains("already watered")));
+    run(&mut g, DAY_FRAMES);
+    let c = g.map.crops.get(&(34, 12)).expect("watered crop lived");
+    assert_eq!(c.stage, 2);
+    assert!(!c.watered, "water resets for the next day");
+}
+
+#[test]
+fn interact_needs_a_held_seed() {
+    let mut g = Game::new_seeded(1);
+    g.player.bag = vec![(ItemKind::Flower, 2)]; // not a seed
+    g.player.held = 0;
+    // stand north of the plot facing down at empty soil (34,12)
+    g.player.x = 34.0;
+    g.player.y = 11.0;
+    g.player.facing = Dir::Down;
+    g.command(Command::Interact);
+    assert!(g.map.crops.is_empty());
+    assert!(g.event_log.iter().any(|l| l.contains("isn't a seed")));
+}
+
+#[test]
+fn seed_box_stashes_and_returns_seeds() {
+    let mut g = Game::new_seeded(1);
+    // SeedBox at (30,9): stand south of it facing up. The Food slot
+    // stays behind so the second interact is "empty-handed" (a held
+    // seed would deposit instead of withdrawing).
+    g.player.bag = vec![
+        (ItemKind::ParsnipSeed, 5),
+        (ItemKind::Food, 1),
+        (ItemKind::FlowerSeed, 2),
+    ];
+    g.player.held = 0;
+    g.player.x = 30.0;
+    g.player.y = 10.0;
+    g.player.facing = Dir::Up;
+    g.command(Command::Interact);
+    assert!(!g.player.bag.iter().any(|s| s.0 == ItemKind::ParsnipSeed),
+        "the held seed stack went into the box");
+    assert_eq!(g.player.seed_box, vec![(ItemKind::ParsnipSeed, 5)]);
+    // empty-handed (holding the snack): everything comes back
+    g.command(Command::Interact);
+    assert!(g.player.bag.contains(&(ItemKind::ParsnipSeed, 5)),
+        "the stash came back: {:?}", g.player.bag);
+    assert!(g.player.seed_box.is_empty());
+}
+
+#[test]
+fn shipping_box_pays_out_overnight() {
+    let mut g = Game::new_seeded(1);
+    // ShipBox at (33,9): stand south of it facing up
+    g.player.bag = vec![(ItemKind::Parsnip, 3), (ItemKind::Flower, 2)];
+    g.player.held = 0; // 3 parsnips @12g = 36g
+    g.player.x = 33.0;
+    g.player.y = 10.0;
+    g.player.facing = Dir::Up;
+    let gold0 = g.gold;
+    g.command(Command::Interact);
+    assert_eq!(g.player.bag, vec![(ItemKind::Flower, 2)],
+        "only the held stack shipped: {:?}", g.player.bag);
+    assert_eq!(g.shipments, vec![(ItemKind::Parsnip, 3)]);
+    run(&mut g, DAY_FRAMES);
+    assert_eq!(g.gold, gold0 + 36, "the box sold overnight");
+    assert!(g.shipments.is_empty());
+    assert!(g.event_log.iter().any(|l| l.contains("shipping box earned")));
+}
+
+#[test]
+fn shipping_box_refuses_unsellable() {
+    let mut g = Game::new_seeded(1);
+    g.player.bag = vec![(ItemKind::Ring, 1)];
+    g.player.held = 0;
+    g.player.x = 33.0;
+    g.player.y = 10.0;
+    g.player.facing = Dir::Up;
+    g.command(Command::Interact);
+    assert_eq!(g.player.bag.len(), 1, "the ring stays");
+    assert!(g.event_log.iter().any(|l| l.contains("isn't sellable")));
 }
 
 #[test]
@@ -62,19 +184,6 @@ fn faced_tile_uses_facing() {
     assert_eq!(g.faced_tile(), (9, 10));
     g.player.facing = Dir::Down;
     assert_eq!(g.faced_tile(), (10, 11));
-}
-
-#[test]
-fn day_roll_grows_crops() {
-    let mut g = Game::new_seeded(1);
-    facing_soil(&mut g);
-    g.command(Command::Interact);
-    run(&mut g, DAY_FRAMES);
-    assert_eq!(
-        g.map.crops.get(&(34, 12)).map(|c| c.stage),
-        Some(2),
-        "a midnight per stage"
-    );
 }
 
 #[test]
