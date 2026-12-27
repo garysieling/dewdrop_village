@@ -103,8 +103,10 @@ impl Game {
             return;
         }
         if self.map.ground(t.0, t.1) != Ground::Soil {
-            // nothing to work underfoot - maybe a chicken wants pets
-            super::ranch::try_pet(self);
+            // nothing to work underfoot - a stray wants naming, else pets
+            if !super::ranch::try_stray(self) {
+                super::ranch::try_pet(self);
+            }
             return;
         }
         match self.map.crops.get(&t) {

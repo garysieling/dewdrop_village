@@ -51,6 +51,12 @@ pub struct CritterView {
     pub variant: u8,
     /// Livestock only: all grown up (lays eggs) vs still a chick
     pub grown: bool,
+    /// Pet care: 0-5 hearts (fed + petted days grow them)
+    pub hearts: u8,
+    /// The pet bowl was filled today
+    pub fed: bool,
+    /// The pet's name (empty for livestock and unnamed pets)
+    pub name: String,
 }
 
 /// An item lying in the world, waiting to be picked up.

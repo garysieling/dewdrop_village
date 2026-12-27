@@ -16,12 +16,24 @@ use super::Game;
 /// How close a jealous partner must be to witness the gift, tiles.
 pub const JEALOUSY_SIGHT: f32 = 6.0;
 
+/// What a `PendingChoice` is asking about - the jealousy scene and the
+/// day-11 stray naming share the numbered-pick plumbing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChoiceKind {
+    /// A dating partner caught you gifting someone else
+    Jealousy,
+    /// The day-11 stray: pick one of the offered names to adopt it
+    PetName,
+}
+
 /// A scene paused on the player's pick - the dating.jpg confrontation:
 /// a dating partner caught you giving a flower to someone else and
 /// demands an answer. Resolved by `Command::Choice`.
 pub struct PendingChoice {
+    /// Which scene this is - resolves differently per kind
+    pub kind: ChoiceKind,
     /// The partner's npc id (looked up again at resolve - they may be
-    /// parked in another world by then)
+    /// parked in another world by then); unused for `PetName`
     pub npc: u8,
     /// Shown over the options in the scene box
     pub prompt: String,
@@ -39,6 +51,10 @@ pub fn resolve_choice(game: &mut Game, pick: usize) {
     let pick = pick.min(2);
     game.talk_log
         .push(format!("day {} - you: {}", game.day, c.options[pick]));
+    if c.kind == ChoiceKind::PetName {
+        super::ranch::adopt_stray(game, c.options[pick]);
+        return;
+    }
     // find the partner wherever they're parked
     let day = game.day;
     let mut found = None;
@@ -229,6 +245,7 @@ pub fn after_gift(game: &mut Game, i: usize, item: ItemKind) {
         }
         if item == ItemKind::Flower && game.pending_choice.is_none() {
             game.pending_choice = Some(PendingChoice {
+                kind: ChoiceKind::Jealousy,
                 npc: game.npcs[j].id,
                 prompt: format!(
                     "{} saw the flower! \"I saw that. I SAW that. What do you say?\"",

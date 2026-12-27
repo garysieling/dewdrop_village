@@ -422,6 +422,15 @@ pub fn run_recording(mut art: Art, mut opts: RecordOpts, seed: u64) -> std::io::
             art.set_player_look(&look);
         }
     }
+    // DEWDROP_PET=name - name the follower pet and max its hearts
+    if let Ok(v) = std::env::var("DEWDROP_PET") {
+        for c in game.critters.iter_mut() {
+            if dewdrop_core::session::npcs::is_pet(c.kind) && !c.stray {
+                c.name = v.clone();
+                c.hearts = 5;
+            }
+        }
+    }
     game.speed = opts.game_speed;
     let mut view = View::new(art);
     view.zoom = opts.zoom;

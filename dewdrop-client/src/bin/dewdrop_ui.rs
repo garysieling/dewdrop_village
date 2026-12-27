@@ -62,9 +62,34 @@ fn dump_frame(args: &[String]) -> ! {
             n.married = level >= 3;
         }
     }
+    // DEWDROP_PET=name - name the follower pet and max its hearts
+    // (needs DEWDROP_LOOK ...pet,petkind to have picked one)
+    if let Ok(v) = std::env::var("DEWDROP_PET") {
+        for c in game.critters.iter_mut() {
+            if dewdrop_core::session::npcs::is_pet(c.kind) && !c.stray {
+                c.name = v.clone();
+                c.hearts = 5;
+            }
+        }
+    }
+    // DEWDROP_STRAY=1 - stage the day-11 stray + naming scene
+    if std::env::var("DEWDROP_STRAY").is_ok() {
+        let (px, py) = (game.player.x + 1.5, game.player.y);
+        game.critters.push(dewdrop_core::session::npcs::Critter::stray(
+            2, 0, px, py,
+        ));
+        game.pending_choice = Some(dewdrop_core::session::PendingChoice {
+            kind: dewdrop_core::session::ChoiceKind::PetName,
+            npc: u8::MAX,
+            prompt: "A friendly stray is watching you. What should we call it?"
+                .to_string(),
+            options: ["Biscuit", "Clover", "Maple"],
+        });
+    }
     // DEWDROP_SCENE=1 - stage a jealousy scene for a dump-frame shot
     if std::env::var("DEWDROP_SCENE").is_ok() {
         game.pending_choice = Some(dewdrop_core::session::PendingChoice {
+            kind: dewdrop_core::session::ChoiceKind::Jealousy,
             npc: 2,
             prompt: "Cleo saw the flower! \"I saw that. I SAW that. What do you say?\""
                 .to_string(),
