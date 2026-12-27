@@ -30,8 +30,10 @@ in the new `answers-*.jpg` pages (see `INDEX.md`).
 - [x] What's the "supply seed" box - where your seeds are kept?
 - [ ] The answer page says the supply seed box is in town, but Map 1 shows
   one near your house. We think there are TWO boxes - the one by your house
-  is yours, and the one in town is where villagers leave seeds they don't
-  want. Is that right?
+  is yours (built: you can stash seeds there), and the one in town is where
+  villagers leave seeds they don't want (not built yet - we need to know if
+  YOU can take seeds from the town box too, or only put them in). Is that
+  right?
 - [x] How many chickens live in the coop? Do they lay eggs every day?
   Can you get baby chicks?
 - [x] What do you do with rocks and branches - clear them away? Use them
@@ -48,7 +50,10 @@ in the new `answers-*.jpg` pages (see `INDEX.md`).
   store"?)
 - [x] Does Haveir sell seeds too, or just food and flowers?
 - [ ] Eggs come in star colors - what are their exact names and prices?
-  (We read: regular ~20 gold, silver-star ~50, another ~70-80, purple ~100-150.)
+  (We read: regular ~20 gold, silver-star ~50, another ~70-80, purple ~100-150.
+  In the game they're called "an egg", "a silver-star egg", "a gold egg",
+  "a purple-star egg", selling for 20/50/75/125 gold - are those the right
+  names?)
 - [x] How do you sell your stuff - do you put it in a box? Take it to a
   shop? Have a market stall?
 - [ ] What kind of things do people ask for on the notice board? What do
