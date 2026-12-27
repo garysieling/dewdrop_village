@@ -67,6 +67,15 @@ pub struct GroundItemView {
     pub kind: ItemKind,
 }
 
+/// A notice-board posting: a villager wants an item for gold.
+#[derive(Debug, Clone)]
+pub struct RequestView {
+    pub npc: &'static str,
+    pub item: ItemKind,
+    pub reward: u32,
+    pub done: bool,
+}
+
 /// A planted crop on a soil tile, as drawn.
 #[derive(Debug, Clone)]
 pub struct CropView {
@@ -99,6 +108,8 @@ pub struct PlayerView {
     pub look: Look,
     /// The gift satchel (item, count) - G gives the held slot
     pub bag: Vec<(ItemKind, u16)>,
+    /// The farm seed box stash - swapped with the bag at the SeedBox
+    pub seed_box: Vec<(ItemKind, u16)>,
     /// Which bag slot Give hands over
     pub held: usize,
 }
@@ -146,6 +157,22 @@ pub struct UiModel {
     /// Bia's barn offer is live and the marked plot is on this farm -
     /// the client draws a sign over it
     pub barn_site: bool,
+    /// Bia's barn offer is live (anywhere - `barn_site` is the on-farm
+    /// subset that draws the sign)
+    pub barn_offer: bool,
+    /// Bia's letter is sitting unread in the mailbox
+    pub letter_waiting: bool,
+    /// The coop upgrade was bought - clients can draw the bigger coop
+    pub coop_upgraded: bool,
+    /// Items in the overnight shipping box, settling at midnight
+    pub shipments: Vec<(ItemKind, u16)>,
+    /// Items stored in the barn (empty until it's built)
+    pub barn_storage: Vec<(ItemKind, u16)>,
+    /// Notice-board postings and whether each was delivered
+    pub requests: Vec<RequestView>,
+    /// `home:*` exits currently locked - the door needs a 3-star
+    /// invite, a room_ok flag, or a spouse inside
+    pub locked_doors: Vec<&'static str>,
     pub player: PlayerView,
     pub paused: bool,
 }

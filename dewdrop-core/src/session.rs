@@ -19,7 +19,7 @@ pub mod weather;
 pub mod tests;
 
 pub use map::{Crop, CropKind, Exit, Ground, Map, StructKind, Structure};
-pub use model::{CropView, CritterView, GroundItemView, NpcView, PlayerView, StructView, UiModel};
+pub use model::{CropView, CritterView, GroundItemView, NpcView, PlayerView, RequestView, StructView, UiModel};
 pub use npcs::{ItemKind, Npc};
 pub use weather::{Season, Weather};
 pub use events::{ChoiceKind, PendingChoice};
@@ -729,6 +729,32 @@ impl Game {
             barn_site: self.barn_offer
                 && !self.barn_built
                 && self.loc == "farm",
+            barn_offer: self.barn_offer,
+            letter_waiting: self.barn_letter,
+            coop_upgraded: self.coop_upgraded,
+            shipments: self.shipments.clone(),
+            barn_storage: self.barn_storage.clone(),
+            requests: self
+                .requests
+                .iter()
+                .map(|r| model::RequestView {
+                    npc: r.npc,
+                    item: r.item,
+                    reward: r.reward,
+                    done: r.done,
+                })
+                .collect(),
+            locked_doors: self
+                .map
+                .exits
+                .iter()
+                .filter(|e| {
+                    e.to.starts_with("home:")
+                        && e.to != "home:farm"
+                        && !self.home_invited(e.to)
+                })
+                .map(|e| e.to)
+                .collect(),
             player: PlayerView {
                 x: self.player.x,
                 y: self.player.y,
@@ -740,6 +766,7 @@ impl Game {
                 name: self.player.name.clone(),
                 look: self.player.look,
                 bag: self.player.bag.clone(),
+                seed_box: self.player.seed_box.clone(),
                 held: self.player.held,
             },
             paused: self.paused,

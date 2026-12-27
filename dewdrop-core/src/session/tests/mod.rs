@@ -15,4 +15,5 @@ mod quest;
 mod scenes;
 mod shops;
 mod travel;
+mod uimodel;
 mod weather;
