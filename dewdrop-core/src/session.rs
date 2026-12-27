@@ -8,6 +8,7 @@ pub mod map;
 pub mod model;
 pub mod npcs;
 pub mod probe;
+pub mod quest;
 pub mod ranch;
 pub mod setup;
 pub mod shops;
@@ -242,6 +243,19 @@ pub struct Game {
     pub ground_items: Vec<ranch::GroundItem>,
     /// Bia's coop upgrade bought (1,000 gold + 400 wood, once)
     pub coop_upgraded: bool,
+    /// First-day quest: villager ids already chatted with
+    pub quest_talked: crate::engine::det::HashSet<u8>,
+    /// The meet-everyone quest completed
+    pub quest_done: bool,
+    /// Bia's letter is sitting in the mailbox unread
+    pub barn_letter: bool,
+    /// The barn offer is live - the marked plot can be built on
+    pub barn_offer: bool,
+    /// The storage barn stands on the farm
+    pub barn_built: bool,
+    /// What the barn stores: (item, count) - deposit held stack, or
+    /// withdraw everything empty-handed
+    pub barn_storage: Vec<(ItemKind, u16)>,
     /// World-gen and event randomness - never OS entropy
     pub rng: Rng,
     /// Overworld spots for villagers currently inside a home interior -
@@ -283,6 +297,7 @@ impl Game {
             }
             shops::settle_shipments(self);
             ranch::day_roll(self);
+            quest::day_roll(self);
             // sleep fills the meter (a spouse's kiss tops it up later)
             self.player.energy = MAX_ENERGY;
         }
@@ -510,6 +525,7 @@ impl Game {
                 .push(format!("day {} - a kiss from your partner (+10 energy)", self.day));
         }
         events::check(self);
+        quest::note_talk(self, npc_id);
     }
 
     /// Is this world point solid for the player? The map's own blockers
@@ -707,6 +723,9 @@ impl Game {
             gold: self.gold,
             event_log: self.event_log.clone(),
             booth_open: shops::booth_here(self),
+            barn_site: self.barn_offer
+                && !self.barn_built
+                && self.loc == "farm",
             player: PlayerView {
                 x: self.player.x,
                 y: self.player.y,
@@ -775,6 +794,19 @@ impl Game {
             mix(count as u64 | 0x200);
         }
         mix(self.coop_upgraded as u64);
+        mix(self.quest_done as u64);
+        mix(self.barn_letter as u64);
+        mix(self.barn_offer as u64);
+        mix(self.barn_built as u64);
+        for &(item, count) in &self.barn_storage {
+            mix(item as u64);
+            mix(count as u64 | 0x600);
+        }
+        let mut talked: Vec<u8> = self.quest_talked.iter().copied().collect();
+        talked.sort();
+        for id in talked {
+            mix(id as u64 | 0x700);
+        }
         let mut drops: Vec<(u64, u64, u64)> = self
             .ground_items
             .iter()

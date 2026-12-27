@@ -41,6 +41,8 @@ pub fn new_seeded(seed: u64) -> Game {
     map.add(StructKind::SeedBox, 30, 9, 1, 1);
     // the overnight shipping crate, beside the seed box by the door path
     map.add(StructKind::ShipBox, 33, 9, 1, 1);
+    // the mailbox by the farmhouse's west wall - Bia's letters land here
+    super::quest::place_mailbox(&mut map);
 
     // Paths: the door path runs south to the village gate; a branch runs
     // east to the Meadows gate
@@ -149,6 +151,12 @@ pub fn new_seeded(seed: u64) -> Game {
         },
         ground_items: Vec::new(),
         coop_upgraded: false,
+        quest_talked: crate::engine::det::HashSet::default(),
+        quest_done: false,
+        barn_letter: false,
+        barn_offer: false,
+        barn_built: false,
+        barn_storage: Vec::new(),
         frame: 0,
         tick_of_day: 0,
         day: 1,

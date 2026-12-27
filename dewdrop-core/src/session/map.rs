@@ -49,6 +49,10 @@ pub enum StructKind {
     NoticeBoard,
     /// A bed - interior furniture; Rin's double bed is the marriage key
     Bed,
+    /// The farm mailbox - Bia's barn-offer letter lands here
+    Mailbox,
+    /// Bia's storage barn - the first buildable (answers-player-start)
+    Barn,
 }
 
 /// A placed structure: a tile-aligned footprint. All are solid for now.

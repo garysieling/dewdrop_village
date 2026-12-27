@@ -143,6 +143,9 @@ pub struct UiModel {
     /// noon-6pm, village only) - the client draws it and `Buy`/`Sell`
     /// trade exotics at it
     pub booth_open: bool,
+    /// Bia's barn offer is live and the marked plot is on this farm -
+    /// the client draws a sign over it
+    pub barn_site: bool,
     pub player: PlayerView,
     pub paused: bool,
 }

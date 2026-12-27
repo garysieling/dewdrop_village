@@ -10,6 +10,7 @@ mod marriage;
 mod npcs;
 mod pets;
 mod play;
+mod quest;
 mod shops;
 mod travel;
 mod weather;

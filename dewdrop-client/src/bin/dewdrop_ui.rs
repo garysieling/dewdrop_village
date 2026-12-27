@@ -103,6 +103,31 @@ fn dump_frame(args: &[String]) -> ! {
             game.update();
         }
     }
+    // DEWDROP_BARN=site|built|ready - stage the barn offer states:
+    // site = the sign on the plot, built = the finished barn,
+    // ready = offer + resources so a scripted `use` raises it
+    if let Ok(v) = std::env::var("DEWDROP_BARN") {
+        use dewdrop_core::session::{quest, Structure, StructKind};
+        match v.as_str() {
+            "site" => game.barn_offer = true,
+            "built" => {
+                let (x, y, w, h) = quest::BARN_PLOT;
+                game.map.structures.push(Structure {
+                    kind: StructKind::Barn, x, y, w, h,
+                });
+                game.barn_built = true;
+            }
+            "ready" => {
+                game.barn_offer = true;
+                game.gold = 2000;
+                game.player.bag = vec![
+                    (dewdrop_core::session::ItemKind::Wood, 300),
+                    (dewdrop_core::session::ItemKind::Rock, 150),
+                ];
+            }
+            _ => {}
+        }
+    }
     // DEWDROP_SCENE=1 - stage a jealousy scene for a dump-frame shot
     if std::env::var("DEWDROP_SCENE").is_ok() {
         game.pending_choice = Some(dewdrop_core::session::PendingChoice {
