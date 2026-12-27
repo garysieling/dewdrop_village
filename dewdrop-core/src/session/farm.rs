@@ -98,6 +98,18 @@ impl Game {
             self.seed_box_swap();
             return;
         }
+        if faced_struct(self, t, StructKind::Mailbox) {
+            super::quest::mailbox(self);
+            return;
+        }
+        if faced_struct(self, t, StructKind::Barn) {
+            super::quest::barn_store(self);
+            return;
+        }
+        // the marked barn plot builds once Bia's offer is live
+        if super::quest::barn_site(self, t) {
+            return;
+        }
         // gatherables and the coop upgrade live next door in ranch
         if super::ranch::interact_structure(self, t) {
             return;

@@ -432,6 +432,15 @@ pub fn run_recording(mut art: Art, mut opts: RecordOpts, seed: u64) -> std::io::
             }
         }
     }
+    // DEWDROP_BARN=ready - offer + resources so a scripted `use` builds
+    if std::env::var("DEWDROP_BARN").is_ok_and(|v| v == "ready") {
+        game.barn_offer = true;
+        game.gold = 2000;
+        game.player.bag = vec![
+            (dewdrop_core::session::ItemKind::Wood, 300),
+            (dewdrop_core::session::ItemKind::Rock, 150),
+        ];
+    }
     game.speed = opts.game_speed;
     let mut view = View::new(art);
     view.zoom = opts.zoom;

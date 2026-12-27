@@ -83,7 +83,31 @@ impl View {
             StructKind::VillageHouse => &art.village_house,
             StructKind::NoticeBoard => &art.notice_board,
             StructKind::Bed => &art.bed,
+            // the barn draws procedurally in the structure loop
+            StructKind::Barn => &art.house,
+            // a mailbox is a little box on a post - the seed crate reads right
+            StructKind::Mailbox => &art.seed_box,
         }
+    }
+
+    /// Bia's storage barn, drawn in code until a sprite lands: red walls,
+    /// a gambrel-ish roof, a hayloft dot and a big door.
+    fn draw_barn(world: &mut Buffer, s: &dewdrop_core::session::StructView) {
+        let x0 = s.x * TILE;
+        let y0 = s.y * TILE;
+        let wpx = s.w * TILE;
+        let hpx = s.h * TILE;
+        // roof: two stepped rects, then walls, then trim + door
+        world.rect(x0 - 2, y0, wpx + 4, 6, 110, 60, 50);
+        world.rect(x0 + 4, y0 - 6, wpx - 8, 6, 96, 52, 44);
+        world.rect(x0, y0 + 6, wpx, hpx - 6, 178, 70, 55);
+        world.rect(x0, y0 + 6, wpx, 3, 230, 220, 200); // plate line
+        // hayloft window + big door on the south face
+        world.rect(x0 + wpx / 2 - 3, y0 + 12, 6, 6, 250, 230, 170);
+        world.rect(x0 + wpx / 2 - 8, y0 + hpx - 22, 16, 22, 90, 55, 40);
+        world.rect(x0 + wpx / 2 - 8, y0 + hpx - 22, 16, 2, 230, 220, 200);
+        // side shade so it reads as a building, not a flat card
+        world.rect(x0 + wpx - 4, y0 + 6, 4, hpx - 6, 140, 55, 42);
     }
 
     fn ground_rgb(kind: Ground, j: u64) -> (u8, u8, u8) {
@@ -203,6 +227,10 @@ impl View {
         order.sort_by_key(|&i| (m.structures[i].y + m.structures[i].h, m.structures[i].x));
         for i in order {
             let s = &m.structures[i];
+            if s.kind == dewdrop_core::session::StructKind::Barn {
+                Self::draw_barn(&mut world, s);
+                continue;
+            }
             let spr = Self::sprite(&self.art, s.kind);
             // sprite centres on the footprint, bottom on its bottom edge;
             // canopies and roofs rise above their tile, like the sketch
@@ -233,6 +261,16 @@ impl View {
             }
             ellipse(&mut world, ox + 26, oy + 18, 3, 3, 60, 50, 45);
             ellipse(&mut world, ox + 40, oy + 18, 3, 3, 60, 50, 45);
+        }
+
+        // Bia's barn offer: a little "build here" sign over the plot
+        if m.barn_site {
+            let (bx, by, bw, bh) = dewdrop_core::session::quest::BARN_PLOT;
+            let sx = (bx + bw / 2) * TILE - 2;
+            let sy = (by + bh) * TILE - 14;
+            world.rect(sx, sy + 8, 4, 8, 120, 80, 50); // post
+            world.rect(sx - 8, sy, 20, 9, 190, 140, 90); // board
+            world.rect(sx - 8, sy, 20, 2, 230, 210, 170); // trim
         }
 
         // walkers: villagers + player drawn feet-sorted so whoever's
