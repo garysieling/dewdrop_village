@@ -179,7 +179,9 @@ pub fn after_gift(game: &mut Game, i: usize, item: ItemKind) {
         } else {
             let why = if !n.marriageable {
                 format!("{} isn't the marrying kind, dear.", name)
-            } else if !n.dating || n.friendship < PTS_PER_STAR * MARRIED_STARS {
+            } else if !n.dating {
+                format!("{} isn't dating you yet - a flower first, then the stars.", name)
+            } else if n.friendship < PTS_PER_STAR * MARRIED_STARS {
                 format!(
                     "{} doesn't seem ready - court them to {} stars first.",
                     name, MARRIED_STARS
