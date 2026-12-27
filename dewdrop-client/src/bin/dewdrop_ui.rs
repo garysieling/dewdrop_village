@@ -41,6 +41,27 @@ fn dump_frame(args: &[String]) -> ! {
             game.command(Command::Customize { name, look });
         }
     }
+    // DEWDROP_LOVE=name,level - stage a romance state for heart-tag
+    // shots: 1 dating (6 stars), 2 engaged (12), 3 married (15). Farm
+    // cast names only - village NPCs are parked in their worlds.
+    if let Ok(v) = std::env::var("DEWDROP_LOVE") {
+        let mut it = v.split(',');
+        let name = it.next().unwrap_or("");
+        let level: u32 = it.next().and_then(|s| s.parse().ok()).unwrap_or(0);
+        if let Some(n) = game
+            .npcs
+            .iter_mut()
+            .find(|n| n.name.eq_ignore_ascii_case(name))
+        {
+            n.dating = level >= 1;
+            n.friendship = match level {
+                1 => 600,
+                2 => 1200,
+                _ => 1500,
+            };
+            n.married = level >= 3;
+        }
+    }
     // DEWDROP_SCENE=1 - stage a jealousy scene for a dump-frame shot
     if std::env::var("DEWDROP_SCENE").is_ok() {
         game.pending_choice = Some(dewdrop_core::session::PendingChoice {

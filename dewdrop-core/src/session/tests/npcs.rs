@@ -74,7 +74,7 @@ fn stars_ride_the_meter() {
     g.npcs[0].friendship = npcs::PTS_PER_STAR * 3;
     assert_eq!(g.npcs[0].stars(), 3); // the design's "enter their room" tier
     g.npcs[0].friendship = npcs::PTS_PER_STAR * 99;
-    assert_eq!(g.npcs[0].stars(), 10); // capped at the marriage tier
+    assert_eq!(g.npcs[0].stars(), 15); // capped at the marriage tier
 }
 
 #[test]

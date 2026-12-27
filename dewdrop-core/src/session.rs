@@ -453,9 +453,10 @@ impl Game {
         let mut line = n.lines[(n.said as usize) % n.lines.len()];
         n.said += 1;
         n.facing = npcs::facing_of(px - n.x, py - n.y);
-        // the design's spouse kiss: the first chat each day with your
-        // spouse restores a little energy (marriage.jpg)
-        let kissed = n.married && n.talk_pts_day != self.day;
+        // the design's kiss: the first chat each day with your partner
+        // restores a little energy - engaged (10+ stars while dating)
+        // counts, dating-only does not (answers-stars-marry.jpg)
+        let kissed = (n.married || n.engaged()) && n.talk_pts_day != self.day;
         if n.talk_pts_day != self.day {
             n.talk_pts_day = self.day;
             n.friendship = (n.friendship + npcs::TALK_PTS).min(npcs::MAX_PTS);
@@ -478,7 +479,7 @@ impl Game {
         if kissed {
             self.player.energy = (self.player.energy + 10).min(MAX_ENERGY);
             self.talk_log
-                .push(format!("day {} - a kiss from your spouse (+10 energy)", self.day));
+                .push(format!("day {} - a kiss from your partner (+10 energy)", self.day));
         }
         events::check(self);
     }
@@ -603,6 +604,7 @@ impl Game {
                     moving: n.moving,
                     stars: n.stars() as u8,
                     dating: n.dating,
+                    engaged: n.engaged(),
                     married: n.married,
                     strip: n.strip,
                     palette: n.palette,

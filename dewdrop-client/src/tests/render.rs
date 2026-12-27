@@ -109,6 +109,43 @@ fn dialog_box_and_hud_draw() {
 }
 
 #[test]
+fn heart_tags_mark_dating_engaged_and_married() {
+    // stage Lena (farm cast) at each rung of the ladder and count the
+    // heart-tag colours in the frame: pink dating, gold engaged, both
+    // when married (answers-stars-marry.jpg)
+    let hearts = |level: u32| {
+        let mut game = Game::new_seeded(MAP_SEED);
+        let i = game.npcs.iter().position(|n| n.name == "Lena").unwrap();
+        game.npcs[i].dating = true;
+        game.npcs[i].friendship = match level {
+            1 => 600,
+            2 => 1200,
+            _ => 1500,
+        };
+        game.npcs[i].married = level >= 3;
+        let m = game.ui_model();
+        let n = m.npcs.iter().find(|n| n.name == "Lena").unwrap();
+        assert_eq!(n.engaged, level == 2, "UiModel engaged flag wrong");
+        let mut view = View::new(Art::load_fs("assets/rd", MAP_SEED));
+        view.look_at(n.x, n.y);
+        let buf = view.render(&m, (-1, -1));
+        let count = |rgb: (u8, u8, u8)| {
+            buf.pixels
+                .chunks_exact(4)
+                .filter(|p| (p[0], p[1], p[2]) == rgb)
+                .count()
+        };
+        (count((240, 80, 110)), count((240, 160, 60)))
+    };
+    let (p1, g1) = hearts(1);
+    let (p2, g2) = hearts(2);
+    let (p3, g3) = hearts(3);
+    assert!(p1 >= 6 && g1 == 0, "dating should be a pink heart only: {p1}/{g1}");
+    assert!(p2 == 0 && g2 >= 6, "engaged should be a gold heart only: {p2}/{g2}");
+    assert!(p3 >= 6 && g3 >= 6, "married should show both hearts: {p3}/{g3}");
+}
+
+#[test]
 fn the_picker_look_builds_a_walk_strip() {
     let mut art = Art::load_fs("assets/rd", MAP_SEED);
     art.set_player_look(&dewdrop_core::session::Look {

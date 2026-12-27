@@ -10,7 +10,7 @@
 //!   sour (-40); the design's three-answer confrontation waits on a
 //!   choice UI (#15).
 
-use super::npcs::{ItemKind, PTS_PER_STAR, TALK_REACH};
+use super::npcs::{ItemKind, PTS_PER_STAR, TALK_REACH, DATING_STARS, MARRIED_STARS};
 use super::Game;
 
 /// How close a jealous partner must be to witness the gift, tiles.
@@ -81,6 +81,7 @@ pub fn resolve_choice(game: &mut Game, pick: usize) {
                 .push(format!("day {} - {} broke up with you.", day, n.name));
         }
     }
+    check(game);
 }
 
 /// Milestone events that fire once. Called wherever friendship moves.
@@ -115,19 +116,51 @@ pub fn check(game: &mut Game) {
             ));
         }
     }
+    // 10 stars while dating = engaged (answers-stars-marry.jpg). The
+    // state itself is derived on `Npc::engaged()`; the flag only marks
+    // that the player heard the news, and re-arms if the friendship
+    // drops back below the tier.
+    for i in 0..game.npcs.len() {
+        let key = format!("engaged:{}", game.npcs[i].id);
+        if game.npcs[i].engaged() {
+            if !game.flags.contains(&key) {
+                game.flags.insert(key);
+                let name = game.npcs[i].name;
+                game.talk_log.push(format!(
+                    "day {} - {}: ...I think we're engaged now.",
+                    game.day, name
+                ));
+            }
+        } else {
+            game.flags.remove(&key);
+        }
+    }
 }
 
 /// Runs when a gift lands on npc `i`: the dating ask, the mermaid-ring
 /// proposal, and the jealousy beat. Called from `npcs::give` after the
 /// points are scored.
 pub fn after_gift(game: &mut Game, i: usize, item: ItemKind) {
-    // The mermaid ring: a proposal. It lands only on a dating,
-    // marriageable 10-star partner once the double bed is bought
-    // (marriage.jpg); otherwise Yara's warning about courting applies.
+    // The mermaid ring: a proposal. It lands only on an engaged,
+    // marriageable 15-star partner once the double bed is bought
+    // (marriage.jpg + answers-stars-marry.jpg); otherwise Yara's warning
+    // about courting applies. "Can't marry two people at once" - the
+    // ring also waits while another partner is married or engaged,
+    // wherever their cast is parked.
     if item == ItemKind::Ring && !game.npcs[i].married {
         let n = &game.npcs[i];
         let name = n.name;
-        if n.dating && n.marriageable && n.stars() >= 10 && game.player.has_bed {
+        let ready = n.dating
+            && n.marriageable
+            && n.friendship >= PTS_PER_STAR * MARRIED_STARS
+            && game.player.has_bed;
+        let taken = game
+            .npcs
+            .iter()
+            .chain(game.worlds.values().flat_map(|(_, cast, _)| cast.iter()))
+            .find(|o| o.id != n.id && (o.married || o.engaged()))
+            .map(|o| o.name);
+        if ready && taken.is_none() {
             let line = match n.id {
                 1 => "Marigold: A MERMAID RING?! You're stuck with me now. Forever.",
                 2 => "Cleo: For me? I'll paint us on every wall we ever have. Yes!",
@@ -146,19 +179,27 @@ pub fn after_gift(game: &mut Game, i: usize, item: ItemKind) {
         } else {
             let why = if !n.marriageable {
                 format!("{} isn't the marrying kind, dear.", name)
-            } else if !n.dating || n.stars() < 10 {
-                format!("{} doesn't seem ready - court them to 10 stars first.", name)
-            } else {
+            } else if !n.dating || n.friendship < PTS_PER_STAR * MARRIED_STARS {
+                format!(
+                    "{} doesn't seem ready - court them to {} stars first.",
+                    name, MARRIED_STARS
+                )
+            } else if !game.player.has_bed {
                 "Rin would say you need a bigger bed first.".to_string()
+            } else if let Some(other) = taken {
+                format!("You're still involved with {} - settle things with them first.", other)
+            } else {
+                "Yara's ring fades, unused.".to_string()
             };
             game.talk_log
                 .push(format!("day {} - Yara's ring fades unused: {}", game.day, why));
         }
     }
-    // A flower to a marriageable 5+ star villager is the design's ask.
+    // A flower to a single, marriageable 5+ star villager is the
+    // design's ask (dating.jpg: they must be single AND at 5 stars).
     if item == ItemKind::Flower && !game.npcs[i].dating {
         let n = &mut game.npcs[i];
-        if n.marriageable && n.friendship >= PTS_PER_STAR * 5 {
+        if n.marriageable && !n.married && n.friendship >= PTS_PER_STAR * DATING_STARS {
             n.dating = true;
             let line = match n.id {
                 1 => "Marigold: A flower? ...Okay, yeah. I'd take a sword too, but yes.",
