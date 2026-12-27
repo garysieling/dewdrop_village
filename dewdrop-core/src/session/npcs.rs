@@ -523,6 +523,57 @@ pub fn village_cast() -> Vec<Npc> {
             "This is Violet. She's a doll. She says hi too.",
             "Aunt Mary has chickens. I like the little yellow ones.",
         ]),
+        // Jerry - kind, protective, smart; mixes remedies near Haveir's
+        // (chars-more-2.jpg: 21, marriageable)
+        npc(16, "Jerry", 15.0, 15.5, "jerry", 16, true, &[
+            "Haveir lets me borrow ingredients. I make things that help.",
+            "If you're ever sick, you come find me. That's not a question.",
+            "Raina's mom fixes everything with wood and stone. I'm fixing people.",
+        ]),
+    ]
+}
+
+/// The Mary's Farm cast: Ria and her daughter Raina (chars-more-2.jpg).
+/// Ria can't marry; Raina can. Mary herself wanders the player's farm -
+/// she owns this place but visits the neighbor.
+pub fn marys_farm_cast() -> Vec<Npc> {
+    let npc = |id, name, x, y, strip, palette, marriageable, lines| Npc {
+        id,
+        name,
+        x: x as f32,
+        y: y as f32,
+        facing: Dir::Down,
+        ax: x as f32,
+        ay: y as f32,
+        target: None,
+        moving: false,
+        friendship: 0,
+        talk_pts_day: 0,
+        gifts_week: 0,
+        gifts_used: 0,
+        marriageable,
+        dating: false,
+        married: false,
+        rain_only: false,
+        room_ok: false,
+        said: 0,
+        lines,
+        strip,
+        palette,
+    };
+    vec![
+        // Ria - 33, can't marry; wood, stone, food, useful nature
+        npc(17, "Ria", 12.0, 12.0, "ria", 17, false, &[
+            "Wood, stone, good food - that's all anyone needs. Well. Mostly.",
+            "I'm building something big. Raina says it's a castle. It's a barn.",
+            "Don't tell Mary I took her good nails. She'll never know.",
+        ]),
+        // Raina - 19, marriageable; smart, adventurous, loves stars + books
+        npc(18, "Raina", 14.0, 14.0, "raina", 18, true, &[
+            "Did you see the stars last night? The ones that MOVE?",
+            "Mom builds things. I read about things. We're unstoppable.",
+            "I want to see the whole world. Starting with beyond the lake.",
+        ]),
     ]
 }
 
@@ -839,6 +890,8 @@ pub fn interior_occupants(key: &str) -> Option<&'static [(u8, f32, f32)]> {
         "home:4" => Some(&[(11, 4.0, 3.0)]),
         "home:5" => Some(&[(8, 4.0, 3.0), (13, 8.0, 5.0)]),
         "home:wiz" => Some(&[(15, 4.0, 3.0)]),
+        // Ria and Raina's room at Mary's Farm
+        "home:mary" => Some(&[(17, 4.0, 3.0), (18, 8.0, 5.0)]),
         _ => None,
     }
 }
@@ -848,6 +901,14 @@ pub fn farm_critters() -> Vec<Critter> {
     vec![
         Critter::chick(0, 0, 9.0, 19.5),
         Critter::chick(0, 1, 11.5, 21.5),
+    ]
+}
+
+/// Mary's own hens by her coop - same livestock rules as yours.
+pub fn marys_farm_critters() -> Vec<Critter> {
+    vec![
+        Critter::chick(0, 0, 36.0, 6.5),
+        Critter::chick(0, 1, 38.5, 7.5),
     ]
 }
 

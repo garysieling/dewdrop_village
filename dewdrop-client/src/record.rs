@@ -465,6 +465,22 @@ pub fn run_recording(mut art: Art, mut opts: RecordOpts, seed: u64) -> std::io::
             }
         }
     }
+    // DEWDROP_MARYS=1 - stage a shot on Mary's Farm (same as the
+    // window's dump path): swap the farm and marys_farm worlds
+    if std::env::var("DEWDROP_MARYS").is_ok() {
+        game.loc = "marys_farm";
+        let (map, npcs, critters) = game.worlds.remove("marys_farm").unwrap();
+        game.worlds.insert(
+            "farm",
+            (
+                std::mem::replace(&mut game.map, map),
+                std::mem::replace(&mut game.npcs, npcs),
+                std::mem::replace(&mut game.critters, critters),
+            ),
+        );
+        game.player.x = 34.0;
+        game.player.y = 18.0;
+    }
     game.speed = opts.game_speed;
     let mut view = View::new(art);
     view.zoom = opts.zoom;
