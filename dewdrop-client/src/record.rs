@@ -481,6 +481,28 @@ pub fn run_recording(mut art: Art, mut opts: RecordOpts, seed: u64) -> std::io::
         game.player.x = 34.0;
         game.player.y = 18.0;
     }
+    // DEWDROP_DUCK=1 - stage an adopted duck by the pen (same as the
+    // window's dump path)
+    if std::env::var("DEWDROP_DUCK").is_ok() {
+        use dewdrop_core::session::npcs::Critter;
+        if game.loc != "marys_farm" {
+            game.loc = "marys_farm";
+            let (map, npcs, critters) = game.worlds.remove("marys_farm").unwrap();
+            game.worlds.insert(
+                "farm",
+                (
+                    std::mem::replace(&mut game.map, map),
+                    std::mem::replace(&mut game.npcs, npcs),
+                    std::mem::replace(&mut game.critters, critters),
+                ),
+            );
+        }
+        game.gold = game.gold.saturating_sub(1500);
+        game.flags.insert("mary_duck".to_string());
+        game.critters.push(Critter::chick(5, 0, 29.5, 23.5));
+        game.player.x = 29.5;
+        game.player.y = 21.5;
+    }
     game.speed = opts.game_speed;
     let mut view = View::new(art);
     view.zoom = opts.zoom;

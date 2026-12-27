@@ -186,6 +186,30 @@ fn dump_frame(args: &[String]) -> ! {
         game.player.y = 18.0;
         game.player.facing = dewdrop_core::session::Dir::Up;
     }
+    // DEWDROP_DUCK=1 - stage an adopted duck by the pen on Mary's Farm:
+    // swaps worlds if needed, spends the 1,500g, flags it, spawns the
+    // duckling, and stands the player at the pen
+    if std::env::var("DEWDROP_DUCK").is_ok() {
+        use dewdrop_core::session::npcs::Critter;
+        if game.loc != "marys_farm" {
+            game.loc = "marys_farm";
+            let (map, npcs, critters) = game.worlds.remove("marys_farm").unwrap();
+            game.worlds.insert(
+                "farm",
+                (
+                    std::mem::replace(&mut game.map, map),
+                    std::mem::replace(&mut game.npcs, npcs),
+                    std::mem::replace(&mut game.critters, critters),
+                ),
+            );
+        }
+        game.gold = game.gold.saturating_sub(1500);
+        game.flags.insert("mary_duck".to_string());
+        game.critters.push(Critter::chick(5, 0, 29.5, 23.5));
+        game.player.x = 29.5;
+        game.player.y = 21.5;
+        game.player.facing = dewdrop_core::session::Dir::Down;
+    }
     // DEWDROP_POS=x,y - place the player anywhere (applies after the
     // other staging envs, so it can reposition inside a swapped world)
     if let Ok(v) = std::env::var("DEWDROP_POS") {

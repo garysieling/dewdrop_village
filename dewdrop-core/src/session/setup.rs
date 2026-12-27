@@ -494,6 +494,9 @@ fn marys_farm_map() -> Map {
     }
     // a wood shed for Ria's supplies
     map.add(StructKind::Coop, 34, 4, 6, 4);
+    // the duck pen on the grass above the lake - adopt a duck here
+    // (answers-farming-chickens.jpg: 1,500 gold)
+    map.add(StructKind::DuckPen, 27, 19, 4, 3);
 
     // fences on the dead edges; the east edge is the gate back to the
     // player's farm (rows 16-20 stay open)

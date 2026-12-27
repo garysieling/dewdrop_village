@@ -191,5 +191,5 @@ marked. Characters without an explicit flag are noted as unconfirmed
   logged next morning. Player seed box (farm crate) is a free stash
   swap, unrelated to the unimplemented town villager swap box.
 - Gold sources/sinks and full price tables: see the economy sync note
-  in `design/INDEX.md`. Duck adoption at Mary's Farm (1500g) is
-  pending - filed as issue #44.
+  in `design/INDEX.md`. Duck adoption at Mary's Farm (1500g, one-time)
+  is implemented - the DuckPen by the lake (`mary_duck` flag, #44).

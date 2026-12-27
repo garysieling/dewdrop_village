@@ -53,6 +53,9 @@ pub enum StructKind {
     Mailbox,
     /// Bia's storage barn - the first buildable (answers-player-start)
     Barn,
+    /// Mary's duck pen by the fishing lake - adopt a duck for 1,500g
+    /// (answers-farming-chickens.jpg)
+    DuckPen,
 }
 
 /// A placed structure: a tile-aligned footprint. All are solid for now.
