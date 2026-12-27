@@ -294,7 +294,7 @@ fn dump_frame(args: &[String]) -> ! {
 /// design's default farmer).
 #[cfg(not(target_arch = "wasm32"))]
 fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
-    use minifb::Key;
+    use minifb::{Key, MouseButton, MouseMode};
     const KEYS: &[(Key, char)] = &[
         (Key::A, 'a'), (Key::B, 'b'), (Key::C, 'c'), (Key::D, 'd'), (Key::E, 'e'),
         (Key::F, 'f'), (Key::G, 'g'), (Key::H, 'h'), (Key::I, 'i'), (Key::J, 'j'),
@@ -312,6 +312,7 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
     let mut sel = 0usize; // 0 = name row, then the look slots
     let rows = LOOK_OPTIONS.len() + 1;
     let mut f = 0u64;
+    let mut mouse_was_down = false;
     while win.is_open() {
         if win.is_key_pressed(Key::Enter, minifb::KeyRepeat::No)
             || win.is_key_pressed(Key::Escape, minifb::KeyRepeat::No)
@@ -345,6 +346,67 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
             }
         }
 
+        // mouse: click a row to select it, its < > buttons to cycle,
+        // or a palette swatch to pick a color directly
+        let (mw, mh) = win.get_size();
+        let (bx, by) = win
+            .get_mouse_pos(MouseMode::Clamp)
+            .map(|(mx, my)| {
+                (
+                    (mx * w as f32 / mw.max(1) as f32) as i32,
+                    (my * h as f32 / mh.max(1) as f32) as i32,
+                )
+            })
+            .unwrap_or((-1, -1));
+        let down = win.get_mouse_down(MouseButton::Left) && bx >= 0;
+        if down && !mouse_was_down {
+            // palette swatches first - they float over the row area
+            let mut swatch_hit = false;
+            if sel > 0 && matches!(sel - 1, 4 | 5 | 7 | 8) {
+                let ps = sel - 1;
+                let pal_slot = if ps <= 5 { 5 } else { 8 };
+                let pal = client::palette_rgb(pal_slot);
+                for (ci, _) in pal.iter().enumerate() {
+                    let sx = 430 + ci as i32 * 24;
+                    if (sx - 1..=sx + 19).contains(&bx) && (62..=84).contains(&by) {
+                        *look_slot(&mut look, pal_slot) = ci as u8;
+                        sel = if pal_slot == 5 { 6 } else { 9 };
+                        swatch_hit = true;
+                        break;
+                    }
+                }
+            }
+            if !swatch_hit {
+                'rows: for i in 0..rows {
+                    let y = 58 + i as i32 * 24;
+                    if !(y - 5..=y + 18).contains(&by) {
+                        continue;
+                    }
+                    if i > 0 {
+                        let value = look_value(&look, i - 1);
+                        let vend = 130 + client::text::text_w(value) * 2 + 8;
+                        if (vend..=vend + 17).contains(&bx) {
+                            let n = LOOK_OPTIONS[i - 1];
+                            let cur = look_slot(&mut look, i - 1);
+                            *cur = (*cur + n - 1) % n;
+                            sel = i;
+                            break 'rows;
+                        }
+                        if (vend + 22..=vend + 39).contains(&bx) {
+                            let n = LOOK_OPTIONS[i - 1];
+                            let cur = look_slot(&mut look, i - 1);
+                            *cur = (*cur + 1) % n;
+                            sel = i;
+                            break 'rows;
+                        }
+                    }
+                    sel = i;
+                    break;
+                }
+            }
+        }
+        mouse_was_down = down;
+
         // draw the screen
         let mut b = Buffer::filled(w, h, 26, 40, 30);
         b.rect(0, h as i32 - 40, w as i32, 40, 36, 52, 36);
@@ -365,9 +427,23 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
                 let caret = if f / 30 % 2 == 0 { "_" } else { "" };
                 format!("{}{}", name, caret)
             } else {
-                format!("< {} >", look_value(&look, i - 1))
+                look_value(&look, i - 1).to_string()
             };
             client::text::text_sh(&mut b, 130, y, 2, rgb, &value);
+            // < > cycle buttons beside the value - clickable like the
+            // color swatches below
+            if i > 0 {
+                let vend = 130 + client::text::text_w(&value) * 2 + 8;
+                for (bi, arrow) in ["<", ">"].iter().enumerate() {
+                    let bx = vend + bi as i32 * 22;
+                    b.rect(bx, y - 3, 18, 16, 52, 60, 48);
+                    b.rect(bx, y - 3, 18, 1, 90, 100, 84);
+                    b.rect(bx, y + 12, 18, 1, 90, 100, 84);
+                    b.rect(bx, y - 3, 1, 16, 90, 100, 84);
+                    b.rect(bx + 17, y - 3, 1, 16, 90, 100, 84);
+                    client::text::text_sh(&mut b, bx + 6, y, 1, rgb, arrow);
+                }
+            }
         }
         // the paper doll, walking in place
         let fr = (f / 12 % 4) as u8;
@@ -409,7 +485,7 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
             }
         }
         client::text::text_sh(&mut b, 24, h as i32 - 28, 2, (200, 208, 190),
-            "ARROWS CHOOSE - TYPE YOUR NAME - ENTER STARTS");
+            "CLICK OR USE ARROWS - TYPE YOUR NAME - ENTER STARTS");
         let _ = win.update_with_buffer(&client::to_u32(&b), w, h);
         f += 1;
     }
@@ -535,7 +611,9 @@ fn window(args: &[String]) {
         if win.is_key_pressed(Key::Escape, minifb::KeyRepeat::No) {
             game.command(Command::CancelApproach);
         }
-        if win.is_key_pressed(Key::E, minifb::KeyRepeat::No) {
+        if win.is_key_pressed(Key::T, minifb::KeyRepeat::No)
+            || win.is_key_pressed(Key::E, minifb::KeyRepeat::No)
+        {
             game.command(Command::Talk);
         }
         if win.is_key_pressed(Key::F, minifb::KeyRepeat::No) {

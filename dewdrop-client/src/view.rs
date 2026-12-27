@@ -409,20 +409,25 @@ impl View {
             }
         }
 
-        // name tags over the villagers + the player's picked name
+        // name tags over the villagers + the player's picked name -
+        // scale-2 text floating just above each sprite's head
         let z = self.zoom.max(0.05);
-        let name_at = |out: &mut Buffer, wx: f32, wy: f32, spr_h: i32, name: &str| {
+        let name_at = |out: &mut Buffer, wx: f32, wy: f32, spr_h: i32, name: &str| -> i32 {
             let sx = ((wx * TILE as f32 - self.cam_x) * z) as i32;
-            let sy = ((wy * TILE as f32 - self.cam_y) * z) as i32 - spr_h - 10;
-            text::text_sh(out, sx - text::text_w(name) / 2, sy, 1, (250, 246, 230), name);
+            let feet = ((wy * TILE as f32 - self.cam_y) * z) as i32;
+            let head = feet - ((spr_h - 2) as f32 * z) as i32;
+            let ny = head - 13; // 3px gap over the 10px-tall text
+            let w2 = text::text_w(name) * 2;
+            text::text_sh(out, sx - w2 / 2, ny, 2, (250, 246, 230), name);
+            ny
         };
         for n in &m.npcs {
-            name_at(&mut out, n.x, n.y, 20, n.name);
+            let ny = name_at(&mut out, n.x, n.y, 20, n.name);
             // heart tags over sweethearts: pink while dating, gold once
             // engaged (10+ stars), both hearts when married
             if n.dating || n.married || n.engaged {
                 let hx = ((n.x * TILE as f32 - self.cam_x) * z) as i32 + 6;
-                let hy = ((n.y * TILE as f32 - self.cam_y) * z) as i32 - 34;
+                let hy = ny - 5;
                 let pink = n.dating && !n.engaged;
                 let gold = n.engaged || n.married;
                 let gold_dx = if pink { -4 } else { 0 };
