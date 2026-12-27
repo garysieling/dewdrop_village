@@ -106,6 +106,9 @@ pub struct Map {
     pub exits: Vec<Exit>,
     /// planted crops: soil tile -> crop state
     pub crops: crate::engine::det::HashMap<(i32, i32), Crop>,
+    /// Gathered tiles regrowing: tile -> day they yield again
+    /// (ranch.rs) - per-map, like crops
+    pub regrow: crate::engine::det::HashMap<(i32, i32), u64>,
     /// The playable tile rect (x0, y0, x1, y1), exclusive - the fence
     /// line. Tiles outside still render (the tree line beyond the
     /// fence) but are solid, so dead edges never dead-end against an
@@ -122,6 +125,7 @@ impl Map {
             structures: Vec::new(),
             exits: Vec::new(),
             crops: crate::engine::det::HashMap::default(),
+            regrow: crate::engine::det::HashMap::default(),
             bounds: (0, 0, w, h),
         }
     }

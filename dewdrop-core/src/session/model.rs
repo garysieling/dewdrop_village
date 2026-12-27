@@ -46,9 +46,19 @@ pub struct CritterView {
     pub y: f32,
     pub facing: Dir,
     pub moving: bool,
-    /// 0 = hen; 1-4 = the player's pet species
+    /// 0 = chicken, 5 = duck; 1-4 = the player's pet species
     pub kind: u8,
     pub variant: u8,
+    /// Livestock only: all grown up (lays eggs) vs still a chick
+    pub grown: bool,
+}
+
+/// An item lying in the world, waiting to be picked up.
+#[derive(Debug, Clone)]
+pub struct GroundItemView {
+    pub x: f32,
+    pub y: f32,
+    pub kind: ItemKind,
 }
 
 /// A planted crop on a soil tile, as drawn.
@@ -82,7 +92,7 @@ pub struct PlayerView {
     /// Their chosen appearance - indices into the client's look tables
     pub look: Look,
     /// The gift satchel (item, count) - G gives the held slot
-    pub bag: Vec<(ItemKind, u8)>,
+    pub bag: Vec<(ItemKind, u16)>,
     /// Which bag slot Give hands over
     pub held: usize,
 }
@@ -108,8 +118,10 @@ pub struct UiModel {
     pub structures: Vec<StructView>,
     pub exits: Vec<Exit>,
     pub npcs: Vec<NpcView>,
-    /// The coop hens and other critters on this map
+    /// The coop hens, pets and other critters on this map
     pub critters: Vec<CritterView>,
+    /// Items lying in the world (eggs, forage) - walk over to pick up
+    pub ground_items: Vec<GroundItemView>,
     /// Talk transcripts, oldest first (day-prefixed lines)
     pub talk_log: Vec<String>,
     /// A scripted scene waiting on an answer: (prompt, options) - the

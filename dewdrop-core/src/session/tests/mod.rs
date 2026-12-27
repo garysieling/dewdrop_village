@@ -4,6 +4,7 @@
 mod events;
 mod farm;
 mod gifts;
+mod livestock;
 mod map;
 mod marriage;
 mod npcs;

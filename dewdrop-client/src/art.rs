@@ -46,8 +46,12 @@ pub struct Art {
     /// strip - built once so `npc_frame` can hand out references.
     /// Per look: 4 facings x [stand, step]
     pub npc_figs: Vec<[[Buffer; 2]; 4]>,
-    /// The coop hens: [stand, step]
+    /// The coop chickens [stand, step]
     pub critter: [Buffer; 2],
+    /// A chick - smaller and yellower than the hen
+    pub chick: [Buffer; 2],
+    /// A duck (Mary's farm, #25) - white body, orange bill
+    pub duck: [Buffer; 2],
     /// Generated pet sprites `pets[kind][variant]` (kind 0 unused, kinds
     /// 1-4 = parrot/dog/cat/horse per `Look::pet`). Missing slots fall
     /// back to the procedural `pet_sprite`.
@@ -308,6 +312,8 @@ impl Art {
                 })
                 .collect(),
             critter: [sprite_chicken(false), sprite_chicken(true)],
+            chick: [sprite_chick(false), sprite_chick(true)],
+            duck: [sprite_duck(false), sprite_duck(true)],
         }
     }
 
@@ -696,7 +702,7 @@ const NPC_LOOKS: &[((u8, u8, u8), (u8, u8, u8))] = &[
 // retrodiffusion batch (#8) replaces them, and define the sizes the real
 // sprites should roughly match.
 
-fn ellipse(b: &mut Buffer, cx: i32, cy: i32, rx: i32, ry: i32, r: u8, g: u8, v: u8) {
+pub(crate) fn ellipse(b: &mut Buffer, cx: i32, cy: i32, rx: i32, ry: i32, r: u8, g: u8, v: u8) {
     for y in cy - ry..=cy + ry {
         for x in cx - rx..=cx + rx {
             let dx = (x - cx) as f32 / rx.max(1) as f32;
@@ -1072,6 +1078,36 @@ fn sprite_chicken(step: bool) -> Buffer {
         b.set(6, 8, 230, 150, 40);
     } else {
         b.rect(4, 8, 3, 1, 230, 150, 40);
+    }
+    b
+}
+
+/// A chick: a small yellow puff with a tiny beak.
+fn sprite_chick(step: bool) -> Buffer {
+    let mut b = Buffer::new(8, 7);
+    ellipse(&mut b, 4, 4, 3, 3, 250, 220, 120); // downy body
+    ellipse(&mut b, 6, 2, 2, 2, 250, 220, 120); // head
+    b.set(8, 3, 230, 150, 40); // beak
+    b.set(6, 2, 30, 30, 30); // eye
+    if step {
+        b.set(2, 6, 230, 150, 40);
+        b.set(5, 6, 230, 150, 40);
+    }
+    b
+}
+
+/// A duck: white body, green head, orange bill.
+fn sprite_duck(step: bool) -> Buffer {
+    let mut b = Buffer::new(12, 10);
+    ellipse(&mut b, 6, 6, 5, 3, 245, 246, 240); // body
+    ellipse(&mut b, 9, 3, 2, 2, 90, 160, 90); // green head
+    b.set(11, 4, 230, 150, 40); // bill
+    b.set(9, 3, 30, 30, 30); // eye
+    if step {
+        b.set(3, 9, 230, 150, 40);
+        b.set(7, 9, 230, 150, 40);
+    } else {
+        b.rect(4, 9, 4, 1, 230, 150, 40);
     }
     b
 }
