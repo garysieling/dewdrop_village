@@ -272,6 +272,7 @@ pub fn try_stray(game: &mut Game) -> bool {
     }
     game.pending_choice = Some(PendingChoice {
         kind: ChoiceKind::PetName,
+        scene: 0,
         npc: u8::MAX,
         prompt: "A friendly stray is watching you. What should we call it?"
             .to_string(),
