@@ -707,8 +707,9 @@ pub fn give(game: &mut super::Game) {
     super::events::after_gift(game, i, item);
 }
 
-/// A farm animal - amble-only, no friendship or lines. The coop's hens
-/// (map-1-farm.jpg) give the farm some life before ranching exists.
+/// A farm animal - amble-only, no friendship or lines. The coop's
+/// chickens (map-1-farm.jpg, answers-farming-chickens.jpg) start as
+/// chicks, grow up, and lay eggs when happy; pets follow the player.
 pub struct Critter {
     pub x: f32,
     pub y: f32,
@@ -718,11 +719,38 @@ pub struct Critter {
     pub ay: f32,
     pub target: Option<(f32, f32)>,
     pub moving: bool,
-    /// 0 = hen; 1 parrot, 2 dog, 3 cat, 4 horse - the picker's pet, which
-    /// follows the player across worlds
+    /// 0 = chicken, 5 = duck (Mary's farm, #25); 1 parrot, 2 dog,
+    /// 3 cat, 4 horse - the picker's pet, which follows the player
+    /// across worlds
     pub kind: u8,
     /// The picker's breed/color choice within the species
     pub variant: u8,
+    /// Days since hatching - livestock only; `CHICK_GROW_DAYS` to adult
+    pub age_days: u64,
+    /// 0-100 - pets and handling cheer them, they sag overnight; below
+    /// `LAY_MOOD` an adult refuses to lay
+    pub mood: u8,
+    /// The day they were last petted (one cheer per day)
+    pub petted_day: u64,
+}
+
+/// Days a chick needs to grow into a laying adult.
+pub const CHICK_GROW_DAYS: u64 = 3;
+/// Mood an adult needs to lay an egg.
+pub const LAY_MOOD: u8 = 30;
+/// Mood a pet/handling gives, once per day.
+pub const PET_MOOD: u8 = 25;
+/// Mood every livestock loses overnight.
+pub const MOOD_DECAY: u8 = 20;
+
+/// Is this critter a follow-me pet (kinds 1-4) rather than livestock?
+pub fn is_pet(kind: u8) -> bool {
+    (1..=4).contains(&kind)
+}
+
+/// Is this critter farm livestock (chicken/duck) rather than a pet?
+pub fn is_livestock(kind: u8) -> bool {
+    kind == 0 || kind == 5
 }
 
 impl Critter {
@@ -731,7 +759,22 @@ impl Critter {
         Critter {
             x, y, facing: Dir::Down, ax: x, ay: y,
             target: None, moving: false, kind, variant,
+            age_days: 0, mood: 100, petted_day: 0,
         }
+    }
+
+    /// A chick or duckling: young livestock that grows and lays later.
+    pub fn chick(kind: u8, variant: u8, x: f32, y: f32) -> Critter {
+        Critter {
+            x, y, facing: Dir::Down, ax: x, ay: y,
+            target: None, moving: false, kind, variant,
+            age_days: 0, mood: 60, petted_day: 0,
+        }
+    }
+
+    /// All grown up - lays eggs (when happy) instead of being a chick.
+    pub fn grown(&self) -> bool {
+        self.age_days >= CHICK_GROW_DAYS
     }
 }
 
@@ -751,20 +794,12 @@ pub fn interior_occupants(key: &str) -> Option<&'static [(u8, f32, f32)]> {
     }
 }
 
-/// The farm's chickens by the coop door.
+/// The farm's chickens by the coop door - the design's two chicks.
 pub fn farm_critters() -> Vec<Critter> {
-    let c = |x: f32, y: f32| Critter {
-        x,
-        y,
-        facing: Dir::Down,
-        ax: x,
-        ay: y,
-        target: None,
-        moving: false,
-        kind: 0,
-        variant: 0,
-    };
-    vec![c(9.0, 19.5), c(11.5, 21.5), c(7.5, 22.0)]
+    vec![
+        Critter::chick(0, 0, 9.0, 19.5),
+        Critter::chick(0, 1, 11.5, 21.5),
+    ]
 }
 
 /// One frame of hen life - the same wander as villagers but slower and
@@ -775,7 +810,7 @@ pub fn step_critters(game: &mut super::Game) {
     const HEN_ODDS: f32 = 1.0 / 90.0;
     const HEN_RANGE: i32 = 2;
     for i in 0..game.critters.len() {
-        let pet = game.critters[i].kind != 0;
+        let pet = is_pet(game.critters[i].kind);
         if pet {
             // a pet's home is its person - chase when beyond heel range
             let (px, py) = (game.player.x, game.player.y);

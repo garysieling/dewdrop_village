@@ -72,7 +72,7 @@ pub fn sellable(k: ItemKind) -> bool {
 
 /// Merge `count` of `item` into a (item, count) list - the shipping
 /// manifest and the seed-box stash share the shape.
-pub fn merge_stack(list: &mut Vec<(ItemKind, u8)>, item: ItemKind, count: u8) {
+pub fn merge_stack(list: &mut Vec<(ItemKind, u16)>, item: ItemKind, count: u16) {
     if let Some(s) = list.iter_mut().find(|s| s.0 == item) {
         s.1 += count;
     } else {

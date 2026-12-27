@@ -147,6 +147,8 @@ pub fn new_seeded(seed: u64) -> Game {
             has_bed: false,
             seed_box: Vec::new(),
         },
+        ground_items: Vec::new(),
+        coop_upgraded: false,
         frame: 0,
         tick_of_day: 0,
         day: 1,

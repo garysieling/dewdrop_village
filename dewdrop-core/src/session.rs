@@ -8,6 +8,7 @@ pub mod map;
 pub mod model;
 pub mod npcs;
 pub mod probe;
+pub mod ranch;
 pub mod setup;
 pub mod shops;
 pub mod weather;
@@ -16,7 +17,7 @@ pub mod weather;
 pub mod tests;
 
 pub use map::{Crop, CropKind, Exit, Ground, Map, StructKind, Structure};
-pub use model::{CropView, CritterView, NpcView, PlayerView, StructView, UiModel};
+pub use model::{CropView, CritterView, GroundItemView, NpcView, PlayerView, StructView, UiModel};
 pub use npcs::{ItemKind, Npc};
 pub use weather::{Season, Weather};
 pub use events::PendingChoice;
@@ -181,14 +182,14 @@ pub struct Player {
     pub name: String,
     pub look: Look,
     /// The gift satchel: (item, count) slots
-    pub bag: Vec<(ItemKind, u8)>,
+    pub bag: Vec<(ItemKind, u16)>,
     /// Which bag slot a Give hands over
     pub held: usize,
     /// Rin's double bed - a marriage requirement (marriage.jpg)
     pub has_bed: bool,
     /// The "supply seed" crate stash: (seed item, count) - a free
     /// deposit/withdraw point by the farmhouse
-    pub seed_box: Vec<(ItemKind, u8)>,
+    pub seed_box: Vec<(ItemKind, u16)>,
 }
 
 /// The authoritative world state.
@@ -232,7 +233,12 @@ pub struct Game {
     pub requests: Vec<shops::Request>,
     /// The shipping crate's overnight manifest: (item, count) - sells
     /// at midnight for `shops::sell_price` (answers-selling.jpg)
-    pub shipments: Vec<(ItemKind, u8)>,
+    pub shipments: Vec<(ItemKind, u16)>,
+    /// Items lying in the world to pick up (eggs, future forage) -
+    /// each tagged with the world it was found in
+    pub ground_items: Vec<ranch::GroundItem>,
+    /// Bia's coop upgrade bought (1,000 gold + 400 wood, once)
+    pub coop_upgraded: bool,
     /// World-gen and event randomness - never OS entropy
     pub rng: Rng,
     /// Overworld spots for villagers currently inside a home interior -
@@ -273,10 +279,12 @@ impl Game {
                 ));
             }
             shops::settle_shipments(self);
+            ranch::day_roll(self);
             // sleep fills the meter (a spouse's kiss tops it up later)
             self.player.energy = MAX_ENERGY;
         }
         self.step_player();
+        ranch::collect_drops(self);
         npcs::step(self);
         npcs::step_critters(self);
         self.check_exit();
@@ -635,6 +643,17 @@ impl Game {
                     moving: c.moving,
                     kind: c.kind,
                     variant: c.variant,
+                    grown: c.grown(),
+                })
+                .collect(),
+            ground_items: self
+                .ground_items
+                .iter()
+                .filter(|d| d.loc == self.loc)
+                .map(|d| model::GroundItemView {
+                    x: d.x,
+                    y: d.y,
+                    kind: d.item,
                 })
                 .collect(),
             talk_log: self.talk_log.clone(),
@@ -727,6 +746,38 @@ impl Game {
         for &(item, count) in &self.shipments {
             mix(item as u64);
             mix(count as u64 | 0x200);
+        }
+        mix(self.coop_upgraded as u64);
+        let mut drops: Vec<(u64, u64, u64)> = self
+            .ground_items
+            .iter()
+            .map(|d| (d.x.to_bits() as u64, d.y.to_bits() as u64, d.item as u64))
+            .collect();
+        drops.sort();
+        for (x, y, k) in drops {
+            mix(x);
+            mix(y);
+            mix(k | 0x300);
+        }
+        // the current map's regrow table - parked maps keep theirs
+        let mut regrow: Vec<(i32, i32, u64)> = self
+            .map
+            .regrow
+            .iter()
+            .map(|(&t, &d)| (t.0, t.1, d))
+            .collect();
+        regrow.sort();
+        for (x, y, d) in regrow {
+            mix(x as u64);
+            mix(y as u64);
+            mix(d | 0x400);
+        }
+        for c in &self.critters {
+            mix(c.kind as u64);
+            mix(c.variant as u64);
+            mix(c.age_days);
+            mix(c.mood as u64);
+            mix(c.petted_day);
         }
         for (i, g) in self.map.grounds.iter().enumerate() {
             if i % 37 == 0 {

@@ -14,7 +14,7 @@ fn beside(g: &mut Game, i: usize) {
     g.player.y = g.npcs[i].y;
 }
 
-fn hold(g: &mut Game, item: ItemKind, count: u8) {
+fn hold(g: &mut Game, item: ItemKind, count: u16) {
     g.player.bag = vec![(item, count)];
     g.player.held = 0;
 }

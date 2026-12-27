@@ -4,7 +4,7 @@
 
 use dewdrop_core::engine::Buffer;
 use dewdrop_core::session::*;
-use super::art::Art;
+use super::art::{ellipse, Art};
 use super::draw::tile_jitter;
 use super::text;
 
@@ -184,6 +184,20 @@ impl View {
             }
         }
 
+        // ground items: eggs and finds - a small marker per kind
+        for it in &m.ground_items {
+            let ix = (it.x * TILE as f32) as i32;
+            let iy = (it.y * TILE as f32) as i32;
+            let (r, g, b) = match it.kind {
+                dewdrop_core::session::ItemKind::Egg
+                | dewdrop_core::session::ItemKind::EggSilver
+                | dewdrop_core::session::ItemKind::EggGold
+                | dewdrop_core::session::ItemKind::EggPurple => (245, 244, 236),
+                _ => (210, 190, 140),
+            };
+            ellipse(&mut world, ix + 8, iy + 10, 3, 2, r, g, b);
+        }
+
         // structures, sorted bottom-up so taller sprites overlap right
         let mut order: Vec<usize> = (0..m.structures.len()).collect();
         order.sort_by_key(|&i| (m.structures[i].y + m.structures[i].h, m.structures[i].x));
@@ -214,13 +228,15 @@ impl View {
         let pet_buf = m
             .critters
             .iter()
-            .find(|c| c.kind != 0)
+            .find(|c| (1..=4).contains(&c.kind))
             .map(|c| self.art.pet_sprite(c.kind, c.variant, c.facing));
         for c in &m.critters {
-            let spr = if c.kind == 0 {
-                &self.art.critter[if c.moving { (m.tick_of_day / 8) % 2 } else { 0 } as usize]
-            } else {
-                pet_buf.as_ref().unwrap()
+            let spr = match c.kind {
+                // livestock: chick vs grown, chicken vs duck
+                0 if !c.grown => &self.art.chick[0],
+                0 => &self.art.critter[if c.moving { (m.tick_of_day / 8) % 2 } else { 0 } as usize],
+                5 => &self.art.duck[if c.moving { (m.tick_of_day / 8) % 2 } else { 0 } as usize],
+                _ => pet_buf.as_ref().unwrap_or(&self.art.critter[0]),
             };
             let dx = (c.x * TILE as f32) as i32 - spr.width as i32 / 2;
             let dy = (c.y * TILE as f32) as i32 - spr.height as i32;

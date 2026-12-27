@@ -16,7 +16,7 @@ fn beside(g: &mut Game, i: usize) {
 }
 
 /// Make `item` the only thing in the bag, held.
-fn hold(g: &mut Game, item: ItemKind, count: u8) {
+fn hold(g: &mut Game, item: ItemKind, count: u16) {
     g.player.bag = vec![(item, count)];
     g.player.held = 0;
 }

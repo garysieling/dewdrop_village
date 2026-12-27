@@ -40,7 +40,7 @@ pub fn crop_to_item(k: CropKind) -> ItemKind {
 }
 
 /// Add `count` of `item` to the satchel, merging into an existing slot.
-fn bag_add(bag: &mut Vec<(ItemKind, u8)>, item: ItemKind, count: u8) {
+fn bag_add(bag: &mut Vec<(ItemKind, u16)>, item: ItemKind, count: u16) {
     if let Some(s) = bag.iter_mut().find(|s| s.0 == item) {
         s.1 += count;
     } else {
@@ -50,7 +50,7 @@ fn bag_add(bag: &mut Vec<(ItemKind, u8)>, item: ItemKind, count: u8) {
 
 /// Remove the held slot entirely and fix `held` (same pattern as
 /// `npcs::give` when a stack runs out).
-fn take_held(game: &mut Game) -> Option<(ItemKind, u8)> {
+fn take_held(game: &mut Game) -> Option<(ItemKind, u16)> {
     let held = game.player.held;
     let slot = game.player.bag.get(held).copied()?;
     game.player.bag.remove(held);
@@ -98,7 +98,13 @@ impl Game {
             self.seed_box_swap();
             return;
         }
+        // gatherables and the coop upgrade live next door in ranch
+        if super::ranch::interact_structure(self, t) {
+            return;
+        }
         if self.map.ground(t.0, t.1) != Ground::Soil {
+            // nothing to work underfoot - maybe a chicken wants pets
+            super::ranch::try_pet(self);
             return;
         }
         match self.map.crops.get(&t) {
