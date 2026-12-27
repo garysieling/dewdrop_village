@@ -75,6 +75,7 @@ impl View {
             StructKind::Fence => &art.fence,
             StructKind::PetBowl => &art.pet_bowl,
             StructKind::SeedBox => &art.seed_box,
+            StructKind::ShipBox => &art.ship_box,
             StructKind::Bush => &art.bush,
             StructKind::Gate => &art.gate,
             StructKind::Shop => &art.shop,
@@ -156,7 +157,9 @@ impl View {
             }
         }
 
-        // crops on their soil tiles: seedling -> sprout -> ripe bulb
+        // crops on their soil tiles: seedling -> sprout -> ripe bulb.
+        // Unwatered crops draw duller (they die at midnight); the ripe
+        // accent tints by kind - parsnip orange, flower pink.
         for c in &m.crops {
             let cx = c.x * TILE + TILE / 2;
             let by = c.y * TILE + TILE - 3; // rooted at the tile bottom
@@ -165,9 +168,19 @@ impl View {
                 2 => (4, 6, false),
                 _ => (6, 9, true),
             };
-            world.rect(cx - w / 2, by - h, w, h, 70, 160, 70);
+            let (mut r, mut g, mut b) = (70, 160, 70);
+            if !c.watered {
+                r -= 25;
+                g -= 45;
+                b -= 20;
+            }
+            world.rect(cx - w / 2, by - h, w, h, r, g, b);
             if ripe {
-                world.rect(cx - 3, by - h - 4, 6, 5, 226, 140, 64);
+                let (ar, ag, ab) = match c.kind {
+                    dewdrop_core::session::CropKind::Parsnip => (226, 140, 64),
+                    dewdrop_core::session::CropKind::Flower => (226, 120, 190),
+                };
+                world.rect(cx - 3, by - h - 4, 6, 5, ar, ag, ab);
             }
         }
 

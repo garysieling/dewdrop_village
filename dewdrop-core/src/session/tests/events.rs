@@ -24,6 +24,7 @@ fn energy_drains_on_work_and_refills_at_sleep() {
     let mut g = Game::new_seeded(1);
     assert_eq!(g.player.energy, MAX_ENERGY);
     // face a soil tile and plant - work costs WORK_COST
+    hold(&mut g, ItemKind::ParsnipSeed, 5);
     g.player.x = 32.0;
     g.player.y = 11.5;
     g.player.facing = Dir::Down;
