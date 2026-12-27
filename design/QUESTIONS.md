@@ -29,7 +29,9 @@ in the new `answers-*.jpg` pages (see `INDEX.md`).
 - [x] Do you water crops using the well? Every day?
 - [x] What's the "supply seed" box - where your seeds are kept?
 - [ ] The answer page says the supply seed box is in town, but Map 1 shows
-  one near your house. Are there two boxes, or which one is right?
+  one near your house. We think there are TWO boxes - the one by your house
+  is yours, and the one in town is where villagers leave seeds they don't
+  want. Is that right?
 - [x] How many chickens live in the coop? Do they lay eggs every day?
   Can you get baby chicks?
 - [x] What do you do with rocks and branches - clear them away? Use them
@@ -45,6 +47,8 @@ in the new `answers-*.jpg` pages (see `INDEX.md`).
 - [x] What shops are there? (grocery, clothes - and what's a "booth
   store"?)
 - [x] Does Haveir sell seeds too, or just food and flowers?
+- [ ] Eggs come in star colors - what are their exact names and prices?
+  (We read: regular ~20 gold, silver-star ~50, another ~70-80, purple ~100-150.)
 - [x] How do you sell your stuff - do you put it in a box? Take it to a
   shop? Have a market stall?
 - [ ] What kind of things do people ask for on the notice board? What do

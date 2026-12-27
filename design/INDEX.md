@@ -269,12 +269,16 @@ Still open or newly noticed:
    mechanics. **Bia** (builder / coop upgrades) also has no sheet yet.
 2. **Q8 and Q22 were not really answered** - the answerer asked for a better
    question on Q8, and Q22 is cut off.
-3. **Supply-seed box location conflict** - map-1-farm.jpg shows a box near
-   the house, while answers-farming-chickens.jpg says the box is in town.
+3. **Supply-seed boxes** - resolved by interpretation: there are two. The
+   crate by the farmhouse on map-1-farm.jpg is the player's own seed box;
+   the town "supply seed" box in answers-farming-chickens.jpg is the
+   villager free-swap box (unwanted seeds and items villagers don't want
+   or can't sell). Confirm with the designer if either reads wrong.
 4. **Only Olivia has friendship scenes so far** - the 3 scene pages cover
    Olivia's 2/3-star, 4-star, and 5-star beats; other NPCs have none.
 5. The wizard's "secret daughters" vs Carlee's daughters being the same
    pair (Marigold + Cleo) is still an unexplained family mystery.
 6. Crop types beyond flowers/parsnips, seasons, animal details, and exact
    shop/egg prices still need clarification; several handwritten names and
-   numbers are best-effort reads.
+   numbers are best-effort reads. Egg sale tiers are recorded with price
+   bands only - the tier names themselves are still `[?]`.
