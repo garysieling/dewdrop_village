@@ -2,47 +2,50 @@
 
 A list of questions for the person who designed Dewdrop Village. Answer on
 paper or tell a grown-up - any answer is a good answer, and "I don't know
-yet" counts! Mark a box when it's answered.
+yet" counts! Mark a box when it's answered. Checked boxes have been answered
+in the new `answers-*.jpg` pages (see `INDEX.md`).
 
 ## Really important ones
 
-- [ ] One page says **10 stars** to get married, another says **15**. Which
+- [x] One page says **10 stars** to get married, another says **15**. Which
   is right? (Or maybe: 5 stars = dating, 10 = engaged, 15 = married?)
-- [ ] Who can the player date and marry? So far marked "yes": Marigold,
+- [x] Who can the player date and marry? So far marked "yes": Marigold,
   Cleo, Jackson, Nina, Josh. What about **Lena, Olivia, Nora, Adrian**?
-- [ ] Can you marry boys AND girls, or does it matter who the player is?
-- [ ] What do you do first in the game - what's the most important thing to
+- [x] Can you marry boys AND girls, or does it matter who the player is?
+- [x] What do you do first in the game - what's the most important thing to
   build so it's fun?
 
 ## You, the player
 
-- [ ] What's the player's name - do you pick it yourself?
-- [ ] Boy or girl player, or do you get to choose?
-- [ ] What does the player look like? Can you pick hair and clothes?
+- [x] What's the player's name - do you pick it yourself?
+- [x] Boy or girl player, or do you get to choose?
+- [x] What does the player look like? Can you pick hair and clothes?
 - [ ] How should we spell your name for the title screen credit?
 
 ## Your farm (Map 1)
 
-- [ ] The pet bowl - is that for a dog or a cat? Do you get to name it?
-- [ ] What can you plant in the 3 crop fields? What do you start with?
-- [ ] Do you water crops using the well? Every day?
-- [ ] What's the "supply seed" box - where your seeds are kept?
-- [ ] How many chickens live in the coop? Do they lay eggs every day?
+- [x] The pet bowl - is that for a dog or a cat? Do you get to name it?
+- [x] What can you plant in the 3 crop fields? What do you start with?
+- [x] Do you water crops using the well? Every day?
+- [x] What's the "supply seed" box - where your seeds are kept?
+- [ ] The answer page says the supply seed box is in town, but Map 1 shows
+  one near your house. Are there two boxes, or which one is right?
+- [x] How many chickens live in the coop? Do they lay eggs every day?
   Can you get baby chicks?
-- [ ] What do you do with rocks and branches - clear them away? Use them
+- [x] What do you do with rocks and branches - clear them away? Use them
   to build stuff?
-- [ ] What's in the Meadows (the path on your map)?
-- [ ] What's in the village (the other path)?
-- [ ] You said more maps are coming - what are they? The beach? Mary's farm?
+- [x] What's in the Meadows (the path on your map)?
+- [x] What's in the village (the other path)?
+- [x] You said more maps are coming - what are they? The beach? Mary's farm?
 
 ## Money and shops
 
-- [ ] You start with 2,000 gold. How much should things cost - a seed? an
+- [x] You start with 2,000 gold. How much should things cost - a seed? an
   egg? flowers?
-- [ ] What shops are there? (grocery, clothes - and what's a "booth
+- [x] What shops are there? (grocery, clothes - and what's a "booth
   store"?)
-- [ ] Does Haveir sell seeds too, or just food and flowers?
-- [ ] How do you sell your stuff - do you put it in a box? Take it to a
+- [x] Does Haveir sell seeds too, or just food and flowers?
+- [x] How do you sell your stuff - do you put it in a box? Take it to a
   shop? Have a market stall?
 - [ ] What kind of things do people ask for on the notice board? What do
   you get for helping them - money or friendship stars?
@@ -77,7 +80,10 @@ yet" counts! Mark a box when it's answered.
   anything else, or just the mermaid ring?
 - [ ] Who is Rin? She sells the double bed - what else does she sell? How
   old is she, what's she like?
-- [ ] Who runs the clothes store and the booth store?
+- [ ] Who is Bia? She offers to build the storage barn and upgrades the
+  chicken coop - is she a villager? What does she look like?
+- [ ] Who runs the clothes store?
+- [x] Who runs the booth store? (Nora)
 
 ## Days, energy, and weather
 

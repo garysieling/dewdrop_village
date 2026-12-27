@@ -7,7 +7,7 @@ marked. Characters without an explicit flag are noted as unconfirmed
 
 ## Marriageable
 
-### Lena (20) - `chars-girls-1.jpg`
+### Lena (20) - `chars-girls-1.jpg` - can marry: yes
 - Personality: kind, supportive, easy to get friendship stars with
 - Likes: flowers, handmade art, talking
 - Dislikes: feeling lonely, soda, trash, daffodils
@@ -15,7 +15,7 @@ marked. Characters without an explicit flag are noted as unconfirmed
   leggings, bright-green sneakers
 - She's the example character on the friendship-stars page.
 
-### Olivia (19) - `chars-girls-1.jpg`
+### Olivia (19) - `chars-girls-1.jpg` - can marry: yes
 - Personality: fashionable, kinda sassy, very pretty
 - Likes: clothes, flowers, makeup, compliments, her mom
 - Dislikes: ugly things, dirt, old things, trash, fish
@@ -23,13 +23,14 @@ marked. Characters without an explicit flag are noted as unconfirmed
   sandals (in Spring)
 - Jackson likes her. Sister of Nora.
 
-### Nora (21) - `chars-girls-1.jpg`
+### Nora (21) - `chars-girls-1.jpg` - can marry: yes
 - Personality: different from others, creative, kind to EVERYONE
 - Likes: art, friends, animals, crafts (sometimes her sister Olivia)
 - Dislikes: anything that harms nature, fish, weeds/dead nature
 - Look: short dirty-blond hair down, bright-blue eyes; bright-blue dress
   with a couple of rips, worn-out gray sandals
 - Olivia's sister.
+- Runs the "booth store" Tuesday/Thursday noon-6pm (`answers-money-shops.jpg`).
 
 ### Marigold (20) - `chars-girls-2.jpg` - can marry: yes
 - Personality: brave, dangerous, a rebel
@@ -69,12 +70,29 @@ marked. Characters without an explicit flag are noted as unconfirmed
 - Dislikes: tea, flowers, talking
 - Look: black hair, black eyes; dark-blue shirt, black shoes/shorts
 
-### Adrian (20) - `chars-boys.jpg` - marriageable flag unconfirmed
+### Adrian (20) - `chars-boys.jpg` - can marry: yes
 - Personality: smart, funny, a bit of a mystery
 - Likes: math, jokes
 - Dislikes: bullies, unfair things, cats
 - Look: black hair, brown eyes; orange shirt + black shorts
 - Austin's brother. Nina likes him.
+- `answers-stars-marry.jpg` now explicitly marks Adrian marriageable.
+
+### Jerry (21) - `chars-more-2.jpg` - can marry: yes
+- Personality: kind, protective, smart
+- Likes: ingredients for medicine, helping others
+- Dislikes: random food, illness [?]
+- Look: brown hair, brown eyes, glasses; black jacket, blue pants, brown
+  leather shoes
+- New page; handwriting is hard to read, so details need confirmation.
+
+### Raina (19) - `chars-more-2.jpg` - can marry: yes
+- Personality: smart, adventurous, kind
+- Likes: nature, books, stars, friends, her mother Ria
+- Dislikes: things not perfect, stressing, conflict
+- Look: red hair in a braid, blue eyes; black dress, red leather ankle
+  boots
+- Ria's daughter.
 
 ## Can't marry
 
@@ -108,6 +126,15 @@ marked. Characters without an explicit flag are noted as unconfirmed
 - Dislikes: Marigold's weapons in the house, fish fighting(?)
 - Look: light-green hair, brown eyes; green dress + heels
 
+### Ria (33) - `chars-more-2.jpg` - can't marry
+- Personality: funny, kind, supportive
+- Likes: wood, stone, food, nature she can use to build things
+- Dislikes: fish, [?] eggs, jokes
+- Look: bright red hair in a high ponytail [?], blue eyes; leather jacket
+  over white shirt, jean shorts, black ankle boots
+- Raina's mother. New page; handwriting is hard to read, so details need
+  confirmation.
+
 ## Kids (friendship only - never dateable)
 
 ### Austin (8) - `chars-boys.jpg`
@@ -132,6 +159,9 @@ marked. Characters without an explicit flag are noted as unconfirmed
   second beach, rainy days only (marriage.jpg)
 - **Rin** - sells the double bed at "Rin's house" (marriage.jpg);
   presumably a furniture/carpenter shop
+- **Bia** - builder figure in the answer pages: offers the first storage
+  barn and upgrades the chicken coop (`answers-player-start.jpg`,
+  `answers-farming-chickens.jpg`)
 
 ## Relationship graph
 
@@ -141,4 +171,5 @@ marked. Characters without an explicit flag are noted as unconfirmed
 - Adrian -> brother of Austin; Austin's father is away in the army
 - Jackson -> likes Olivia; Nina -> likes Adrian
 - Nora <-> Olivia are sisters
+- Ria -> daughter Raina
 - Austin <-> Vivian best friends; Nina is their teacher

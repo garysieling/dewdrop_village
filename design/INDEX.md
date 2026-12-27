@@ -1,8 +1,11 @@
 # Design Index - the designer's planners
 
 The game's design is hand-written by the designer (a child) and photographed
-into `design/photos/` (12 pages, downscaled 2026-11-27 from
-`C:\Users\gary\Downloads\Photos-1-001.zip`). This file transcribes every page.
+into `design/photos/` (23 pages: the original 12 downscaled 2026-11-27 from
+`C:\Users\gary\Downloads\Photos-1-001.zip`, plus 11 unique pages downscaled
+2026-12-27 from `C:\Users\gary\Downloads\Photos-1-001 (1).zip`; two photos in
+the new zip were duplicate captures). This file indexes and transcribes every
+page, with illegible handwriting marked `[?]`.
 Her pages are the spec; open questions go in `QUESTIONS.md`.
 
 Character sheets got their own file: `npcs.md`.
@@ -32,8 +35,7 @@ Character sheets got their own file: `npcs.md`.
 - At first no one in the village knows you - talk to them and you get
   friendship stars.
 - "If you get 15 stars u can get married. [?] stars to be dating." -
-  **conflicts with the 10-star marriage rule on the mechanics pages** (see
-  QUESTIONS.md).
+  **resolved by answers-stars-marry.jpg**: 5 dating, 10 engaged, 15 married.
 
 ## friendship-stars.jpg - "How Do Friendship Stars work?"
 
@@ -48,6 +50,8 @@ Character sheets got their own file: `npcs.md`.
   - Lena, 5 stars: "Status: Single (give flowers 2 start dating!)"
   - Lena, 10 stars: "Status: Taken/dating" - "Almost can be married!!"
   - Lena, >10 stars: "Status: Married"
+- **Superseded star counts**: `answers-stars-marry.jpg` revises this to
+  5 dating, 10 engaged, 15 married.
 
 ## dating.jpg - "What happens when ur Dating?"
 
@@ -72,6 +76,9 @@ Character sheets got their own file: `npcs.md`.
 
 ## marriage.jpg - "How can you get married?"
 
+- **Star counts superseded** by `answers-stars-marry.jpg`: this page's
+  10-star engagement/marriage beats now sit at 10 engaged / 15 married;
+  the Yara ring, Rin bed, and wedding flow still apply unless contradicted.
 - Dating raises stars to 10 (display still shows only 5 filled in).
 - At 10 stars, on a **rainy day**, go to the beach, over the bridge to the
   second part of the beach, into the bushes: an old woman named **Yara**
@@ -86,6 +93,128 @@ Character sheets got their own file: `npcs.md`.
   spouse is mad and refuses to kiss you or talk to you.
 - The first two kisses with your spouse make you more energetic /
   give energy.
+
+## answers-stars-marry.jpg - "Answers To Your Questions" (Q1-Q3)
+
+- **Star ladder revised**: 5 stars = dating, 10 = engaged, 15 = married.
+  An engaged partner does not move in until the wedding, but can be kissed;
+  the page says you can't kiss while only dating.
+- **Marriageable "yes" list expanded**: Marigold, Cleo, Jackson, Nina, Josh,
+  plus Lena, Nora, Olivia, and Adrian. (Austin/Vivian remain kids.)
+- Player can marry boys or girls regardless of the player's gender, but not
+  two people at once.
+
+## answers-player-start.jpg - "Answers To Your Questions" (Q4-Q8)
+
+- First-day quest involves every villager except the wizard [?]. If the
+  player does not do it, a letter arrives in the mailbox from **Bia** offering
+  to build a small storage barn for **500 gold + 200 wood** (chop trees with
+  the axe) **+ 100 rocks** (mine with the pickaxe). This is the first thing
+  the player can build.
+- Player chooses their own name and gender.
+- Character creation can choose: hair style, hair color, clothes, clothes
+  pattern, clothes color, eye color, shoes, shoe color.
+- Q8 was not understood by the answerer: "please explain more."
+
+## answers-pets-crops.jpg - "Answers To Your Questions" (Q9-Q10)
+
+- The farm's pet bowl is for whichever pet the player picks in character
+  creation: **dog, cat, parrot, or horse**.
+  - Dog/cat: small dog house or cat bed + pet bowl.
+  - Parrot: bird perch + water bowl.
+  - Horse: stable + food/water bowl.
+- Fill the pet's food/water bowls each day rather than feeding directly.
+  Petting daily eventually gives 5 hearts; dogs are random, cats give gifts,
+  parrots give valuable feathers, and a horse can be ridden into town [?].
+- On day 11 a stray animal appears on the farm; helping it lets the player
+  choose its name, then it moves in.
+- The 3 crop fields accept any seeds. The game starts in Spring; flowers and
+  parsnips are plantable, and the player is gifted 5 parsnip seeds.
+
+## answers-farming-chickens.jpg - "Answers To Your Questions" (Q11-Q13)
+
+- Crops must be watered every day with the watering can or they die.
+- Seeds stay in the player's inventory until planted. The town "supply seed"
+  box is a free-swap box where villagers leave unwanted seeds and also leave
+  items they neither want nor want to sell.
+- The coop starts with 2 chickens as chicks; adults lay eggs daily but may
+  refuse if unhappy until the player makes it up to them.
+- **Bia** upgrades the chicken coop for 1,000 gold + 400 wood.
+- Ducks can be adopted from Mary's farm for 1,500 gold; baby chicks/eggs are
+  also connected to Haveir's store [?].
+
+## answers-maps-meadows.jpg - "Answers To Your Questions" (Q14-Q17)
+
+- Rocks and branches can be sold, but for very little; they are worth much
+  more used for building.
+- **Meadows**: pretty flowers to pick, fruit, mushrooms, and sometimes a
+  small amount of crops.
+- **Village**: stores and the homes of the villagers.
+- Future maps named: beach, Mary's Farm, village, Meadows, and woods. The
+  designer asked the implementer to design them creatively.
+
+## answers-money-shops.jpg - "Answers To Your Questions" (Q18-Q19)
+
+- Haveir sells seeds for 10-70 gold and will also buy food, plants, and
+  seeds.
+- Flowers cost around 5 gold; the girls like them, the boys do not.
+- Eggs cannot be bought; they come from chickens. Approximate sale prices:
+  regular egg 20 gold, silver-star egg 50 gold, another egg tier 70-80 gold,
+  purple-star egg 100-150 gold [? exact tier names].
+- There will be 2 grocery stores competing to be best; the second is a
+  "Harrow's"-named store [?]. A candy store is also planned.
+- **Booth store**: run by **Nora**; appears Tuesday and Thursday, noon-6pm;
+  sells random exotic things from a cart pulled by a pink cow.
+
+## answers-selling.jpg - "Answers To Your Questions" (Q20-Q22)
+
+- Haveir sells seeds too, and buys/sells fruit, veggies, food, and seeds.
+- The player can sell by putting items in the farm box overnight (it shows
+  earnings the next morning) or by selling directly at a shop.
+- Q22 begins on the page but is cut off / unfinished; the notice-board
+  request questions remain open.
+
+## friendship-olivia-part2.jpg - "Friendship Stars Series Part 2 - Olivia"
+
+- Tail of the Olivia 3-star necklace scene: returning the necklace gets a
+  blush/hug and thanks; the rude option makes Olivia angry and costs a
+  friendship star.
+- **Olivia 4 stars**: a note invites the player to the woods at 3:00pm.
+  Olivia is there with her camera and wants to take selfies/photos together,
+  including pictures with a horse. Dialogue is partly legible; outcomes
+  include a happy photo result and a warning to check something tomorrow
+  [?].
+- The page begins an "Olivia: 5 stars" section at the bottom but has no
+  usable content there.
+
+## friendship-olivia-part3.jpg - "Friendship Stars Series Part 3 - Olivia"
+
+- **Olivia 5 stars**: in the morning she appears at the player's door and
+  invites them to **Sweet Treat** dessert shop around 4pm for cake/a
+  cupcake.
+- Declining gets a polite "see you around"; accepting sets the meetup.
+- At Sweet Treat, Olivia has a slice of coconut cake. A lady in a pink apron
+  serves it. The player gets 3 responses about the job:
+  1. "I only do it for money" (Olivia frowns / least favorite),
+  2. "Great! It's pretty fun" (good),
+  3. "I don't know... I like it but it's a lot of work" (also acceptable).
+- Olivia rewards the player with cake and a quick side hug, telling them it
+  is sweet [?].
+
+## friendship-olivia-part4.jpg - "Friendship Stars Series Part 4 - Olivia"
+
+- **Olivia 2 stars**: at 9:00am the player can enter her house while Olivia
+  and Nora are fighting over a magazine. Olivia asks for help deciding who
+  reads it first. Options include siding with Nora, siding with Olivia, or
+  suggesting they share/take turns. Bad choices can cost a friendship star;
+  the sharing option avoids loss but may not gain one [?].
+- **Olivia 3 stars**: at 5:00pm she is in the kitchen struggling to open a
+  jar and asks for help. Refusing to help costs a star; helping earns
+  thanks and the scene fades.
+- Also at 3 stars: at 10:00am on the beach Olivia is crying because her
+  grandmother's necklace is missing. The caring option (help look for it,
+  rather than just offering to buy a replacement) leads to her thanking the
+  player; the necklace is found near a road [?].
 
 ## map-1-farm.jpg - "Map 1 (Your house) Please add more detail"
 
@@ -115,18 +244,37 @@ The farm map. Legend: O = rocks (draw a real rock), M squiggle = grass,
   Austin 8
 - **chars-more.jpg**: "More Characters" - Nina 20 (marriageable),
   Vivian 8, Josh 21 (mean, marriageable)
+- **chars-more-2.jpg**: "More Characters" - Jerry 21 (marriageable), Ria 33
+  (can't marry), Raina 19 (marriageable; best-effort transcription - the
+  handwriting is hard to read)
 
 ## Contradictions & gaps (feeds QUESTIONS.md)
 
-1. **10 vs 15 stars for marriage** - ideas.jpg says 15, mechanics pages 10.
-2. **Adrian's marriageable flag** - the boys page marks "Can you marry: yes"
-   only under Jackson; Adrian and the girls on page 1 have no explicit mark.
-3. **No player sheet** - the player's name/look/customization is undefined.
-4. **Rin and Yara have no character sheets** - they appear only in mechanics.
-5. **"Booth store"** is unexplained (grocery + clothes are clear).
-6. **More maps promised** - only Map 1 (the farm) exists so far.
-7. The wizard's "secret daughters" vs Carlee's daughters being the same
-   pair (Marigold + Cleo) is an unexplained family mystery - probably
-   intentional (parents are Haveir + Carlee by the sheets), worth asking.
-8. Farming loop itself is unspecified: crop types, watering, seasons
-   (Olivia's dress is noted "in Spring"), selling route.
+Resolved by the new answer pages:
+
+1. **Star ladder** - now 5 dating, 10 engaged, 15 married.
+2. **Marriage roster** - Lena, Nora, Olivia, and Adrian are all marked
+   marriageable along with the previous yes-list.
+3. **Player customization** - name, gender, hair, clothes, eyes, shoes are
+   all chosen at the start.
+4. **"Booth store"** - Nora's traveling store, Tuesday/Thursday noon-6pm,
+   exotic goods from a pink-cow cart.
+5. **More maps** - beach, Mary's Farm, village, Meadows, and woods.
+6. **Core farming loop** - daily watering, any seeds in the 3 plots, spring
+   start with parsnip seeds, chickens/eggs, pets, farm-box selling.
+
+Still open or newly noticed:
+
+1. **Rin and Yara have no character sheets** - they appear only in marriage
+   mechanics. **Bia** (builder / coop upgrades) also has no sheet yet.
+2. **Q8 and Q22 were not really answered** - the answerer asked for a better
+   question on Q8, and Q22 is cut off.
+3. **Supply-seed box location conflict** - map-1-farm.jpg shows a box near
+   the house, while answers-farming-chickens.jpg says the box is in town.
+4. **Only Olivia has friendship scenes so far** - the 3 scene pages cover
+   Olivia's 2/3-star, 4-star, and 5-star beats; other NPCs have none.
+5. The wizard's "secret daughters" vs Carlee's daughters being the same
+   pair (Marigold + Cleo) is still an unexplained family mystery.
+6. Crop types beyond flowers/parsnips, seasons, animal details, and exact
+   shop/egg prices still need clarification; several handwritten names and
+   numbers are best-effort reads.
