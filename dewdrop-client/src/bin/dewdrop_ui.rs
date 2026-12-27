@@ -80,7 +80,7 @@ fn dump_frame(args: &[String]) -> ! {
         ));
         game.pending_choice = Some(dewdrop_core::session::PendingChoice {
             kind: dewdrop_core::session::ChoiceKind::PetName,
-            scene: 0,
+            beat: 0,
             npc: u8::MAX,
             prompt: "A friendly stray is watching you. What should we call it?"
                 .to_string(),
@@ -133,7 +133,7 @@ fn dump_frame(args: &[String]) -> ! {
     if std::env::var("DEWDROP_SCENE").is_ok() {
         game.pending_choice = Some(dewdrop_core::session::PendingChoice {
             kind: dewdrop_core::session::ChoiceKind::Jealousy,
-            scene: 0,
+            beat: 0,
             npc: 2,
             prompt: "Cleo saw the flower! \"I saw that. I SAW that. What do you say?\""
                 .to_string(),
