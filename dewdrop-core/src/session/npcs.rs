@@ -901,6 +901,8 @@ pub struct Critter {
     pub hearts: u8,
     /// The day the pet bowl was last filled
     pub fed_day: u64,
+    /// Frames of happy-heart feedback left after being petted
+    pub pet_fx: u8,
 }
 
 /// Days a chick needs to grow into a laying adult.
@@ -930,6 +932,7 @@ impl Critter {
             target: None, moving: false, kind, variant,
             age_days: 0, mood: 100, petted_day: 0,
             stray: false, name: String::new(), hearts: 1, fed_day: 0,
+            pet_fx: 0,
         }
     }
 
@@ -940,6 +943,7 @@ impl Critter {
             target: None, moving: false, kind, variant,
             age_days: 0, mood: 60, petted_day: 0,
             stray: false, name: String::new(), hearts: 0, fed_day: 0,
+            pet_fx: 0,
         }
     }
 
@@ -951,6 +955,7 @@ impl Critter {
             target: None, moving: false, kind, variant,
             age_days: 0, mood: 60, petted_day: 0,
             stray: true, name: String::new(), hearts: 0, fed_day: 0,
+            pet_fx: 0,
         }
     }
 
@@ -1018,6 +1023,9 @@ pub fn step_critters(game: &mut super::Game) {
     const HEN_ODDS: f32 = 1.0 / 90.0;
     const HEN_RANGE: i32 = 2;
     for i in 0..game.critters.len() {
+        if game.critters[i].pet_fx > 0 {
+            game.critters[i].pet_fx -= 1;
+        }
         // a stray wanders the farm like livestock until it's adopted
         let pet = is_pet(game.critters[i].kind) && !game.critters[i].stray;
         if pet {

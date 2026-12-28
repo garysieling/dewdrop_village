@@ -57,6 +57,8 @@ pub struct CritterView {
     pub fed: bool,
     /// The pet's name (empty for livestock and unnamed pets)
     pub name: String,
+    /// Frames of heart-fx left after a pet - the view draws them rising
+    pub pet_fx: u8,
 }
 
 /// An item lying in the world, waiting to be picked up.
