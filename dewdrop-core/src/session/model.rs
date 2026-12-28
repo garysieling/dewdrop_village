@@ -59,6 +59,8 @@ pub struct CritterView {
     pub name: String,
     /// Frames of heart-fx left after a pet - the view draws them rising
     pub pet_fx: u8,
+    /// A stray animal waiting to be adopted - not yet yours
+    pub stray: bool,
 }
 
 /// An item lying in the world, waiting to be picked up.
@@ -100,6 +102,8 @@ pub struct PlayerView {
     pub moving: bool,
     /// Sprint is on (Shift)
     pub running: bool,
+    /// Riding the horse pet - faster than sprinting
+    pub mounted: bool,
     /// >0 while a running cartwheel plays out - the view rotates them
     pub cartwheel: u8,
     /// 0-100 - farm work and sprinting drain it, sleep refills

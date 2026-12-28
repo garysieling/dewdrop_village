@@ -232,6 +232,7 @@ async function start() {
   press('b-sell', () => g.sell());
   press('b-item', () => g.cycle_item());
   press('b-pause', () => g.toggle_pause());
+  press('b-ride', () => g.ride());
   const runBtn = document.getElementById('b-run');
   runBtn.addEventListener('pointerdown', (e) => {
     e.preventDefault(); runBtn.classList.add('held'); g.run(true);
@@ -274,6 +275,7 @@ async function start() {
     else if (k === 'b') g.buy();
     else if (k === 's') g.sell();
     else if (k === 'q') g.cycle_item();
+    else if (k === 'r') g.ride();
     else if (k === 'p') g.toggle_pause();
     else if (k === '1') g.choose(0);
     else if (k === '2') g.choose(1);
