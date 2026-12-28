@@ -145,6 +145,40 @@ fn heart_tags_mark_dating_engaged_and_married() {
     assert!(p3 >= 6 && g3 >= 6, "married should show both hearts: {p3}/{g3}");
 }
 
+/// Real art dir: unit tests run with the crate dir as cwd, so the
+/// repo-root-relative "assets/rd" the binaries use finds nothing here.
+fn rd_dir() -> String {
+    format!("{}/../assets/rd", env!("CARGO_MANIFEST_DIR"))
+}
+
+#[test]
+fn new_cast_strips_load() {
+    // #48 phase A: jerry/ria/raina had placeholder figures until their
+    // walk strips landed - npc_frame must find the generated art
+    let art = Art::load_fs(&rd_dir(), MAP_SEED);
+    for name in ["jerry", "ria", "raina"] {
+        let frames = art
+            .npc_strips
+            .get(name)
+            .unwrap_or_else(|| panic!("missing {}-walk.png", name));
+        assert!(frames.len() >= 16, "{} strip has {} cells", name, frames.len());
+    }
+}
+
+#[test]
+fn paper_doll_uses_generated_strips() {
+    // #48 phase B: the picker doll composites generated walk-strip
+    // cells retinted to the look, not the procedural 16x24 rects
+    let art = Art::load_fs(&rd_dir(), MAP_SEED);
+    assert!(!art.pd.is_empty(), "no paper-doll strips loaded");
+    let look = dewdrop_core::session::Look {
+        gender: 1, top: 2, top_pattern: 1, ..Default::default()
+    };
+    let b = art.figure(&look, dewdrop_core::session::Dir::Down, 0);
+    assert_eq!(b.width, crate::art::WALK_CELL_W, "generated cell size");
+    assert!(b.pixels.chunks_exact(4).any(|p| p[3] > 0), "empty doll");
+}
+
 #[test]
 fn the_picker_look_builds_a_walk_strip() {
     let mut art = Art::load_fs("assets/rd", MAP_SEED);

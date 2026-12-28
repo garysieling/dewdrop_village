@@ -59,6 +59,141 @@ pub struct Art {
     /// Generated hat overlays for the paper doll, index = `Look::hat`
     /// (0 = none). Composited by `Art::figure` over the hair.
     pub hats: [Option<Buffer>; 4],
+    /// Generated farmer-look strips (#48): canonical-color 16-cell walk
+    /// strips keyed by (gender, top style, top pattern, bottom style).
+    /// `Art::figure` retints one to the picker's `Look` on the fly; a
+    /// missing key falls back to the procedural doll.
+    pub pd: std::collections::HashMap<(u8, u8, u8, u8), PdStrip>,
+}
+
+/// One generated farmer-look strip: 16 walk cells plus the mean
+/// luminance of each recolourable region, measured once at load so
+/// `figure` can map canonical colours onto any `Look` palette.
+pub struct PdStrip {
+    pub cells: Vec<Buffer>,
+    /// mean luminance per `PdRegion`, summed over all 16 cells
+    pub lum: [f32; 6],
+}
+
+/// Recolourable regions of a paper-doll cell, in `PdStrip::lum` and
+/// `pd_recolor`'s target order: hair, top, bottom, shoes, skin, ink.
+const PD_TOP: usize = 1;
+const PD_SKIN: usize = 4;
+const PD_INK: usize = 5;
+
+/// Canonical colours the pd prompts generate: red top, blue bottom,
+/// white shoes, brown hair, tan skin, dark ink - plus darker shade
+/// anchors so generated shadow pixels still land in their region
+/// instead of falling into ink. Each pixel is assigned to the nearest
+/// anchor inside its body band, then retinted.
+const HAIR_C: (u8, u8, u8) = (105, 70, 42);
+const HAIR_DK: (u8, u8, u8) = (62, 42, 26);
+const TOP_C: (u8, u8, u8) = (198, 52, 52);
+const TOP_DK: (u8, u8, u8) = (125, 32, 32);
+const BOTTOM_C: (u8, u8, u8) = (58, 88, 185);
+const BOTTOM_DK: (u8, u8, u8) = (32, 52, 115);
+const SHOES_C: (u8, u8, u8) = (238, 238, 232);
+const SKIN_C: (u8, u8, u8) = (226, 186, 150);
+const INK_C: (u8, u8, u8) = (48, 42, 40);
+
+/// (region, anchor) candidates per body band: head / torso / legs / feet.
+const PD_CANDIDATES: [&[(usize, (u8, u8, u8))]; 4] = [
+    &[(0, HAIR_C), (0, HAIR_DK), (4, SKIN_C), (5, INK_C)],
+    &[(0, HAIR_C), (0, HAIR_DK), (1, TOP_C), (1, TOP_DK), (4, SKIN_C), (5, INK_C)],
+    &[(0, HAIR_C), (0, HAIR_DK), (1, TOP_C), (1, TOP_DK),
+      (2, BOTTOM_C), (2, BOTTOM_DK), (4, SKIN_C), (5, INK_C)],
+    &[(3, SHOES_C), (4, SKIN_C), (5, INK_C)],
+];
+
+/// y bands on the 24x30 walk cell: head / torso / legs / feet.
+fn pd_band(y: usize) -> usize {
+    match y {
+        0..11 => 0,
+        11..19 => 1,
+        19..24 => 2,
+        _ => 3,
+    }
+}
+
+fn pd_dist2(a: (u8, u8, u8), b: (u8, u8, u8)) -> u32 {
+    let d = |x: u8, y: u8| (x as i32 - y as i32).pow(2) as u32;
+    d(a.0, b.0) + d(a.1, b.1) + d(a.2, b.2)
+}
+
+/// Which region a pixel belongs to: nearest canonical anchor within its
+/// body band. Near-white cloth pixels count as the garment colour so
+/// generated stripe/dot/heart patterns retint with the top.
+fn pd_region(_x: usize, y: usize, r: u8, g: u8, b: u8) -> usize {
+    let c = (r, g, b);
+    let mut best = PD_INK;
+    let mut bd = u32::MAX;
+    for &(reg, a) in PD_CANDIDATES[pd_band(y)] {
+        let dd = pd_dist2(c, a);
+        if dd < bd { bd = dd; best = reg; }
+    }
+    // near-white cloth in the torso band is a top pattern, not skin
+    if best == PD_SKIN && y >= 11 && y < 19 && r.min(g).min(b) > 200 {
+        return PD_TOP;
+    }
+    best
+}
+
+fn pd_lum(r: u8, g: u8, b: u8) -> f32 {
+    (r as f32 * 0.3 + g as f32 * 0.6 + b as f32 * 0.1) / 255.0
+}
+
+/// Measure each region's mean luminance across a strip's 16 cells.
+fn pd_means(cells: &[Buffer]) -> [f32; 6] {
+    let mut sum = [0f32; 6];
+    let mut n = [0u32; 6];
+    for cell in cells {
+        for y in 0..cell.height {
+            for x in 0..cell.width {
+                let i = (y * cell.width + x) * 4;
+                if cell.pixels[i + 3] < 128 { continue; }
+                let reg = pd_region(x, y, cell.pixels[i], cell.pixels[i + 1], cell.pixels[i + 2]);
+                sum[reg] += pd_lum(cell.pixels[i], cell.pixels[i + 1], cell.pixels[i + 2]);
+                n[reg] += 1;
+            }
+        }
+    }
+    let mut out = [1f32; 6];
+    for r in 0..6 {
+        if n[r] > 0 { out[r] = sum[r] / n[r] as f32; }
+    }
+    out
+}
+
+/// Retint one canonical cell to the look's palette: each region's pixels
+/// scale the target colour by their luminance relative to the region's
+/// strip mean, so generated shading survives the colour swap. Ink
+/// (outlines, eyes) keeps its canonical dark.
+fn pd_recolor(cell: &Buffer, look: &Look, lum: &[f32; 6]) -> Buffer {
+    let targets = [
+        HAIR_RGB[look.hair as usize % HAIR_RGB.len()],
+        TOP_RGB[look.top_color as usize % TOP_RGB.len()],
+        BOTTOM_RGB[look.bottom_color as usize % BOTTOM_RGB.len()],
+        SHOE_RGB[look.shoes as usize % SHOE_RGB.len()],
+        SKIN_RGB[look.skin as usize % SKIN_RGB.len()],
+        INK_C,
+    ];
+    let mut out = cell.clone();
+    for y in 0..cell.height {
+        for x in 0..cell.width {
+            let i = (y * cell.width + x) * 4;
+            if cell.pixels[i + 3] == 0 { continue; }
+            let reg = pd_region(x, y, cell.pixels[i], cell.pixels[i + 1], cell.pixels[i + 2]);
+            if reg == PD_INK { continue; }
+            let (tr, tg, tb) = targets[reg];
+            let k = (pd_lum(cell.pixels[i], cell.pixels[i + 1], cell.pixels[i + 2])
+                / lum[reg].max(0.05))
+                .clamp(0.35, 1.35);
+            out.pixels[i] = (tr as f32 * k).min(255.0) as u8;
+            out.pixels[i + 1] = (tg as f32 * k).min(255.0) as u8;
+            out.pixels[i + 2] = (tb as f32 * k).min(255.0) as u8;
+        }
+    }
+    out
 }
 
 /// The cell width rd_walk_strip.py writes strips at (height = strip height).
@@ -67,6 +202,9 @@ pub const WALK_CELL_W: usize = 24;
 /// Where a generated hat sprite's top lands in the 16x24 figure cell
 /// (negative = clipped by the cell edge, like a brim over the crown).
 const HAT_Y: i32 = -1;
+
+/// Hat anchor on the 24x30 generated paper-doll cell (scale 2).
+const PD_HAT_Y: i32 = -4;
 
 /// Cut a uniform-cell horizontal strip into per-frame buffers.
 fn slice_strip(strip: &Buffer, cell_w: usize) -> Vec<Buffer> {
@@ -118,6 +256,7 @@ const EMBEDDED: &[(&str, &[u8])] = &[
     ("haveir-walk.png", include_bytes!("../../assets/rd/haveir-walk.png")),
     ("house.png", include_bytes!("../../assets/rd/house.png")),
     ("jackson-walk.png", include_bytes!("../../assets/rd/jackson-walk.png")),
+    ("jerry-walk.png", include_bytes!("../../assets/rd/jerry-walk.png")),
     ("josh-walk.png", include_bytes!("../../assets/rd/josh-walk.png")),
     ("lena-walk.png", include_bytes!("../../assets/rd/lena-walk.png")),
     ("marigold-walk.png", include_bytes!("../../assets/rd/marigold-walk.png")),
@@ -126,6 +265,110 @@ const EMBEDDED: &[(&str, &[u8])] = &[
     ("nora-walk.png", include_bytes!("../../assets/rd/nora-walk.png")),
     ("notice_board.png", include_bytes!("../../assets/rd/notice_board.png")),
     ("olivia-walk.png", include_bytes!("../../assets/rd/olivia-walk.png")),
+    ("pd-boy-dress-dots-jeans.png", include_bytes!("../../assets/rd/pd-boy-dress-dots-jeans.png")),
+    ("pd-boy-dress-dots-shorts.png", include_bytes!("../../assets/rd/pd-boy-dress-dots-shorts.png")),
+    ("pd-boy-dress-dots-skirt.png", include_bytes!("../../assets/rd/pd-boy-dress-dots-skirt.png")),
+    ("pd-boy-dress-dots-trousers.png", include_bytes!("../../assets/rd/pd-boy-dress-dots-trousers.png")),
+    ("pd-boy-dress-hearts-jeans.png", include_bytes!("../../assets/rd/pd-boy-dress-hearts-jeans.png")),
+    ("pd-boy-dress-hearts-shorts.png", include_bytes!("../../assets/rd/pd-boy-dress-hearts-shorts.png")),
+    ("pd-boy-dress-hearts-skirt.png", include_bytes!("../../assets/rd/pd-boy-dress-hearts-skirt.png")),
+    ("pd-boy-dress-hearts-trousers.png", include_bytes!("../../assets/rd/pd-boy-dress-hearts-trousers.png")),
+    ("pd-boy-dress-none-jeans.png", include_bytes!("../../assets/rd/pd-boy-dress-none-jeans.png")),
+    ("pd-boy-dress-none-shorts.png", include_bytes!("../../assets/rd/pd-boy-dress-none-shorts.png")),
+    ("pd-boy-dress-none-skirt.png", include_bytes!("../../assets/rd/pd-boy-dress-none-skirt.png")),
+    ("pd-boy-dress-none-trousers.png", include_bytes!("../../assets/rd/pd-boy-dress-none-trousers.png")),
+    ("pd-boy-dress-stripes-jeans.png", include_bytes!("../../assets/rd/pd-boy-dress-stripes-jeans.png")),
+    ("pd-boy-dress-stripes-shorts.png", include_bytes!("../../assets/rd/pd-boy-dress-stripes-shorts.png")),
+    ("pd-boy-dress-stripes-skirt.png", include_bytes!("../../assets/rd/pd-boy-dress-stripes-skirt.png")),
+    ("pd-boy-dress-stripes-trousers.png", include_bytes!("../../assets/rd/pd-boy-dress-stripes-trousers.png")),
+    ("pd-boy-ovr-dots-jeans.png", include_bytes!("../../assets/rd/pd-boy-ovr-dots-jeans.png")),
+    ("pd-boy-ovr-hearts-jeans.png", include_bytes!("../../assets/rd/pd-boy-ovr-hearts-jeans.png")),
+    ("pd-boy-ovr-none-jeans.png", include_bytes!("../../assets/rd/pd-boy-ovr-none-jeans.png")),
+    ("pd-boy-ovr-stripes-jeans.png", include_bytes!("../../assets/rd/pd-boy-ovr-stripes-jeans.png")),
+    ("pd-boy-tank-dots-jeans.png", include_bytes!("../../assets/rd/pd-boy-tank-dots-jeans.png")),
+    ("pd-boy-tank-dots-shorts.png", include_bytes!("../../assets/rd/pd-boy-tank-dots-shorts.png")),
+    ("pd-boy-tank-dots-skirt.png", include_bytes!("../../assets/rd/pd-boy-tank-dots-skirt.png")),
+    ("pd-boy-tank-dots-trousers.png", include_bytes!("../../assets/rd/pd-boy-tank-dots-trousers.png")),
+    ("pd-boy-tank-hearts-jeans.png", include_bytes!("../../assets/rd/pd-boy-tank-hearts-jeans.png")),
+    ("pd-boy-tank-hearts-shorts.png", include_bytes!("../../assets/rd/pd-boy-tank-hearts-shorts.png")),
+    ("pd-boy-tank-hearts-skirt.png", include_bytes!("../../assets/rd/pd-boy-tank-hearts-skirt.png")),
+    ("pd-boy-tank-hearts-trousers.png", include_bytes!("../../assets/rd/pd-boy-tank-hearts-trousers.png")),
+    ("pd-boy-tank-none-jeans.png", include_bytes!("../../assets/rd/pd-boy-tank-none-jeans.png")),
+    ("pd-boy-tank-none-shorts.png", include_bytes!("../../assets/rd/pd-boy-tank-none-shorts.png")),
+    ("pd-boy-tank-none-skirt.png", include_bytes!("../../assets/rd/pd-boy-tank-none-skirt.png")),
+    ("pd-boy-tank-none-trousers.png", include_bytes!("../../assets/rd/pd-boy-tank-none-trousers.png")),
+    ("pd-boy-tank-stripes-jeans.png", include_bytes!("../../assets/rd/pd-boy-tank-stripes-jeans.png")),
+    ("pd-boy-tank-stripes-shorts.png", include_bytes!("../../assets/rd/pd-boy-tank-stripes-shorts.png")),
+    ("pd-boy-tank-stripes-skirt.png", include_bytes!("../../assets/rd/pd-boy-tank-stripes-skirt.png")),
+    ("pd-boy-tank-stripes-trousers.png", include_bytes!("../../assets/rd/pd-boy-tank-stripes-trousers.png")),
+    ("pd-boy-tee-dots-jeans.png", include_bytes!("../../assets/rd/pd-boy-tee-dots-jeans.png")),
+    ("pd-boy-tee-dots-shorts.png", include_bytes!("../../assets/rd/pd-boy-tee-dots-shorts.png")),
+    ("pd-boy-tee-dots-skirt.png", include_bytes!("../../assets/rd/pd-boy-tee-dots-skirt.png")),
+    ("pd-boy-tee-dots-trousers.png", include_bytes!("../../assets/rd/pd-boy-tee-dots-trousers.png")),
+    ("pd-boy-tee-hearts-jeans.png", include_bytes!("../../assets/rd/pd-boy-tee-hearts-jeans.png")),
+    ("pd-boy-tee-hearts-shorts.png", include_bytes!("../../assets/rd/pd-boy-tee-hearts-shorts.png")),
+    ("pd-boy-tee-hearts-skirt.png", include_bytes!("../../assets/rd/pd-boy-tee-hearts-skirt.png")),
+    ("pd-boy-tee-hearts-trousers.png", include_bytes!("../../assets/rd/pd-boy-tee-hearts-trousers.png")),
+    ("pd-boy-tee-none-jeans.png", include_bytes!("../../assets/rd/pd-boy-tee-none-jeans.png")),
+    ("pd-boy-tee-none-shorts.png", include_bytes!("../../assets/rd/pd-boy-tee-none-shorts.png")),
+    ("pd-boy-tee-none-skirt.png", include_bytes!("../../assets/rd/pd-boy-tee-none-skirt.png")),
+    ("pd-boy-tee-none-trousers.png", include_bytes!("../../assets/rd/pd-boy-tee-none-trousers.png")),
+    ("pd-boy-tee-stripes-jeans.png", include_bytes!("../../assets/rd/pd-boy-tee-stripes-jeans.png")),
+    ("pd-boy-tee-stripes-shorts.png", include_bytes!("../../assets/rd/pd-boy-tee-stripes-shorts.png")),
+    ("pd-boy-tee-stripes-skirt.png", include_bytes!("../../assets/rd/pd-boy-tee-stripes-skirt.png")),
+    ("pd-boy-tee-stripes-trousers.png", include_bytes!("../../assets/rd/pd-boy-tee-stripes-trousers.png")),
+    ("pd-girl-dress-dots-jeans.png", include_bytes!("../../assets/rd/pd-girl-dress-dots-jeans.png")),
+    ("pd-girl-dress-dots-shorts.png", include_bytes!("../../assets/rd/pd-girl-dress-dots-shorts.png")),
+    ("pd-girl-dress-dots-skirt.png", include_bytes!("../../assets/rd/pd-girl-dress-dots-skirt.png")),
+    ("pd-girl-dress-dots-trousers.png", include_bytes!("../../assets/rd/pd-girl-dress-dots-trousers.png")),
+    ("pd-girl-dress-hearts-jeans.png", include_bytes!("../../assets/rd/pd-girl-dress-hearts-jeans.png")),
+    ("pd-girl-dress-hearts-shorts.png", include_bytes!("../../assets/rd/pd-girl-dress-hearts-shorts.png")),
+    ("pd-girl-dress-hearts-skirt.png", include_bytes!("../../assets/rd/pd-girl-dress-hearts-skirt.png")),
+    ("pd-girl-dress-hearts-trousers.png", include_bytes!("../../assets/rd/pd-girl-dress-hearts-trousers.png")),
+    ("pd-girl-dress-none-jeans.png", include_bytes!("../../assets/rd/pd-girl-dress-none-jeans.png")),
+    ("pd-girl-dress-none-shorts.png", include_bytes!("../../assets/rd/pd-girl-dress-none-shorts.png")),
+    ("pd-girl-dress-none-skirt.png", include_bytes!("../../assets/rd/pd-girl-dress-none-skirt.png")),
+    ("pd-girl-dress-none-trousers.png", include_bytes!("../../assets/rd/pd-girl-dress-none-trousers.png")),
+    ("pd-girl-dress-stripes-jeans.png", include_bytes!("../../assets/rd/pd-girl-dress-stripes-jeans.png")),
+    ("pd-girl-dress-stripes-shorts.png", include_bytes!("../../assets/rd/pd-girl-dress-stripes-shorts.png")),
+    ("pd-girl-dress-stripes-skirt.png", include_bytes!("../../assets/rd/pd-girl-dress-stripes-skirt.png")),
+    ("pd-girl-dress-stripes-trousers.png", include_bytes!("../../assets/rd/pd-girl-dress-stripes-trousers.png")),
+    ("pd-girl-ovr-dots-jeans.png", include_bytes!("../../assets/rd/pd-girl-ovr-dots-jeans.png")),
+    ("pd-girl-ovr-hearts-jeans.png", include_bytes!("../../assets/rd/pd-girl-ovr-hearts-jeans.png")),
+    ("pd-girl-ovr-none-jeans.png", include_bytes!("../../assets/rd/pd-girl-ovr-none-jeans.png")),
+    ("pd-girl-ovr-stripes-jeans.png", include_bytes!("../../assets/rd/pd-girl-ovr-stripes-jeans.png")),
+    ("pd-girl-tank-dots-jeans.png", include_bytes!("../../assets/rd/pd-girl-tank-dots-jeans.png")),
+    ("pd-girl-tank-dots-shorts.png", include_bytes!("../../assets/rd/pd-girl-tank-dots-shorts.png")),
+    ("pd-girl-tank-dots-skirt.png", include_bytes!("../../assets/rd/pd-girl-tank-dots-skirt.png")),
+    ("pd-girl-tank-dots-trousers.png", include_bytes!("../../assets/rd/pd-girl-tank-dots-trousers.png")),
+    ("pd-girl-tank-hearts-jeans.png", include_bytes!("../../assets/rd/pd-girl-tank-hearts-jeans.png")),
+    ("pd-girl-tank-hearts-shorts.png", include_bytes!("../../assets/rd/pd-girl-tank-hearts-shorts.png")),
+    ("pd-girl-tank-hearts-skirt.png", include_bytes!("../../assets/rd/pd-girl-tank-hearts-skirt.png")),
+    ("pd-girl-tank-hearts-trousers.png", include_bytes!("../../assets/rd/pd-girl-tank-hearts-trousers.png")),
+    ("pd-girl-tank-none-jeans.png", include_bytes!("../../assets/rd/pd-girl-tank-none-jeans.png")),
+    ("pd-girl-tank-none-shorts.png", include_bytes!("../../assets/rd/pd-girl-tank-none-shorts.png")),
+    ("pd-girl-tank-none-skirt.png", include_bytes!("../../assets/rd/pd-girl-tank-none-skirt.png")),
+    ("pd-girl-tank-none-trousers.png", include_bytes!("../../assets/rd/pd-girl-tank-none-trousers.png")),
+    ("pd-girl-tank-stripes-jeans.png", include_bytes!("../../assets/rd/pd-girl-tank-stripes-jeans.png")),
+    ("pd-girl-tank-stripes-shorts.png", include_bytes!("../../assets/rd/pd-girl-tank-stripes-shorts.png")),
+    ("pd-girl-tank-stripes-skirt.png", include_bytes!("../../assets/rd/pd-girl-tank-stripes-skirt.png")),
+    ("pd-girl-tank-stripes-trousers.png", include_bytes!("../../assets/rd/pd-girl-tank-stripes-trousers.png")),
+    ("pd-girl-tee-dots-jeans.png", include_bytes!("../../assets/rd/pd-girl-tee-dots-jeans.png")),
+    ("pd-girl-tee-dots-shorts.png", include_bytes!("../../assets/rd/pd-girl-tee-dots-shorts.png")),
+    ("pd-girl-tee-dots-skirt.png", include_bytes!("../../assets/rd/pd-girl-tee-dots-skirt.png")),
+    ("pd-girl-tee-dots-trousers.png", include_bytes!("../../assets/rd/pd-girl-tee-dots-trousers.png")),
+    ("pd-girl-tee-hearts-jeans.png", include_bytes!("../../assets/rd/pd-girl-tee-hearts-jeans.png")),
+    ("pd-girl-tee-hearts-shorts.png", include_bytes!("../../assets/rd/pd-girl-tee-hearts-shorts.png")),
+    ("pd-girl-tee-hearts-skirt.png", include_bytes!("../../assets/rd/pd-girl-tee-hearts-skirt.png")),
+    ("pd-girl-tee-hearts-trousers.png", include_bytes!("../../assets/rd/pd-girl-tee-hearts-trousers.png")),
+    ("pd-girl-tee-none-jeans.png", include_bytes!("../../assets/rd/pd-girl-tee-none-jeans.png")),
+    ("pd-girl-tee-none-shorts.png", include_bytes!("../../assets/rd/pd-girl-tee-none-shorts.png")),
+    ("pd-girl-tee-none-skirt.png", include_bytes!("../../assets/rd/pd-girl-tee-none-skirt.png")),
+    ("pd-girl-tee-none-trousers.png", include_bytes!("../../assets/rd/pd-girl-tee-none-trousers.png")),
+    ("pd-girl-tee-stripes-jeans.png", include_bytes!("../../assets/rd/pd-girl-tee-stripes-jeans.png")),
+    ("pd-girl-tee-stripes-shorts.png", include_bytes!("../../assets/rd/pd-girl-tee-stripes-shorts.png")),
+    ("pd-girl-tee-stripes-skirt.png", include_bytes!("../../assets/rd/pd-girl-tee-stripes-skirt.png")),
+    ("pd-girl-tee-stripes-trousers.png", include_bytes!("../../assets/rd/pd-girl-tee-stripes-trousers.png")),
     ("pet-cat-0.png", include_bytes!("../../assets/rd/pet-cat-0.png")),
     ("pet-cat-1.png", include_bytes!("../../assets/rd/pet-cat-1.png")),
     ("pet-cat-2.png", include_bytes!("../../assets/rd/pet-cat-2.png")),
@@ -144,6 +387,8 @@ const EMBEDDED: &[(&str, &[u8])] = &[
     ("pet-parrot-3.png", include_bytes!("../../assets/rd/pet-parrot-3.png")),
     ("pet_bowl.png", include_bytes!("../../assets/rd/pet_bowl.png")),
     ("player-walk.png", include_bytes!("../../assets/rd/player-walk.png")),
+    ("raina-walk.png", include_bytes!("../../assets/rd/raina-walk.png")),
+    ("ria-walk.png", include_bytes!("../../assets/rd/ria-walk.png")),
     ("rock.png", include_bytes!("../../assets/rd/rock.png")),
     ("seed_box.png", include_bytes!("../../assets/rd/seed_box.png")),
     ("shop.png", include_bytes!("../../assets/rd/shop.png")),
@@ -199,6 +444,37 @@ fn asset(dir: &str, name: &str, fallback: fn() -> Buffer) -> Buffer {
     load_named(dir, &format!("{}.png", name)).unwrap_or_else(fallback)
 }
 
+/// The generated farmer-look strips (#48). Filenames encode the key:
+/// `pd-<girl|boy>-<tee|dress|ovr|tank>-<none|stripes|dots|hearts>-
+/// <jeans|shorts|skirt|trousers>.png`. Overalls replace the bottoms, so
+/// only the jeans variant exists for them (bottom slot maps to it).
+fn pd_strips(dir: &str) -> std::collections::HashMap<(u8, u8, u8, u8), PdStrip> {
+    const G: [&str; 2] = ["girl", "boy"];
+    const T: [&str; 4] = ["tee", "dress", "ovr", "tank"];
+    const P: [&str; 4] = ["none", "stripes", "dots", "hearts"];
+    const B: [&str; 4] = ["jeans", "shorts", "skirt", "trousers"];
+    let mut out = std::collections::HashMap::new();
+    for g in 0..2 {
+        for t in 0..4 {
+            for p in 0..4 {
+                for b in 0..4 {
+                    if t == 2 && b != 0 { continue; } // overalls: bottoms hidden
+                    let name = format!("pd-{}-{}-{}-{}.png", G[g], T[t], P[p], B[b]);
+                    if let Some(s) = load_named(dir, &name) {
+                        let cells = slice_strip(&s, WALK_CELL_W);
+                        if cells.len() >= 16 {
+                            let lum = pd_means(&cells);
+                            out.insert((g as u8, t as u8, p as u8, b as u8),
+                                       PdStrip { cells, lum });
+                        }
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
 /// The walk strips present in assets/rd. Native scans the directory so
 /// a new strip is picked up without a code change; wasm has no fs, so
 /// it walks this list against the embedded table.
@@ -224,8 +500,8 @@ fn npc_strips(dir: &str) -> std::collections::HashMap<String, Vec<Buffer>> {
     {
         const NAMES: &[&str] = &[
             "adrian", "austin", "carlee", "cleo", "haveir", "jackson",
-            "josh", "lena", "marigold", "mary", "nina", "nora", "olivia",
-            "vivian", "wizard", "yara",
+            "jerry", "josh", "lena", "marigold", "mary", "nina", "nora",
+            "olivia", "ria", "raina", "vivian", "wizard", "yara",
         ];
         NAMES
             .iter()
@@ -304,6 +580,7 @@ impl Art {
                 load_named(dir, "hat-cap.png"),
                 load_named(dir, "hat-beanie.png"),
             ],
+            pd: pd_strips(dir),
             npc_figs: NPC_LOOKS
                 .iter()
                 .map(|l| {
@@ -352,29 +629,54 @@ impl Art {
         &fig[facing as usize][(moving && (tick / 10) % 2 == 0) as usize]
     }
 
-    /// The paper-doll cell for a look: the procedural `figure`, with a
-    /// generated hat composited on top when one is loaded (the procedural
-    /// hat is skipped so the two never double-draw).
+    /// The paper-doll cell for a look: a generated walk-strip cell
+    /// retinted to the look's palette when the pd manifest has it (#48),
+    /// else the procedural `figure` - with a generated hat composited on
+    /// top either way (the procedural hat is skipped so the two never
+    /// double-draw).
     pub fn figure(&self, look: &Look, dir: Dir, frame: u8) -> Buffer {
-        let mut bare = *look;
-        bare.hat = 0;
-        let mut b = figure(&bare, dir, frame);
+        // overalls replace the bottoms, so every bottom choice shares
+        // the jeans strip (the only one generated for them)
+        let top = look.top % 4;
+        let bot = if top == 2 { 0 } else { look.bottom % 4 };
+        let key = (look.gender, top, look.top_pattern % 4, bot);
+        let mut b = if let Some(pd) = self.pd.get(&key) {
+            // cells sit in dir_frame's block order: up, right, down, left
+            let block = match dir {
+                Dir::Up => 0,
+                Dir::Right => 1,
+                Dir::Down => 2,
+                Dir::Left => 3,
+            };
+            let cell = &pd.cells[block * 4 + (frame % 4) as usize];
+            pd_recolor(cell, look, &pd.lum)
+        } else {
+            let mut bare = *look;
+            bare.hat = 0;
+            figure(&bare, dir, frame)
+        };
         if let Some(hat) = self.hats.get(look.hat as usize).and_then(|h| h.as_ref()) {
-            // centred over the crown; mirrored for left so a cap brim
-            // points the way the farmer walks
+            // mirrored for left so a cap brim points the way the
+            // farmer walks; the 24x30 generated cell gets a bigger hat
             let src = if dir == Dir::Left { flip_h(hat) } else { hat.clone() };
-            let hx = 8 - src.width as i32 / 2;
-            b.blit_from(&src, 0, 0, hx, HAT_Y, src.width as i32, src.height as i32);
+            if b.width == WALK_CELL_W {
+                b.blit_scaled(&src, 12 - src.width as i32, PD_HAT_Y, 2.0);
+            } else {
+                let hx = 8 - src.width as i32 / 2;
+                b.blit_from(&src, 0, 0, hx, HAT_Y, src.width as i32, src.height as i32);
+            }
         }
         b
     }
 
     /// Rebuild the player's 16-cell walk strip for a chosen look - the
-    /// picker's paper doll replaces whatever strip `load` found.
+    /// picker's paper doll replaces whatever strip `load` found. Cells
+    /// sit in `dir_frame`'s block order (up, right, down, left) so
+    /// `player_frame` finds them.
     pub fn set_player_look(&mut self, look: &Look) {
         let mut cells = Vec::with_capacity(16);
         for d in 0..4 {
-            let dir = [Dir::Up, Dir::Left, Dir::Down, Dir::Right][d];
+            let dir = [Dir::Up, Dir::Right, Dir::Down, Dir::Left][d];
             for f in 0..4 {
                 cells.push(self.figure(look, dir, f as u8));
             }
