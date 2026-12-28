@@ -1,4 +1,0 @@
-60 walk 1 0
-400 walk 0 1
-700 walk -1 0
-900 stop
