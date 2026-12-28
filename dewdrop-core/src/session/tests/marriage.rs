@@ -165,7 +165,12 @@ fn a_village_spouse_moves_home() {
     assert!(!g.npcs.iter().any(|n| n.name == "Olivia"), "spouse stayed in the village");
     let (_, cast, _) = g.worlds.get("farm").unwrap();
     assert!(cast.iter().any(|n| n.name == "Olivia" && n.married));
-    // walking home, she's on the doorstep
+    // walking home, she's on the doorstep - start on the north street
+    // so the amble can't clip a shop door on the way (#55 exits)
+    g.player.x = 23.5;
+    g.player.y = 20.0;
+    g.player.target = None;
+    g.player.walk = (0.0, 0.0);
     g.command(Command::MoveTo(23.5, 0.5));
     run(&mut g, 900);
     assert_eq!(g.loc, "farm");

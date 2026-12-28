@@ -215,3 +215,73 @@ fn delivering_a_request_pays_gold() {
     assert!(g.requests[0].done);
     assert!(g.event_log.iter().any(|l| l.contains("delivered Olivia")));
 }
+
+// ---- enterable stores (issue #55) ----
+
+/// Walk through Haveir's door (village x15-16, y13) into his store.
+fn into_haveir(g: &mut Game) {
+    to_village(g);
+    g.player.x = 15.5;
+    g.player.y = 13.5;
+    g.player.target = None;
+    g.player.walk = (0.0, 0.0);
+    run(g, 2);
+    assert_eq!(g.loc, "shop:haveir");
+}
+
+/// Walk through Rin's door (village x31-32, y13) into her store.
+fn into_rin(g: &mut Game) {
+    to_village(g);
+    g.player.x = 31.5;
+    g.player.y = 13.5;
+    g.player.target = None;
+    g.player.walk = (0.0, 0.0);
+    run(g, 2);
+    assert_eq!(g.loc, "shop:rin");
+}
+
+#[test]
+fn haveirs_store_sells_the_same_stock_inside() {
+    let mut g = Game::new_seeded(1);
+    into_haveir(&mut g);
+    // stand at the counter (x4-7, y2) on its south side
+    g.player.x = 6.5;
+    g.player.y = 4.5;
+    g.player.bag = vec![(ItemKind::Flower, 1)];
+    g.player.held = 0;
+    let gold0 = g.gold;
+    g.command(Command::Buy);
+    assert_eq!(g.gold, gold0 - 10, "same price inside as out");
+    assert_eq!(g.player.bag[0].1, 2);
+    // the counter advertises the verb
+    assert!(g
+        .interact_hint()
+        .is_some_and(|h| h.contains("B - BUY - S - SELL")));
+}
+
+#[test]
+fn rins_store_sells_the_bed_inside() {
+    let mut g = Game::new_seeded(1);
+    into_rin(&mut g);
+    g.player.x = 6.5;
+    g.player.y = 4.5;
+    let gold0 = g.gold;
+    g.command(Command::Buy);
+    assert!(g.player.has_bed, "Rin's counter sells the bed inside");
+    assert_eq!(g.gold, gold0 - 500);
+}
+
+#[test]
+fn the_store_door_walks_back_out() {
+    let mut g = Game::new_seeded(1);
+    into_haveir(&mut g);
+    // the exit gap is the bottom-middle door tiles
+    g.player.x = 5.5;
+    g.player.y = 8.5;
+    g.player.target = None;
+    g.player.walk = (0.0, 0.0);
+    run(&mut g, 2);
+    assert_eq!(g.loc, "village", "stepped back out the door");
+    // and lands south of the door, not on it
+    assert!(g.player.y > 13.0);
+}

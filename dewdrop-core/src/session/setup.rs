@@ -209,6 +209,10 @@ pub fn new_seeded(seed: u64) -> Game {
             // house interiors: your farmhouse (always open), the Wizard's
             // hut, and the six village homes (locked until a resident's
             // 3-star invite). Village home N lands back at its own door.
+            // the two shops are enterable too (#55): same stock as the
+            // street-facing counter, traded from inside at the counter
+            w.insert("shop:haveir", (store_map("village", 15.5, 14.5, 0), Vec::new(), Vec::new()));
+            w.insert("shop:rin", (store_map("village", 31.5, 14.5, 1), Vec::new(), Vec::new()));
             w.insert("home:farm", (interior_map("farm", 24.5, 10.5, 0, true), Vec::new(), Vec::new()));
             w.insert("home:wiz", (interior_map("meadows", 13.5, 19.0, 1, false), Vec::new(), Vec::new()));
             for (i, &(hx, hy)) in VILLAGE_HOUSES.iter().enumerate() {
@@ -290,6 +294,43 @@ fn interior_map(back: &'static str, ex: f32, ey: f32, decor: u8, farm: bool) -> 
     map
 }
 
+/// A shop interior (#55): plank floor, the trading counter along the
+/// north wall, shelf decor either side, door gap at the bottom.
+/// `shop_at` reads the counter as the stock this store sells; `variant`
+/// shifts the decor so the two stores don't look identical inside.
+fn store_map(back: &'static str, ex: f32, ey: f32, variant: u8) -> Map {
+    let mut map = Map::new(12, 9);
+    for y in 0..9 {
+        for x in 0..12 {
+            map.set_ground(x, y, Ground::Wood);
+        }
+    }
+    for x in 0..12 {
+        map.add(StructKind::Fence, x, 0, 1, 1);
+        if !(5..=6).contains(&x) {
+            map.add(StructKind::Fence, x, 8, 1, 1);
+        }
+    }
+    for y in 1..8 {
+        map.add(StructKind::Fence, 0, y, 1, 1);
+        map.add(StructKind::Fence, 11, y, 1, 1);
+    }
+    map.add(StructKind::Counter, 4, 2, 4, 1);
+    let spots: &[(i32, i32)] = if variant == 0 {
+        &[(2, 3), (9, 3), (2, 5), (9, 5)]
+    } else {
+        &[(2, 4), (9, 4), (3, 6), (8, 6)]
+    };
+    for &(sx, sy) in spots {
+        map.add(StructKind::Decor, sx, sy, 1, 1);
+    }
+    map.exits.push(Exit {
+        x: 5, y: 8, w: 2, h: 1, label: "outside",
+        to: back, ex, ey,
+    });
+    map
+}
+
 /// The village at the end of the south path (#14): a main street down
 /// the middle, Haveir's grocery and Rin's furniture on it, houses for
 /// the cast, the notice board, and the plaza the kids orbit.
@@ -322,6 +363,16 @@ fn village_map() -> Map {
             to: key, ex: 5.5, ey: 6.5,
         });
     }
+    // the two storefronts have doors onto their sales floors (#55) -
+    // the counter inside trades the same stock as the facade outside
+    map.exits.push(Exit {
+        x: 15, y: 13, w: 2, h: 1, label: "Haveir's",
+        to: "shop:haveir", ex: 5.5, ey: 6.5,
+    });
+    map.exits.push(Exit {
+        x: 31, y: 13, w: 2, h: 1, label: "Rin's",
+        to: "shop:rin", ex: 5.5, ey: 6.5,
+    });
     // the notice board on the plaza's east edge (ideas.jpg's requests)
     map.add(StructKind::NoticeBoard, 26, 15, 2, 2);
 

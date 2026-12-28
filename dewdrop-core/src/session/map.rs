@@ -59,6 +59,9 @@ pub enum StructKind {
     /// Indoor furniture: table / plant / lamp - the view picks the
     /// sprite by tile position so each room varies (#54)
     Decor,
+    /// A store's trading counter inside `shop:*` worlds - `shop_at`
+    /// resolves it to the stock it sells (#55)
+    Counter,
 }
 
 /// A placed structure: a tile-aligned footprint. All are solid for now.

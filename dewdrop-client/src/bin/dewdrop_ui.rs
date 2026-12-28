@@ -229,6 +229,24 @@ fn dump_frame(args: &[String]) -> ! {
         game.player.y = 6.5;
         game.player.facing = dewdrop_core::session::Dir::Up;
     }
+    // DEWDROP_SHOP=haveir|rin - stage a shot inside a store: swap the
+    // village and shop worlds, stand at the counter facing it
+    if let Ok(which) = std::env::var("DEWDROP_SHOP") {
+        let key: &'static str = if which == "rin" { "shop:rin" } else { "shop:haveir" };
+        game.loc = key;
+        let (map, npcs, critters) = game.worlds.remove(key).unwrap();
+        game.worlds.insert(
+            "village",
+            (
+                std::mem::replace(&mut game.map, map),
+                std::mem::replace(&mut game.npcs, npcs),
+                std::mem::replace(&mut game.critters, critters),
+            ),
+        );
+        game.player.x = 6.5;
+        game.player.y = 4.5;
+        game.player.facing = dewdrop_core::session::Dir::Up;
+    }
     // DEWDROP_MEADOWS=1 - stage a shot in the Meadows: swap the farm and
     // meadows worlds, stand near the east shore facing the water
     if std::env::var("DEWDROP_MEADOWS").is_ok() {
