@@ -915,6 +915,1718 @@
    },
    "est_cost_usd": 0.07,
    "notes": "marriage.jpg: Yara sells the mermaid ring at the beach bushes; strip 'yara'"
+  },
+  {
+   "id": "walk-jerry-v1",
+   "tier": "p1",
+   "group": "chars",
+   "title": "Jerry the medicine-maker, 4-angle walk",
+   "prompt": "young man, brown hair, glasses, black jacket, blue pants, brown shoes, kind gentle expression, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "design/npcs.md: Jerry (21), brown hair + glasses, black jacket + blue pants; strip 'jerry'"
+  },
+  {
+   "id": "walk-ria-v1",
+   "tier": "p1",
+   "group": "chars",
+   "title": "Ria the builder, 4-angle walk",
+   "prompt": "woman, bright red hair in high ponytail, blue eyes, leather jacket over white shirt, jean shorts, black ankle boots, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "design/npcs.md: Ria (33), red ponytail, leather jacket + jean shorts; strip 'ria'"
+  },
+  {
+   "id": "walk-raina-v1",
+   "tier": "p1",
+   "group": "chars",
+   "title": "Raina the star-reader, 4-angle walk",
+   "prompt": "young woman, red hair in braid, blue eyes, black dress, red ankle boots, smart adventurous, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "design/npcs.md: Raina (19), red braid, black dress + red boots; strip 'raina'"
+  },
+  {
+   "id": "pd-girl-tee-none-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tee none jeans",
+   "prompt": "young woman farmer, brown hair, brown eyes, red t-shirt, blue jeans, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tee-none-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tee none shorts",
+   "prompt": "young woman farmer, brown hair, brown eyes, red t-shirt, blue shorts, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tee-none-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tee none skirt",
+   "prompt": "young woman farmer, brown hair, brown eyes, red t-shirt, blue pleated skirt, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tee-none-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tee none trousers",
+   "prompt": "young woman farmer, brown hair, brown eyes, red t-shirt, blue trousers, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tee-stripes-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tee stripes jeans",
+   "prompt": "young woman farmer, brown hair, brown eyes, red t-shirt, white horizontal stripes, blue jeans, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tee-stripes-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tee stripes shorts",
+   "prompt": "young woman farmer, brown hair, brown eyes, red t-shirt, white horizontal stripes, blue shorts, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tee-stripes-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tee stripes skirt",
+   "prompt": "young woman farmer, brown hair, brown eyes, red t-shirt, white horizontal stripes, blue pleated skirt, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tee-stripes-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tee stripes trousers",
+   "prompt": "young woman farmer, brown hair, brown eyes, red t-shirt, white horizontal stripes, blue trousers, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tee-dots-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tee dots jeans",
+   "prompt": "young woman farmer, brown hair, brown eyes, red t-shirt, white polka dots, blue jeans, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tee-dots-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tee dots shorts",
+   "prompt": "young woman farmer, brown hair, brown eyes, red t-shirt, white polka dots, blue shorts, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tee-dots-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tee dots skirt",
+   "prompt": "young woman farmer, brown hair, brown eyes, red t-shirt, white polka dots, blue pleated skirt, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tee-dots-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tee dots trousers",
+   "prompt": "young woman farmer, brown hair, brown eyes, red t-shirt, white polka dots, blue trousers, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tee-hearts-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tee hearts jeans",
+   "prompt": "young woman farmer, brown hair, brown eyes, red t-shirt, small white hearts, blue jeans, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tee-hearts-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tee hearts shorts",
+   "prompt": "young woman farmer, brown hair, brown eyes, red t-shirt, small white hearts, blue shorts, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tee-hearts-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tee hearts skirt",
+   "prompt": "young woman farmer, brown hair, brown eyes, red t-shirt, small white hearts, blue pleated skirt, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tee-hearts-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tee hearts trousers",
+   "prompt": "young woman farmer, brown hair, brown eyes, red t-shirt, small white hearts, blue trousers, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-dress-none-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl dress none jeans",
+   "prompt": "young woman farmer, brown hair, brown eyes, red dress, blue jeans underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-dress-none-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl dress none shorts",
+   "prompt": "young woman farmer, brown hair, brown eyes, red dress, blue shorts underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-dress-none-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl dress none skirt",
+   "prompt": "young woman farmer, brown hair, brown eyes, red dress, blue pleated skirt underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-dress-none-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl dress none trousers",
+   "prompt": "young woman farmer, brown hair, brown eyes, red dress, blue trousers underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-dress-stripes-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl dress stripes jeans",
+   "prompt": "young woman farmer, brown hair, brown eyes, red dress, white horizontal stripes, blue jeans underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-dress-stripes-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl dress stripes shorts",
+   "prompt": "young woman farmer, brown hair, brown eyes, red dress, white horizontal stripes, blue shorts underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-dress-stripes-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl dress stripes skirt",
+   "prompt": "young woman farmer, brown hair, brown eyes, red dress, white horizontal stripes, blue pleated skirt underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-dress-stripes-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl dress stripes trousers",
+   "prompt": "young woman farmer, brown hair, brown eyes, red dress, white horizontal stripes, blue trousers underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-dress-dots-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl dress dots jeans",
+   "prompt": "young woman farmer, brown hair, brown eyes, red dress, white polka dots, blue jeans underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-dress-dots-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl dress dots shorts",
+   "prompt": "young woman farmer, brown hair, brown eyes, red dress, white polka dots, blue shorts underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-dress-dots-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl dress dots skirt",
+   "prompt": "young woman farmer, brown hair, brown eyes, red dress, white polka dots, blue pleated skirt underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-dress-dots-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl dress dots trousers",
+   "prompt": "young woman farmer, brown hair, brown eyes, red dress, white polka dots, blue trousers underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-dress-hearts-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl dress hearts jeans",
+   "prompt": "young woman farmer, brown hair, brown eyes, red dress, small white hearts, blue jeans underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-dress-hearts-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl dress hearts shorts",
+   "prompt": "young woman farmer, brown hair, brown eyes, red dress, small white hearts, blue shorts underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-dress-hearts-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl dress hearts skirt",
+   "prompt": "young woman farmer, brown hair, brown eyes, red dress, small white hearts, blue pleated skirt underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-dress-hearts-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl dress hearts trousers",
+   "prompt": "young woman farmer, brown hair, brown eyes, red dress, small white hearts, blue trousers underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-ovr-none-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl ovr none jeans",
+   "prompt": "young woman farmer, brown hair, brown eyes, red overalls over a white t-shirt, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-ovr-stripes-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl ovr stripes jeans",
+   "prompt": "young woman farmer, brown hair, brown eyes, red overalls over a white t-shirt, white horizontal stripes, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-ovr-dots-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl ovr dots jeans",
+   "prompt": "young woman farmer, brown hair, brown eyes, red overalls over a white t-shirt, white polka dots, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-ovr-hearts-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl ovr hearts jeans",
+   "prompt": "young woman farmer, brown hair, brown eyes, red overalls over a white t-shirt, small white hearts, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tank-none-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tank none jeans",
+   "prompt": "young woman farmer, brown hair, brown eyes, red tank top, blue jeans, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tank-none-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tank none shorts",
+   "prompt": "young woman farmer, brown hair, brown eyes, red tank top, blue shorts, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tank-none-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tank none skirt",
+   "prompt": "young woman farmer, brown hair, brown eyes, red tank top, blue pleated skirt, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tank-none-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tank none trousers",
+   "prompt": "young woman farmer, brown hair, brown eyes, red tank top, blue trousers, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tank-stripes-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tank stripes jeans",
+   "prompt": "young woman farmer, brown hair, brown eyes, red tank top, white horizontal stripes, blue jeans, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tank-stripes-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tank stripes shorts",
+   "prompt": "young woman farmer, brown hair, brown eyes, red tank top, white horizontal stripes, blue shorts, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tank-stripes-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tank stripes skirt",
+   "prompt": "young woman farmer, brown hair, brown eyes, red tank top, white horizontal stripes, blue pleated skirt, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tank-stripes-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tank stripes trousers",
+   "prompt": "young woman farmer, brown hair, brown eyes, red tank top, white horizontal stripes, blue trousers, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tank-dots-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tank dots jeans",
+   "prompt": "young woman farmer, brown hair, brown eyes, red tank top, white polka dots, blue jeans, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tank-dots-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tank dots shorts",
+   "prompt": "young woman farmer, brown hair, brown eyes, red tank top, white polka dots, blue shorts, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tank-dots-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tank dots skirt",
+   "prompt": "young woman farmer, brown hair, brown eyes, red tank top, white polka dots, blue pleated skirt, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tank-dots-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tank dots trousers",
+   "prompt": "young woman farmer, brown hair, brown eyes, red tank top, white polka dots, blue trousers, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tank-hearts-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tank hearts jeans",
+   "prompt": "young woman farmer, brown hair, brown eyes, red tank top, small white hearts, blue jeans, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tank-hearts-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tank hearts shorts",
+   "prompt": "young woman farmer, brown hair, brown eyes, red tank top, small white hearts, blue shorts, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tank-hearts-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tank hearts skirt",
+   "prompt": "young woman farmer, brown hair, brown eyes, red tank top, small white hearts, blue pleated skirt, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-girl-tank-hearts-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll girl tank hearts trousers",
+   "prompt": "young woman farmer, brown hair, brown eyes, red tank top, small white hearts, blue trousers, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tee-none-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tee none jeans",
+   "prompt": "young man farmer, brown hair, brown eyes, red t-shirt, blue jeans, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tee-none-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tee none shorts",
+   "prompt": "young man farmer, brown hair, brown eyes, red t-shirt, blue shorts, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tee-none-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tee none skirt",
+   "prompt": "young man farmer, brown hair, brown eyes, red t-shirt, blue pleated skirt, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tee-none-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tee none trousers",
+   "prompt": "young man farmer, brown hair, brown eyes, red t-shirt, blue trousers, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tee-stripes-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tee stripes jeans",
+   "prompt": "young man farmer, brown hair, brown eyes, red t-shirt, white horizontal stripes, blue jeans, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tee-stripes-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tee stripes shorts",
+   "prompt": "young man farmer, brown hair, brown eyes, red t-shirt, white horizontal stripes, blue shorts, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tee-stripes-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tee stripes skirt",
+   "prompt": "young man farmer, brown hair, brown eyes, red t-shirt, white horizontal stripes, blue pleated skirt, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tee-stripes-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tee stripes trousers",
+   "prompt": "young man farmer, brown hair, brown eyes, red t-shirt, white horizontal stripes, blue trousers, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tee-dots-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tee dots jeans",
+   "prompt": "young man farmer, brown hair, brown eyes, red t-shirt, white polka dots, blue jeans, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tee-dots-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tee dots shorts",
+   "prompt": "young man farmer, brown hair, brown eyes, red t-shirt, white polka dots, blue shorts, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tee-dots-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tee dots skirt",
+   "prompt": "young man farmer, brown hair, brown eyes, red t-shirt, white polka dots, blue pleated skirt, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tee-dots-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tee dots trousers",
+   "prompt": "young man farmer, brown hair, brown eyes, red t-shirt, white polka dots, blue trousers, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tee-hearts-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tee hearts jeans",
+   "prompt": "young man farmer, brown hair, brown eyes, red t-shirt, small white hearts, blue jeans, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tee-hearts-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tee hearts shorts",
+   "prompt": "young man farmer, brown hair, brown eyes, red t-shirt, small white hearts, blue shorts, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tee-hearts-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tee hearts skirt",
+   "prompt": "young man farmer, brown hair, brown eyes, red t-shirt, small white hearts, blue pleated skirt, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tee-hearts-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tee hearts trousers",
+   "prompt": "young man farmer, brown hair, brown eyes, red t-shirt, small white hearts, blue trousers, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-dress-none-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy dress none jeans",
+   "prompt": "young man farmer, brown hair, brown eyes, red dress, blue jeans underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-dress-none-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy dress none shorts",
+   "prompt": "young man farmer, brown hair, brown eyes, red dress, blue shorts underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-dress-none-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy dress none skirt",
+   "prompt": "young man farmer, brown hair, brown eyes, red dress, blue pleated skirt underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-dress-none-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy dress none trousers",
+   "prompt": "young man farmer, brown hair, brown eyes, red dress, blue trousers underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-dress-stripes-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy dress stripes jeans",
+   "prompt": "young man farmer, brown hair, brown eyes, red dress, white horizontal stripes, blue jeans underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-dress-stripes-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy dress stripes shorts",
+   "prompt": "young man farmer, brown hair, brown eyes, red dress, white horizontal stripes, blue shorts underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-dress-stripes-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy dress stripes skirt",
+   "prompt": "young man farmer, brown hair, brown eyes, red dress, white horizontal stripes, blue pleated skirt underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-dress-stripes-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy dress stripes trousers",
+   "prompt": "young man farmer, brown hair, brown eyes, red dress, white horizontal stripes, blue trousers underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-dress-dots-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy dress dots jeans",
+   "prompt": "young man farmer, brown hair, brown eyes, red dress, white polka dots, blue jeans underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-dress-dots-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy dress dots shorts",
+   "prompt": "young man farmer, brown hair, brown eyes, red dress, white polka dots, blue shorts underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-dress-dots-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy dress dots skirt",
+   "prompt": "young man farmer, brown hair, brown eyes, red dress, white polka dots, blue pleated skirt underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-dress-dots-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy dress dots trousers",
+   "prompt": "young man farmer, brown hair, brown eyes, red dress, white polka dots, blue trousers underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-dress-hearts-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy dress hearts jeans",
+   "prompt": "young man farmer, brown hair, brown eyes, red dress, small white hearts, blue jeans underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-dress-hearts-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy dress hearts shorts",
+   "prompt": "young man farmer, brown hair, brown eyes, red dress, small white hearts, blue shorts underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-dress-hearts-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy dress hearts skirt",
+   "prompt": "young man farmer, brown hair, brown eyes, red dress, small white hearts, blue pleated skirt underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-dress-hearts-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy dress hearts trousers",
+   "prompt": "young man farmer, brown hair, brown eyes, red dress, small white hearts, blue trousers underneath, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-ovr-none-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy ovr none jeans",
+   "prompt": "young man farmer, brown hair, brown eyes, red overalls over a white t-shirt, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-ovr-stripes-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy ovr stripes jeans",
+   "prompt": "young man farmer, brown hair, brown eyes, red overalls over a white t-shirt, white horizontal stripes, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-ovr-dots-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy ovr dots jeans",
+   "prompt": "young man farmer, brown hair, brown eyes, red overalls over a white t-shirt, white polka dots, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-ovr-hearts-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy ovr hearts jeans",
+   "prompt": "young man farmer, brown hair, brown eyes, red overalls over a white t-shirt, small white hearts, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tank-none-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tank none jeans",
+   "prompt": "young man farmer, brown hair, brown eyes, red tank top, blue jeans, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tank-none-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tank none shorts",
+   "prompt": "young man farmer, brown hair, brown eyes, red tank top, blue shorts, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tank-none-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tank none skirt",
+   "prompt": "young man farmer, brown hair, brown eyes, red tank top, blue pleated skirt, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tank-none-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tank none trousers",
+   "prompt": "young man farmer, brown hair, brown eyes, red tank top, blue trousers, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tank-stripes-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tank stripes jeans",
+   "prompt": "young man farmer, brown hair, brown eyes, red tank top, white horizontal stripes, blue jeans, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tank-stripes-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tank stripes shorts",
+   "prompt": "young man farmer, brown hair, brown eyes, red tank top, white horizontal stripes, blue shorts, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tank-stripes-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tank stripes skirt",
+   "prompt": "young man farmer, brown hair, brown eyes, red tank top, white horizontal stripes, blue pleated skirt, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tank-stripes-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tank stripes trousers",
+   "prompt": "young man farmer, brown hair, brown eyes, red tank top, white horizontal stripes, blue trousers, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tank-dots-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tank dots jeans",
+   "prompt": "young man farmer, brown hair, brown eyes, red tank top, white polka dots, blue jeans, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tank-dots-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tank dots shorts",
+   "prompt": "young man farmer, brown hair, brown eyes, red tank top, white polka dots, blue shorts, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tank-dots-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tank dots skirt",
+   "prompt": "young man farmer, brown hair, brown eyes, red tank top, white polka dots, blue pleated skirt, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tank-dots-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tank dots trousers",
+   "prompt": "young man farmer, brown hair, brown eyes, red tank top, white polka dots, blue trousers, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tank-hearts-jeans-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tank hearts jeans",
+   "prompt": "young man farmer, brown hair, brown eyes, red tank top, small white hearts, blue jeans, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tank-hearts-shorts-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tank hearts shorts",
+   "prompt": "young man farmer, brown hair, brown eyes, red tank top, small white hearts, blue shorts, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tank-hearts-skirt-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tank hearts skirt",
+   "prompt": "young man farmer, brown hair, brown eyes, red tank top, small white hearts, blue pleated skirt, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
+  },
+  {
+   "id": "pd-boy-tank-hearts-trousers-v1",
+   "tier": "p1",
+   "group": "paperdoll",
+   "title": "paperdoll boy tank hearts trousers",
+   "prompt": "young man farmer, brown hair, brown eyes, red tank top, small white hearts, blue trousers, white sneakers, stardew valley style",
+   "request": {
+    "prompt_style": "rd_animation__four_angle_walking",
+    "width": 48,
+    "height": 48,
+    "num_images": 1,
+    "remove_bg": true
+   },
+   "est_cost_usd": 0.07,
+   "notes": "#48 phase B: farmer look variant; recolored per picker colors at load"
   }
  ]
 }
