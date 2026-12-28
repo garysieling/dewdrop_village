@@ -235,3 +235,65 @@ fn an_adopted_pet_keeps_its_name_and_follows() {
     let d = (pet.x - g.player.x).hypot(pet.y - g.player.y);
     assert!(d < 8.0, "the pet followed its person (d={d})");
 }
+
+/// Give the player a horse pet (species 4) via the picker command.
+fn give_horse(g: &mut Game) {
+    let look = Look { pet: 4, pet_kind: 0, ..Look::default() };
+    g.command(Command::Customize {
+        name: "test".into(),
+        look,
+    });
+}
+
+#[test]
+fn the_horse_pet_can_be_ridden_and_dismounted() {
+    let mut g = Game::new_seeded(1);
+    give_horse(&mut g);
+    // the horse spawns at heel - already in ride reach
+    g.command(Command::Ride);
+    assert!(g.player.mounted, "mounted the horse");
+    assert!(g.event_log.iter().any(|l| l.contains("hopped on")));
+    // it snaps under the rider and shares facing
+    run(&mut g, 30);
+    let horse = g
+        .critters
+        .iter()
+        .find(|c| c.kind == 4)
+        .expect("the horse is still around");
+    assert_eq!(horse.x, g.player.x);
+    assert_eq!(horse.y, g.player.y);
+    g.command(Command::Ride);
+    assert!(!g.player.mounted, "slid off");
+    assert!(g.event_log.iter().any(|l| l.contains("slid off")));
+}
+
+#[test]
+fn riding_beats_even_a_sprint() {
+    // sprint baseline: 60 frames at run speed, no pet needed. Walk
+    // south - east is the farm's gate to the village.
+    let mut g = Game::new_seeded(1);
+    let y0 = g.player.y;
+    g.command(Command::Run(true));
+    g.command(Command::Walk(0.0, 1.0));
+    run(&mut g, 60);
+    let run_dist = g.player.y - y0;
+    // mounted: same walk, no run key needed
+    let mut g2 = Game::new_seeded(1);
+    let y1 = g2.player.y;
+    give_horse(&mut g2);
+    g2.command(Command::Ride);
+    assert!(g2.player.mounted);
+    g2.command(Command::Walk(0.0, 1.0));
+    run(&mut g2, 60);
+    let ride_dist = g2.player.y - y1;
+    assert!(ride_dist > run_dist * 1.3, "ride {ride_dist} vs run {run_dist}");
+}
+
+#[test]
+fn no_horse_no_ride() {
+    let mut g = Game::new_seeded(1);
+    give_pet(&mut g); // a dog, not a horse
+    g.command(Command::Ride);
+    assert!(!g.player.mounted);
+    assert!(g.event_log.iter().any(|l| l.contains("no horse")));
+}

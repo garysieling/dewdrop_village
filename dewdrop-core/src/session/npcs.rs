@@ -1033,6 +1033,16 @@ pub fn step_critters(game: &mut super::Game) {
             let (px, py) = (game.player.x, game.player.y);
             game.critters[i].ax = px;
             game.critters[i].ay = py;
+            if game.player.mounted && game.critters[i].kind == super::ranch::HORSE_KIND {
+                // the mount IS under the rider - it carries them
+                let c = &mut game.critters[i];
+                c.x = px;
+                c.y = py;
+                c.facing = game.player.facing;
+                c.moving = game.player.moving;
+                c.target = None;
+                continue;
+            }
             let dx = px - game.critters[i].x;
             let dy = py - game.critters[i].y;
             if dx * dx + dy * dy > 2.0 * 2.0 {

@@ -37,6 +37,9 @@ pub const TILE: i32 = 16;
 pub const WALK_SPEED: f32 = 5.5;
 /// Holding run nearly doubles it.
 pub const RUN_SPEED: f32 = 9.0;
+/// Riding the horse pet beats even a sprint - the design's fast way
+/// to cross the valley.
+pub const MOUNT_SPEED: f32 = 14.0;
 /// A running cartwheel lasts this many frames (~0.45s) and rolls roughly
 /// every few seconds of sustained sprint - pure flourish, no speed bonus.
 pub const CARTWHEEL_FRAMES: u8 = 27;
@@ -157,6 +160,8 @@ pub enum Command {
     Sell,
     /// Sprint while held (Shift / a touch Run toggle)
     Run(bool),
+    /// Hop on the horse pet for a fast trail ride, or dismount (R)
+    Ride,
     /// Set the farmer's name and look - the start-of-game picker
     Customize { name: String, look: Look },
     /// Answer a pending scene (the jealousy confrontation) - 0, 1 or 2
@@ -179,6 +184,8 @@ pub struct Player {
     pub moving: bool,
     /// Shift-run is on (set by Command::Run)
     pub running: bool,
+    /// Riding the horse pet - faster than sprinting, no energy drain
+    pub mounted: bool,
     /// Frames left in a running cartwheel flourish, 0 = not cartwheeling
     pub cartwheel: u8,
     /// The energy meter - farm work and sprinting drain it, sleep refills
@@ -431,6 +438,7 @@ impl Game {
     /// The picker's pet: a follower critter (kind > 0), or none. Respawned
     /// on each Customize so cycling the pet rows swaps the animal live.
     fn spawn_pet(&mut self) {
+        self.player.mounted = false;
         self.critters.retain(|c| c.kind == 0);
         let look = &self.player.look;
         if look.pet != 0 {
@@ -469,6 +477,7 @@ impl Game {
             Command::Buy => shops::buy(self),
             Command::Sell => shops::sell(self),
             Command::Run(on) => self.player.running = on,
+            Command::Ride => ranch::ride(self),
             Command::Customize { name, look } => {
                 self.player.name = name;
                 self.player.look = look;
@@ -580,14 +589,20 @@ impl Game {
         if self.player.energy == 0 {
             self.player.running = false;
         }
-        let speed = if self.player.running { RUN_SPEED } else { WALK_SPEED };
+        let speed = if self.player.mounted {
+            MOUNT_SPEED
+        } else if self.player.running {
+            RUN_SPEED
+        } else {
+            WALK_SPEED
+        };
         if self.player.running && self.frame % RUN_DRAIN_FRAMES == 0 {
             self.player.energy = self.player.energy.saturating_sub(1);
         }
         // a running stride sometimes turns into a cartwheel
         if self.player.cartwheel > 0 {
             self.player.cartwheel -= 1;
-        } else if self.player.running && self.rng.chance(CARTWHEEL_ODDS) {
+        } else if self.player.running && !self.player.mounted && self.rng.chance(CARTWHEEL_ODDS) {
             self.player.cartwheel = CARTWHEEL_FRAMES;
         }
         let step = speed / FPS as f32;
@@ -693,6 +708,7 @@ impl Game {
                     fed: c.fed_day == self.day,
                     name: c.name.clone(),
                     pet_fx: c.pet_fx,
+                    stray: c.stray,
                 })
                 .collect(),
             ground_items: self
@@ -766,6 +782,7 @@ impl Game {
                 facing: self.player.facing,
                 moving: self.player.moving,
                 running: self.player.running,
+                mounted: self.player.mounted,
                 cartwheel: self.player.cartwheel,
                 energy: self.player.energy,
                 name: self.player.name.clone(),
@@ -805,6 +822,7 @@ impl Game {
         mix(self.critters.len() as u64);
         mix(self.player.held as u64);
         mix(self.player.running as u64);
+        mix(self.player.mounted as u64);
         mix(self.player.cartwheel as u64);
         mix(self.player.energy as u64);
         for b in [

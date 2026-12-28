@@ -659,6 +659,9 @@ fn window(args: &[String]) {
         if win.is_key_pressed(Key::Q, minifb::KeyRepeat::No) {
             game.command(Command::CycleItem);
         }
+        if win.is_key_pressed(Key::R, minifb::KeyRepeat::No) {
+            game.command(Command::Ride);
+        }
         // scripted scenes answer with 1/2/3
         if win.is_key_pressed(Key::Key1, minifb::KeyRepeat::No) {
             game.command(Command::Choice(0));

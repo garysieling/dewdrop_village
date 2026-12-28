@@ -203,6 +203,16 @@ impl Game {
                     if near_pet {
                         parts.push("F - PET".to_string());
                     }
+                    let near_horse = self.critters.iter().any(|c| {
+                        c.kind == super::ranch::HORSE_KIND && !c.stray
+                    } && (c.x - px).hypot(c.y - py) <= super::ranch::RIDE_REACH);
+                    if near_horse {
+                        parts.push(if self.player.mounted {
+                            "R - SLIDE OFF".to_string()
+                        } else {
+                            "R - RIDE".to_string()
+                        });
+                    }
                 }
             }
         }

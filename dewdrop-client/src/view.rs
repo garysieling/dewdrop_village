@@ -303,7 +303,12 @@ impl View {
             .iter()
             .find(|c| (1..=4).contains(&c.kind))
             .map(|c| self.art.pet_sprite(c.kind, c.variant, c.facing));
+        let horse_buf;
         for c in &m.critters {
+            if m.player.mounted && c.kind == ranch::HORSE_KIND {
+                // the mount is drawn under the rider in the player pass
+                continue;
+            }
             let spr = match c.kind {
                 // livestock: chick vs grown, chicken vs duck
                 0 if !c.grown => &self.art.chick[0],
@@ -316,6 +321,21 @@ impl View {
             walkers.push((c.y, spr, dx, dy));
         }
         let p = &m.player;
+        if p.mounted {
+            if let Some(h) = m
+                .critters
+                .iter()
+                .find(|c| c.kind == ranch::HORSE_KIND && !c.stray)
+            {
+                horse_buf = self.art.pet_sprite(h.kind, h.variant, p.facing);
+                walkers.push((
+                    p.y - 0.02,
+                    &horse_buf,
+                    (p.x * TILE as f32) as i32 - horse_buf.width as i32 / 2,
+                    (p.y * TILE as f32) as i32 - horse_buf.height as i32,
+                ));
+            }
+        }
         let raw = self.art.player_frame(p.facing, p.moving, m.tick_of_day);
         // a running cartwheel travels the way the farmer runs: side-
         // on it rolls with the direction, up/down it flips end over
@@ -354,7 +374,8 @@ impl View {
             p.y,
             spr,
             (p.x * TILE as f32) as i32 - spr.width as i32 / 2,
-            (p.y * TILE as f32) as i32 - spr.height as i32 + 2,
+            // mounted, the farmer sits up on the horse's back
+            (p.y * TILE as f32) as i32 - spr.height as i32 + 2 - if p.mounted { 9 } else { 0 },
         ));
         walkers.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
         for (_, spr, dx, dy) in walkers {

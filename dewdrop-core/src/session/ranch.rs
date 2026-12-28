@@ -325,6 +325,44 @@ pub fn try_pet(game: &mut Game) -> bool {
     true
 }
 
+/// How close the horse pet must be to mount, tiles.
+pub const RIDE_REACH: f32 = 2.5;
+/// The pet kind that's rideable - the horse.
+pub const HORSE_KIND: u8 = 4;
+
+/// `Ride` (R): hop on the horse pet for a fast trail ride, or dismount.
+/// The horse has to be the adopted pet (not a stray, not livestock).
+pub fn ride(game: &mut Game) {
+    if game.player.mounted {
+        game.player.mounted = false;
+        game.event_log.push(format!("day {} - slid off the horse", game.day));
+        return;
+    }
+    let (px, py) = (game.player.x, game.player.y);
+    let Some(i) = game
+        .critters
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| c.kind == HORSE_KIND && !c.stray)
+        .map(|(i, c)| (i, (c.x - px).hypot(c.y - py)))
+        .filter(|(_, d)| *d <= RIDE_REACH)
+        .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap())
+        .map(|(i, _)| i)
+    else {
+        game.event_log.push(format!(
+            "day {} - no horse close enough to ride (R again to dismount)",
+            game.day
+        ));
+        return;
+    };
+    game.player.mounted = true;
+    let name = game.critters[i].label().to_string();
+    game.event_log.push(format!(
+        "day {} - hopped on {}! R again to slide off",
+        game.day, name
+    ));
+}
+
 /// `Interact` near the day-11 stray: offer to help it - the player
 /// picks a name from `STRAY_NAMES` through the usual choice scene.
 /// Returns true when a stray was in reach (handled or already pending).

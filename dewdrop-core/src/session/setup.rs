@@ -141,6 +141,7 @@ pub fn new_seeded(seed: u64) -> Game {
             target: None,
             moving: false,
             running: false,
+            mounted: false,
             cartwheel: 0,
             energy: super::MAX_ENERGY,
             name: String::new(),

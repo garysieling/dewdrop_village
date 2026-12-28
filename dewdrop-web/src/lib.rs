@@ -149,6 +149,11 @@ impl WasmGame {
         self.game.command(Command::Run(on));
     }
 
+    /// Hop on the horse pet for a fast ride, or dismount (the R key).
+    pub fn ride(&mut self) {
+        self.game.command(Command::Ride);
+    }
+
     /// The picker's choice: name + the look-slot indices, in slot order.
     /// Missing/trailing slots fall back to the defaults.
     pub fn customize(&mut self, name: String, slots: Vec<u32>) {
