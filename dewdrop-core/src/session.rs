@@ -852,18 +852,19 @@ impl Game {
             mix(y);
             mix(k | 0x300);
         }
-        // the current map's regrow table - parked maps keep theirs
-        let mut regrow: Vec<(i32, i32, u64)> = self
+        // the current map's respawn table - parked maps keep theirs
+        let mut regrow: Vec<(i32, i32, u64, u64)> = self
             .map
             .regrow
             .iter()
-            .map(|(&t, &d)| (t.0, t.1, d))
+            .map(|(&t, &(d, k))| (t.0, t.1, d, k as u64))
             .collect();
         regrow.sort();
-        for (x, y, d) in regrow {
+        for (x, y, d, k) in regrow {
             mix(x as u64);
             mix(y as u64);
             mix(d | 0x400);
+            mix(k | 0x500);
         }
         for c in &self.critters {
             mix(c.kind as u64);
