@@ -692,6 +692,7 @@ impl Game {
                     hearts: c.hearts,
                     fed: c.fed_day == self.day,
                     name: c.name.clone(),
+                    pet_fx: c.pet_fx,
                 })
                 .collect(),
             ground_items: self
@@ -875,6 +876,7 @@ impl Game {
             mix(c.stray as u64);
             mix(c.hearts as u64);
             mix(c.fed_day);
+            mix(c.pet_fx as u64);
             for &b in c.name.as_bytes() {
                 mix(b as u64);
             }

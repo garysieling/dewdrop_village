@@ -34,6 +34,8 @@ pub const REGROW_DAYS: u64 = 3;
 pub const PICKUP_REACH: f32 = 0.8;
 /// How close a chicken must be to be petted, tiles.
 pub const PET_REACH: f32 = 1.6;
+/// Frames of heart-fx a pet shows after being petted (~0.7s).
+pub const PET_FX_FRAMES: u8 = 40;
 /// The day the stray animal shows up on the farm (answers-pets-crops).
 pub const STRAY_DAY: u64 = 11;
 /// Pet care hearts cap out here.
@@ -306,6 +308,7 @@ pub fn try_pet(game: &mut Game) -> bool {
         "chick".to_string()
     };
     if c.petted_day == game.day {
+        c.pet_fx = PET_FX_FRAMES / 3; // a small "already petted" wiggle
         game.event_log.push(format!(
             "day {} - the {} already got its ear rubbed today",
             game.day, label
@@ -313,6 +316,7 @@ pub fn try_pet(game: &mut Game) -> bool {
         return true;
     }
     c.petted_day = game.day;
+    c.pet_fx = PET_FX_FRAMES;
     c.mood = c.mood.saturating_add(PET_MOOD).min(100);
     game.event_log.push(format!(
         "day {} - petted the {} (it's cheerful)",

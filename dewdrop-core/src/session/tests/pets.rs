@@ -95,6 +95,18 @@ fn the_bowl_fills_once_per_day() {
 }
 
 #[test]
+fn petting_shows_a_burst_of_hearts() {
+    let mut g = Game::new_seeded(1);
+    give_pet(&mut g);
+    pet_the_pet(&mut g);
+    let p = pet_idx(&g);
+    assert!(g.critters[p].pet_fx > 0, "petting should start the heart-fx");
+    // it ticks down and is gone after the flourish
+    run(&mut g, ranch::PET_FX_FRAMES as u64 + 5);
+    assert_eq!(g.critters[p].pet_fx, 0);
+}
+
+#[test]
 fn a_fed_and_petted_day_grows_a_heart() {
     let mut g = Game::new_seeded(1);
     give_pet(&mut g);

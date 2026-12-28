@@ -380,6 +380,28 @@ impl View {
             }
         }
 
+        // petting feedback: little hearts pop and rise over whatever
+        // was just petted, livestock included, fading as they climb
+        for c in &m.critters {
+            if c.pet_fx == 0 {
+                continue;
+            }
+            let total = dewdrop_core::session::ranch::PET_FX_FRAMES as u32;
+            let age = (total - c.pet_fx as u32) as f32;
+            let alpha = (c.pet_fx as f32 / total as f32 * 220.0) as u8;
+            let px = (c.x * TILE as f32) as i32;
+            let py = (c.y * TILE as f32) as i32 - 24;
+            for i in 0..3u32 {
+                // each heart wobbles on its own beat and climbs
+                let hx = px - 8 + i as i32 * 8
+                    + ((m.tick_of_day + i as u64 * 7) % 3) as i32 - 1;
+                let hy = py - (age * 0.3) as i32 - i as i32 * 3;
+                for (dx, dy) in [(0, 0), (2, 0), (0, 1), (1, 1), (2, 1), (1, 2)] {
+                    world.set_blend(hx + dx, hy + dy, 235, 90, 115, alpha);
+                }
+            }
+        }
+
         // crop the camera view out of the world at zoom
         let mut out = Buffer::filled(self.w, self.h, 20, 24, 20);
         let z = self.zoom.max(0.05);
