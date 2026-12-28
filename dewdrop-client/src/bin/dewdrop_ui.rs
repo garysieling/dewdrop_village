@@ -186,6 +186,23 @@ fn dump_frame(args: &[String]) -> ! {
         game.player.y = 18.0;
         game.player.facing = dewdrop_core::session::Dir::Up;
     }
+    // DEWDROP_MEADOWS=1 - stage a shot in the Meadows: swap the farm and
+    // meadows worlds, stand near the east shore facing the water
+    if std::env::var("DEWDROP_MEADOWS").is_ok() {
+        game.loc = "meadows";
+        let (map, npcs, critters) = game.worlds.remove("meadows").unwrap();
+        game.worlds.insert(
+            "farm",
+            (
+                std::mem::replace(&mut game.map, map),
+                std::mem::replace(&mut game.npcs, npcs),
+                std::mem::replace(&mut game.critters, critters),
+            ),
+        );
+        game.player.x = 34.0;
+        game.player.y = 18.0;
+        game.player.facing = dewdrop_core::session::Dir::Right;
+    }
     // DEWDROP_DUCK=1 - stage an adopted duck by the pen on Mary's Farm:
     // swaps worlds if needed, spends the 1,500g, flags it, spawns the
     // duckling, and stands the player at the pen
