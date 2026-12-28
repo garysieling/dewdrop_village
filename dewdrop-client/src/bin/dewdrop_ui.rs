@@ -104,6 +104,29 @@ fn dump_frame(args: &[String]) -> ! {
             game.update();
         }
     }
+    // DEWDROP_TALK=name[:weather] - stage one talk with a villager:
+    // teleports the player beside them and chats once, so the
+    // dialogue box shows the line in the dumped frame
+    if let Ok(v) = std::env::var("DEWDROP_TALK") {
+        let mut it = v.split(':');
+        let name = it.next().unwrap_or("");
+        if let Some(w) = it.next() {
+            game.command(Command::SetWeather(match w {
+                "rain" => Weather::Rain,
+                _ => Weather::Sunny,
+            }));
+        }
+        if let Some(i) = game
+            .npcs
+            .iter()
+            .position(|n| n.name.eq_ignore_ascii_case(name))
+        {
+            let (nx, ny) = (game.npcs[i].x, game.npcs[i].y);
+            game.player.x = nx + 1.0;
+            game.player.y = ny;
+            game.command(Command::Talk);
+        }
+    }
     // DEWDROP_BARN=site|built|ready - stage the barn offer states:
     // site = the sign on the plot, built = the finished barn,
     // ready = offer + resources so a scripted `use` raises it

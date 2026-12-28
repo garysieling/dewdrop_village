@@ -130,6 +130,19 @@ impl Reaction {
     }
 }
 
+/// When an `ExtraLine` may be said instead of the sheet lines.
+#[derive(Clone, Copy, PartialEq)]
+pub enum TalkCtx {
+    /// It's raining today.
+    Rain,
+}
+
+/// A personality line that only fits certain moments.
+pub struct ExtraLine {
+    pub ctx: TalkCtx,
+    pub line: &'static str,
+}
+
 /// A villager on the map.
 pub struct Npc {
     pub id: u8,
@@ -170,6 +183,9 @@ pub struct Npc {
     pub said: u32,
     /// Things they say, grounded in their character sheet.
     pub lines: &'static [&'static str],
+    /// Context-keyed extras (rain today, etc.) - `talk_line` checks
+    /// these before falling back to `lines`.
+    pub extra: &'static [ExtraLine],
     /// RD strip name in `assets/rd/<strip>-walk.png`, or "" for a
     /// procedural palette figure.
     pub strip: &'static str,
@@ -382,6 +398,239 @@ pub fn taste(id: u8) -> Taste {
     }
 }
 
+// ---- context-keyed talk -----------------------------------------------
+//
+// `talk_line` picks what a villager says right now: a star milestone
+// they just crossed, a remark about the item you're holding, their
+// rain line, a time-of-day line, or their sheet lines round-robin.
+// Every pool rotates on the npc's `said` counter so picks stay
+// deterministic per seed.
+
+/// Per-NPC lines for moments that only fit them (rain today).
+/// Keyed by npc id; applied by `with_extras` to every cast.
+fn extra_lines(id: u8) -> &'static [ExtraLine] {
+    const R: TalkCtx = TalkCtx::Rain;
+    match id {
+        // Mary - farm folk, notices weather on the chores
+        0 => &[ExtraLine { ctx: R, line: "Rain's good for the garden. Bad for my knees. Mostly good." }],
+        // Marigold - the rebel doesn't do forecasts
+        1 => &[ExtraLine { ctx: R, line: "Ugh, rain. My swords don't rust, but my hair does." }],
+        // Cleo - paints whatever the sky's doing
+        2 => &[ExtraLine { ctx: R, line: "The rain makes everything glowy! I'm sketching it RIGHT NOW." }],
+        // Lena - sweet, a little worried about getting wet
+        3 => &[ExtraLine { ctx: R, line: "Do you have a umbrella? I mean - it's pretty out, right?" }],
+        // Olivia - fashion first, weather second
+        4 => &[ExtraLine { ctx: R, line: "Is it raining? My new boots are NOT waterproof. tragedy." }],
+        // Nora - finds rain useful for her street finds
+        5 => &[ExtraLine { ctx: R, line: "Rain washes cool things to the curb. Best scavenging weather!" }],
+        // Jackson - sports no matter what
+        6 => &[ExtraLine { ctx: R, line: "Rain? Perfect. Mud run after this!" }],
+        // Haveir - business doesn't stop for weather
+        7 => &[ExtraLine { ctx: R, line: "Rain or shine, the shop opens. Bring an umbrella, friend." }],
+        // Carlee - proper, gently concerned
+        8 => &[ExtraLine { ctx: R, line: "Oh my, rain already? Take care on the paths, dear." }],
+        // Josh - alone is fine, rain included
+        9 => &[ExtraLine { ctx: R, line: "...good. Fewer people around." }],
+        // Adrian - jokes about anything
+        10 => &[ExtraLine { ctx: R, line: "It's raining! My umbrella joke has finally found its day." }],
+        // Nina - teacher worry
+        11 => &[ExtraLine { ctx: R, line: "The kids will love puddle-jumping later. I should pretend not to." }],
+        // Austin - 8, puddles are the best part
+        12 => &[ExtraLine { ctx: R, line: "PUDDLES! I'm going to jump in ALL of them!" }],
+        // Vivian - quiet, holds her doll
+        13 => &[ExtraLine { ctx: R, line: "...Violet doesn't like getting wet. So I don't either." }],
+        // Yara - literally made of rain rules
+        14 => &[ExtraLine { ctx: R, line: "Rain is when I come out. You could say I LIKE this weather." }],
+        // Wizard - ancient, seen it all
+        15 => &[ExtraLine { ctx: R, line: "Rain is just the sky watering its garden. Even I did that once." }],
+        // Jerry - remedies and rest
+        16 => &[ExtraLine { ctx: R, line: "Rain means folks stay inside. Good - colds spread less." }],
+        // Ria - work doesn't care about weather
+        17 => &[ExtraLine { ctx: R, line: "Wood doesn't care if it's raining. Neither do I." }],
+        // Raina - adventure weather
+        18 => &[ExtraLine { ctx: R, line: "Rain! The lake is going to be AMAZING for skipping stones." }],
+        _ => &[],
+    }
+}
+
+/// First-talk-after-crossing lines for the star tiers that matter
+/// (2 friendly, 5 dating, 10 engaged, 15 married). Only marriageable
+/// villagers get them - friendship with the rest just grows quietly.
+fn milestone_lines(id: u8) -> &'static [&'static str] {
+    match id {
+        // Marigold
+        1 => &[
+            "Okay, you're cool. Like, REALLY cool. Don't let it go to your head.",
+            "I keep thinking about you. Is that weird? Forget I said it.",
+            "You + me. Yeah. That's a thing now. Don't make it weird.",
+            "We're basically married. Tell Mom I said that. She'll be mad.",
+        ],
+        // Cleo
+        2 => &[
+            "I keep drawing you and I don't even know why! It's just... you!",
+            "Can I paint you sometime? As, like, a THING. A cool thing!",
+            "I've been smiling at everything today and I think it's your fault!",
+            "I love you, okay? I just needed to SAY it. There. Done.",
+        ],
+        // Lena
+        3 => &[
+            "I made a whole LIST of things to tell you today. Hi first!",
+            "You're my favorite person to wave at. Don't tell the others!",
+            "I think I like-like you. Is that a thing people say? It is now.",
+            "Marry me? I mean - I already feel married to you. Hi, husband!",
+        ],
+        // Olivia
+        4 => &[
+            "Fine, you're cute. I'm allowing it. Don't push your luck.",
+            "I caught myself fixing my hair when you walked by. Embarrassing.",
+            "Okay, real talk: you're kind of my favorite person. Don't quote me.",
+            "We're basically a thing now. Try to keep up with my fashion sense.",
+        ],
+        // Nora
+        5 => &[
+            "I made you something! Well - I WILL make you something. Soon!",
+            "You're the nicest person in this whole town and I won't hear otherwise.",
+            "Do you want to be my... I don't know what to call it. Boyfriend?",
+            "I love you SO much. I made this whole village nicer just knowing you.",
+        ],
+        // Jackson
+        6 => &[
+            "You're my favorite person to beat at arm-wrestling! Which is often!",
+            "I keep thinking about you during pushups. That makes them HARDER.",
+            "Okay, important question: will you go to the dance with me? ...please?",
+            "I'm the luckiest guy alive. Marry me? No? Okay - soon?",
+        ],
+        // Josh - prickly but the milestones still land
+        9 => &[
+            "You're... fine. Like, better than fine. Don't make it weird.",
+            "I let you stand near me. That means something. Probably.",
+            "I guess you're alright. Like, really alright. Shh, don't tell anyone.",
+            "...I saved you the good soda. That means EVERYTHING to me.",
+        ],
+        // Adrian
+        10 => &[
+            "Fun fact: you're now statistically my favorite person. I ran the numbers.",
+            "I wrote a whole poem about you. It rhymes. You're welcome.",
+            "Will you let me walk you home? I have a route. It's very scenic.",
+            "I'd solve any equation for you. Even the unsolvable ones. Marry me?",
+        ],
+        // Nina
+        11 => &[
+            "You make my day brighter. I checked - it's literally true.",
+            "I found myself saving you the good book. The one with the dragons!",
+            "Would you... walk with me? I mean - forever-ish? Is that a word?",
+            "I love you. I've loved you since the day you fixed my fence. Marry me?",
+        ],
+        // Jerry
+        16 => &[
+            "You're good people. The kind worth knowing. Glad I know you.",
+            "I started leaving you the good honey. Don't tell the others I did.",
+            "You're someone I'd trust with anything. Like... everything.",
+            "I want to spend every day knowing you're okay. That's love, right?",
+        ],
+        // Raina
+        18 => &[
+            "You're the most interesting person in TWO worlds now. That's a record!",
+            "I named a star after you. Well - I WILL. When I find a telescope!",
+            "You're braver than you think. And smarter. And you laugh at my jokes.",
+            "Adventure with me? Forever? The whole galaxy? I already said yes.",
+        ],
+        _ => &[],
+    }
+}
+
+/// Shared morning/evening pools - every villager gets these when the
+/// clock says so and nothing more specific applies.
+const MORNING_LINES: &[&str] = &[
+    "Mornin'! Sleep well?",
+    "Early bird gets the worm, they say. Or the crops, in our case.",
+    "Look at that sky! Good day for it.",
+];
+const EVENING_LINES: &[&str] = &[
+    "Evenin'! Almost bedtime, farmer.",
+    "The light's going gold. Beautiful, huh?",
+    "Long day, huh? Soon you'll be sleeping like a log.",
+];
+const RAIN_FALLBACK: &[&str] = &[
+    "Rain again! Guess I'll find somewhere dry.",
+    "Nothing like a rainy day to stay cozy.",
+];
+
+/// Gift middling-reaction pools - loved/hated keep their per-NPC
+/// sheet lines, but "nice" and "not my thing" get real variety.
+const GIFT_LIKED: &[&str] = &[
+    "Oh, nice - I like this!",
+    "Ooh, thank you! This is lovely.",
+    "For me? That's so thoughtful!",
+];
+const GIFT_DISLIKED: &[&str] = &[
+    "Hm. Not really my thing, sorry.",
+    "It's... okay! Just not my favorite.",
+    "I'll find a use for it. Probably. Thanks though!",
+];
+const GIFT_NEUTRAL: &[&str] = &[
+    "Oh, thanks.",
+    "You shouldn't have! ...thanks!",
+    "Appreciate it!",
+];
+
+/// What a villager says right now. Priority: a star milestone just
+/// crossed > a remark about the held item > their rain line > a
+/// time-of-day line > their sheet lines round-robin. `said` is the
+/// npc's talk counter (already incremented); `stars_before` is their
+/// star count before this talk's friendship points landed.
+pub fn talk_line(
+    game: &super::Game,
+    n: &Npc,
+    said: u32,
+    stars_before: u32,
+) -> &'static str {
+    // 1. a star tier just crossed - the big friendship moments
+    let stars_now = n.stars();
+    for tier in [2u32, 5, 10, 15] {
+        if stars_before < tier && stars_now >= tier {
+            let pool = milestone_lines(n.id);
+            if !pool.is_empty() {
+                return pool[(said as usize) % pool.len()];
+            }
+        }
+    }
+    // 2. holding something they love or hate - their sheet line
+    //    doubles as a remark (gated so it doesn't repeat every talk)
+    if let Some(&(item, _)) = game.player.bag.get(game.player.held) {
+        match n.reaction(item) {
+            Reaction::Loved if said % 2 == 0 => return taste(n.id).love_line,
+            Reaction::Hated if said % 2 == 0 => return taste(n.id).hate_line,
+            _ => {}
+        }
+    }
+    // 3. rain today - every villager gets a say about it
+    if game.weather == super::weather::Weather::Rain {
+        if let Some(e) = n.extra.iter().find(|e| e.ctx == TalkCtx::Rain) {
+            return e.line;
+        }
+        return RAIN_FALLBACK[(said as usize) % RAIN_FALLBACK.len()];
+    }
+    // 4. time of day
+    let h = super::shops::hour(game.tick_of_day);
+    if (5..9).contains(&h) {
+        return MORNING_LINES[(said as usize) % MORNING_LINES.len()];
+    }
+    if (17..21).contains(&h) {
+        return EVENING_LINES[(said as usize) % EVENING_LINES.len()];
+    }
+    // 5. their sheet lines
+    n.lines[(said as usize) % n.lines.len()]
+}
+
+/// Stamp each cast member's `extra` lines from the table above.
+fn with_extras(mut cast: Vec<Npc>) -> Vec<Npc> {
+    for n in cast.iter_mut() {
+        n.extra = extra_lines(n.id);
+    }
+    cast
+}
+
 /// The starter cast on the Map 1 farm. Anchors are authored, not seeded,
 /// so tests and art can rely on them; more villagers land when the
 /// village map exists.
@@ -408,36 +657,45 @@ pub fn cast() -> Vec<Npc> {
         room_ok: false,
         said: 0,
         lines,
+        extra: &[],
         strip,
         palette,
     };
-    vec![
+    with_extras(vec![
         // Mary, the farmer neighbor - wanders by the coop end of the farm;
         // "u can't marry Mary!"
         npc(0, "Mary", 9.0, 20.0, "mary", 0, false, &[
             "Mornin'! The chickens are in rare form today.",
             "Don't mind the mud - that's just honest work.",
             "If my hens like you, you're alright by me.",
+            "The hens decide everything around here. Even I take orders.",
+            "You ever need eggs, you come to me first. Friend price.",
         ]),
         // Marigold, the rebel twin - loiters on the meadow-gate path
         npc(1, "Marigold", 42.0, 10.0, "marigold", 1, true, &[
             "You're the new farmer? Cool. Don't expect me to be ladylike.",
             "I heard something weird lives past the Meadows. I'm gonna fight it.",
             "Mom hates my swords. I'm keeping them anyway.",
+            "Bored. Fight something? ...just kidding. Unless?",
+            "Mom says I can't keep ALL the swords. I've got a system.",
         ]),
         // Cleo, the artist twin - paints by the well and the crop plots
         npc(2, "Cleo", 36.0, 26.0, "cleo", 2, true, &[
             "Oh! Hi! Sorry, I have paint literally everywhere.",
             "The light on your field is SO good today. I had to paint it.",
             "Marigold says hi. Probably. If she likes you.",
+            "I mixed my paints AGAIN. It's a new color now. It's called 'accident'.",
+            "Paint under my nails? That's a lifestyle, thank you.",
         ]),
         // Lena - strolls the door path; the design says she's easy stars
         npc(3, "Lena", 24.0, 15.0, "lena", 3, true, &[
             "Hi!! I made you something - well, I will. Someday.",
             "You seem nice. The village is going to love you.",
             "Don't be a stranger, okay?",
+            "I counted clouds today. THERE WERE LIKE A ZILLION.",
+            "Do you think the village will like me? Be honest. No, don't.",
         ]),
-    ]
+    ])
 }
 
 /// The village cast (ids 4+), anchored by their shops and homes. Kids
@@ -465,69 +723,90 @@ pub fn village_cast() -> Vec<Npc> {
         room_ok: false,
         said: 0,
         lines,
+        extra: &[],
         strip,
         palette,
     };
-    vec![
+    with_extras(vec![
         // Olivia - fashionable, sassy; drifts the west houses
         npc(4, "Olivia", 11.0, 19.0, "olivia", 4, true, &[
             "Did you walk here from the FARM? Cute boots though.",
             "Someone should tell Haveir to sell better clothes.",
             "My sister Nora made something weird again. It's kind of nice?",
+            "New hair? Obviously. I changed it twice this morning.",
+            "Nora sewed half my wardrobe. The other half is 'vintage finds'.",
         ]),
         // Nora - creative, kind to everyone
         npc(5, "Nora", 19.0, 19.0, "nora", 5, true, &[
             "I made this from things I found by the street. Want to see?",
             "Please don't step on the flowers - they're doing their best.",
             "Olivia's in a mood today. She's still the best sister.",
+            "This rock I found is shaped like a DRAGON. I named it Gerald.",
+            "I'm making a mobile for the plaza. It's going to be AMAZING.",
         ]),
         // Jackson - sporty, likes Olivia; by the plaza
         npc(6, "Jackson", 24.0, 14.0, "jackson", 6, true, &[
             "Hey! You play basketball? Everyone should play basketball.",
             "Olivia talked to me today. BEST day ever.",
             "I do 100 pushups every morning. Well, most mornings.",
+            "I did sprints this morning. 47 of them. Give or take.",
+            "Olivia smiled at me today. I'm telling everyone. ALL of them.",
         ]),
         // Haveir - minds the grocery, west side of the street
         npc(7, "Haveir", 16.0, 14.5, "haveir", 7, false, &[
             "Welcome to Haveir's! The flowers are by the door - perfect for courting.",
             "Business is slow today. Tell your friends about the store!",
             "Everything here, I picked myself. Quality matters.",
+            "The parsnips are in! First crate of the season - smell that!",
+            "A farmer who waters daily is a farmer who eats well. Facts.",
         ]),
         // Carlee - graceful; shops the street near the store
         npc(8, "Carlee", 20.0, 12.0, "carlee", 8, false, &[
             "Oh, hello dear! The twins haven't bothered you, I hope.",
             "Such a lovely town. You'll grow to love it here.",
             "Haveir works so hard. Someone should say so more often.",
+            "I knit a scarf for the scarecrow. He's the best-dressed one around.",
+            "The twins argue like siblings. Because they ARE. It's adorable, really.",
         ]),
         // Josh - mean, likes being alone; far corner
         npc(9, "Josh", 37.0, 28.0, "josh", 9, true, &[
             "...What.",
             "I was enjoying being alone. Still am, actually.",
             "The soda's the only good thing in this village.",
+            "...you're still here? Cool. The soda machine's over there.",
+            "I don't do small talk. This is basically a speech, by my standards.",
         ]),
         // Adrian - smart, funny; near the east houses
         npc(10, "Adrian", 33.0, 19.0, "adrian", 10, true, &[
             "Knock knock. Okay, I'm still working on the rest.",
             "Statistically you're the most interesting person here.",
             "I'm teaching Austin math. It's going... creatively.",
+            "I calculated the odds of you saying hi first. It was 73%. Nailed it.",
+            "Trivia: I once counted every brick on Haveir's store. 1,204. Fun day.",
         ]),
         // Nina - the shy teacher; strolls the cross street
         npc(11, "Nina", 30.0, 18.0, "nina", 11, true, &[
             "Oh! Hello. I teach the little ones - have you met Austin?",
             "I was just reading. It's a very good book.",
             "Adrian tells the worst jokes. I laugh anyway.",
+            "Austin brought me a leaf 'for the classroom'. It's in my bag. Still.",
+            "Reading is just talking to people who aren't here. So I guess I read a lot.",
         ]),
         // Austin - 8, sword-kid; plays by the plaza
         npc(12, "Austin", 23.0, 16.0, "austin", 12, false, &[
             "Did you see my sword?! It's imaginary but it's REALLY cool.",
             "My dad's a soldier. He's coming back someday.",
             "Nina says if I do my math I get a sticker. I have SO many.",
+            "My stick-sword is REALLY long. Measure it sometime.",
+            "Nina gave me a sticker for math TODAY. I'm basically a genius.",
         ]),
         // Vivian - shy, carries her doll; tags along near Austin
         npc(13, "Vivian", 22.0, 15.0, "vivian", 13, false, &[
             "...hi.",
             "This is Violet. She's a doll. She says hi too.",
             "Aunt Mary has chickens. I like the little yellow ones.",
+            "...Violet wants to know if you have any dolls.",
+            "...the twins are loud today. I like it when it's quiet. But they're nice.",
         ]),
         // Jerry - kind, protective, smart; mixes remedies near Haveir's
         // (chars-more-2.jpg: 21, marriageable)
@@ -535,8 +814,10 @@ pub fn village_cast() -> Vec<Npc> {
             "Haveir lets me borrow ingredients. I make things that help.",
             "If you're ever sick, you come find me. That's not a question.",
             "Raina's mom fixes everything with wood and stone. I'm fixing people.",
+            "I brewed something for a cold. It smells terrible. It WORKS though.",
+            "People think healing is magic. It's mostly plants and patience.",
         ]),
-    ]
+    ])
 }
 
 /// The Mary's Farm cast: Ria and her daughter Raina (chars-more-2.jpg).
@@ -565,30 +846,35 @@ pub fn marys_farm_cast() -> Vec<Npc> {
         room_ok: false,
         said: 0,
         lines,
+        extra: &[],
         strip,
         palette,
     };
-    vec![
+    with_extras(vec![
         // Ria - 33, can't marry; wood, stone, food, useful nature
         npc(17, "Ria", 12.0, 12.0, "ria", 17, false, &[
             "Wood, stone, good food - that's all anyone needs. Well. Mostly.",
             "I'm building something big. Raina says it's a castle. It's a barn.",
             "Don't tell Mary I took her good nails. She'll never know.",
+            "If it ain't broke don't fix it. If it IS broke, I got nails.",
+            "Raina calls my barn 'the castle'. She can call it whatever, it's still mine.",
         ]),
         // Raina - 19, marriageable; smart, adventurous, loves stars + books
         npc(18, "Raina", 14.0, 14.0, "raina", 18, true, &[
             "Did you see the stars last night? The ones that MOVE?",
             "Mom builds things. I read about things. We're unstoppable.",
             "I want to see the whole world. Starting with beyond the lake.",
+            "I read that some stars are SUNS. OUR sun is a star. Think about it.",
+            "Mom says I'll understand her someday. I'm writing it in my diary: NOTED.",
         ]),
-    ]
+    ])
 }
 
 /// The Meadows cast: the Wizard by his hut. His "secret daughters" are
 /// Marigold + Cleo - the design's family mystery (npcs.md); saying it
 /// out loud is the point of walking all the way out here.
 pub fn meadows_cast() -> Vec<Npc> {
-    vec![Npc {
+    with_extras(vec![Npc {
         id: 15,
         name: "Wizard",
         x: 13.0,
@@ -613,17 +899,20 @@ pub fn meadows_cast() -> Vec<Npc> {
             "I am old, and these woods are older. Mind where you step.",
             "Haveir is a good man. A very good man. Ask me nothing else.",
             "The stars watch you, little farmer. They watch us all.",
+            "The kettle's on. It knows things I don't.",
+            "I buried a time capsule in 1952. It contains... a sandwich.",
         ],
+        extra: &[],
         strip: "wizard",
         palette: 15,
-    }]
+    }])
 }
 
 /// The beach cast: just Yara, the mermaid-ring vendor who only stands
 /// in the bushes while it rains (marriage.jpg). `rain_only` keeps her
 /// off the map on clear days.
 pub fn beach_cast() -> Vec<Npc> {
-    vec![Npc {
+    with_extras(vec![Npc {
         id: 14,
         name: "Yara",
         x: 25.0,
@@ -648,10 +937,13 @@ pub fn beach_cast() -> Vec<Npc> {
             "Rain brings the tide, and the tide brings... interesting things.",
             "The mermaid ring? 1000 gold, dear. Only works on someone you're courting.",
             "They say whoever wears it promised the sea. I just sell them.",
+            "The tide left a bottle today. Ooh - shiny things are my favorite.",
+            "Rain's good for my feet. They like the water.",
         ],
+        extra: &[],
         strip: "yara",
         palette: 14,
-    }]
+    }])
 }
 
 /// BFS over walkable tiles from `from` to `to`: structures, water and
@@ -836,12 +1128,16 @@ pub fn give(game: &mut super::Game) {
     }
     let reaction = n.reaction(item);
     let t = taste(n.id);
+    // middling reactions rotate through small pools; loved/hated keep
+    // their per-NPC sheet lines
     let line = match reaction {
         Reaction::Loved => t.love_line,
         Reaction::Hated => t.hate_line,
-        Reaction::Liked => "Oh, nice - I like this!",
-        Reaction::Disliked => "Hm. Not really my thing, sorry.",
-        Reaction::Neutral => "Oh, thanks.",
+        Reaction::Liked => GIFT_LIKED[game.rng.gen_range(0, GIFT_LIKED.len() as i32) as usize],
+        Reaction::Disliked => {
+            GIFT_DISLIKED[game.rng.gen_range(0, GIFT_DISLIKED.len() as i32) as usize]
+        }
+        Reaction::Neutral => GIFT_NEUTRAL[game.rng.gen_range(0, GIFT_NEUTRAL.len() as i32) as usize],
     };
     let pts = reaction.points();
     n.friendship = (n.friendship as i64 + pts as i64).clamp(0, MAX_PTS as i64) as u32;

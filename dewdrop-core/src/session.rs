@@ -505,21 +505,30 @@ impl Game {
         else {
             return;
         };
-        let n = &mut self.npcs[i];
-        let npc_id = n.id;
-        let mut line = n.lines[(n.said as usize) % n.lines.len()];
-        n.said += 1;
-        n.facing = npcs::facing_of(px - n.x, py - n.y);
-        // the design's kiss: the first chat each day with your partner
-        // restores a little energy - engaged (10+ stars while dating)
-        // counts, dating-only does not (answers-stars-marry.jpg)
-        let kissed = (n.married || n.engaged()) && n.talk_pts_day != self.day;
-        if n.talk_pts_day != self.day {
-            n.talk_pts_day = self.day;
-            n.friendship = (n.friendship + npcs::TALK_PTS).min(npcs::MAX_PTS);
-        }
-        self.player.facing = npcs::facing_of(n.x - px, n.y - py);
-        let name = n.name;
+        let (name, said, stars_before, kissed) = {
+            let n = &mut self.npcs[i];
+            let stars_before = n.stars();
+            n.said += 1;
+            let said = n.said;
+            n.facing = npcs::facing_of(px - n.x, py - n.y);
+            // the design's kiss: the first chat each day with your partner
+            // restores a little energy - engaged (10+ stars while dating)
+            // counts, dating-only does not (answers-stars-marry.jpg)
+            let kissed = (n.married || n.engaged()) && n.talk_pts_day != self.day;
+            if n.talk_pts_day != self.day {
+                n.talk_pts_day = self.day;
+                n.friendship = (n.friendship + npcs::TALK_PTS).min(npcs::MAX_PTS);
+            }
+            self.player.facing = npcs::facing_of(n.x - px, n.y - py);
+            (n.name, said, stars_before, kissed)
+        };
+        // context-keyed line: milestone, held item, rain, time of day,
+        // else the sheet lines round-robin
+        let mut line = {
+            let n = &self.npcs[i];
+            npcs::talk_line(self, n, said, stars_before)
+        };
+        let npc_id = self.npcs[i].id;
         // scripted reveals replace the sheet line: the Wizard slips if
         // you know the twins well, and each twin reacts once it's out
         if npc_id == 15 {
