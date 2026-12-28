@@ -388,23 +388,29 @@ fn beach_map() -> Map {
 /// family secret lives (npcs.md).
 fn meadows_map() -> Map {
     let mut map = Map::new(48, 36);
-    // borders: water at the far east, thick trees everywhere else
+    // borders: a straight shoreline to the east (the map's own sea
+    // edge), thick woods on the other sides
     for y in 0..36 {
-        for x in 30..48 {
-            if rng_like(x, y) || x >= 46 || y < 2 || y > 33 {
-                map.set_ground(x, y, Ground::Water);
-            }
+        for x in 40..48 {
+            map.set_ground(x, y, Ground::Water);
         }
     }
-    // the west edge walks back to the farm - no tree wall there
+    // the west edge walks back to the farm - no tree wall there; the
+    // north/south edges get a wavy treeline, not a ruler-straight row
     for x in 2..30 {
-        map.add(StructKind::Tree, x, 1, 1, 1);
-        map.add(StructKind::Tree, x, 34, 1, 1);
+        map.add(StructKind::Tree, x, 1 + (x * 7 + 3) % 3, 1, 1);
+        map.add(StructKind::Tree, x, 34 - (x * 5 + 1) % 3, 1, 1);
     }
-    // woods thickening east toward the water
+    // woods thickening east toward the water - dense band, then a
+    // sparse scatter so the shore isn't bare grass
     for y in 4..32 {
         for x in 26..30 {
             if rng_like(x * 3, y) {
+                map.add(StructKind::Tree, x, y, 1, 1);
+            }
+        }
+        for x in 30..39 {
+            if rng_like(x * 5 + 1, y) {
                 map.add(StructKind::Tree, x, y, 1, 1);
             }
         }
@@ -434,9 +440,9 @@ fn meadows_map() -> Map {
         x: 2, y: 2, w: 1, h: 32, label: "to the farm",
         to: "farm", ex: 44.0, ey: 10.0,
     });
-    // trees and water are the boundary; the bounds keep the open grass
-    // strips from dead-ending against the map edge
-    map.bounds = (2, 2, 46, 34);
+    // trees and water are the boundary; the bounds stop at the
+    // shoreline so the deep-water columns are pure scenery
+    map.bounds = (2, 2, 40, 34);
     map
 }
 

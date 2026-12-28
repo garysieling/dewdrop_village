@@ -45,6 +45,36 @@ fn structures_are_solid() {
 }
 
 #[test]
+fn meadows_shore_is_straight_and_trees_are_wavy() {
+    let g = Game::new_seeded(1);
+    let map = &g.worlds.get("meadows").unwrap().0;
+    // the east edge is a clean vertical shoreline: every tile x>=40
+    // is water, and the woods band has no speckled shallows
+    for y in 0..map.h {
+        for x in 40..map.w {
+            assert_eq!(map.ground(x, y), Ground::Water, "shore at ({x},{y})");
+        }
+    }
+    for y in 4..32 {
+        for x in 30..40 {
+            assert_ne!(map.ground(x, y), Ground::Water, "speckle at ({x},{y})");
+        }
+    }
+    // border trees stagger across rows instead of a ruler-straight line
+    let mut ys: Vec<i32> = map
+        .structures
+        .iter()
+        .filter(|s| {
+            s.kind == StructKind::Tree && (2..30).contains(&s.x) && s.y <= 4
+        })
+        .map(|s| s.y)
+        .collect();
+    ys.sort_unstable();
+    ys.dedup();
+    assert!(ys.len() >= 2, "north treeline should stagger, got {ys:?}");
+}
+
+#[test]
 fn spawn_is_walkable() {
     let g = Game::new_seeded(1);
     assert!(!g.map.blocked_point(g.player.x, g.player.y));
