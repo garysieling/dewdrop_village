@@ -131,7 +131,7 @@ fn customize_sets_name_and_look() {
     let mut g = Game::new_seeded(1);
     g.command(Command::Customize {
         name: "willow".into(),
-        look: Look { skin: 3, hair: 1, top_color: 5, bottom_color: 2, shoes: 4, ..Look::default() },
+        look: Look { skin: 3, hair: 1, top_color: 5, bottom_color: 2, shoe_style: 4, shoe_color: 4, ..Look::default() },
     });
     let m = g.ui_model();
     assert_eq!(m.player.name, "willow");

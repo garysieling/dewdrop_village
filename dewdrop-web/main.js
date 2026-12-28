@@ -35,10 +35,11 @@ async function start() {
     const parts = row.split(',');
     tables[parts[0]] = parts.slice(1);
   });
-  const slotNames = ['GENDER','SKIN','HAIR','HAT','TOP','COLOR','PATTERN',
-                     'BOTTOM','COLOR','SHOES','EYES','PET','KIND','FONT'];
+  const slotNames = ['GENDER','SKIN','HAIR','HAIR LEN','HAIR CURL','HAT',
+                     'TOP','TOP COLOR','PATTERN','BOTTOM','BOTTOM COLOR',
+                     'SOCKS','SHOE STYLE','SHOE COLOR','EYES','PET','KIND','FONT'];
   // the designer's default: a girl in a dress
-  const look = [0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const look = [0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   let creating = true;
 
   // picker portraits: the same sprites the world draws, on little
@@ -56,7 +57,7 @@ async function start() {
   };
   const refreshPreviews = () => {
     drawSprite(farmerCv, g.farmer_sprite(new Uint32Array(look)));
-    const ps = g.pet_sprite(look[11], look[12]);
+    const ps = g.pet_sprite(look[15], look[16]);
     petCv.style.display = ps.length ? '' : 'none';
     if (ps.length) {
       drawSprite(petCv, ps);
@@ -71,14 +72,14 @@ async function start() {
     refreshPreviews();
   };
   const labelFor = (i) =>
-    i === 12 ? (tables['KIND' + look[11]] || ['-']) : (tables[slotNames[i]] || ['?']);
+    i === 16 ? (tables['KIND' + look[15]] || ['-']) : (tables[slotNames[i]] || ['?']);
   const kindRows = [];
   // the garment rows carry their own color swatches: TOP picks style on
-  // the cyclers and color on the squares beside it (slot 4 -> colors in
-  // slot 5, slot 7 -> slot 8); the standalone COLOR rows stay hidden
-  const colorOf = { 4: 5, 7: 8 };
+  // the cyclers and color on the squares beside it (slot 6 -> colors in
+  // slot 7, 9 -> 10, 12 -> 13); the standalone COLOR rows stay hidden
+  const colorOf = { 6: 7, 9: 10, 12: 13 };
   slotNames.forEach((name, i) => {
-    if (i === 5 || i === 8) return;
+    if (i === 7 || i === 10 || i === 13) return;
     const n = counts[i];
     const row = document.createElement('div');
     row.className = 'row';
@@ -90,7 +91,7 @@ async function start() {
     const show = () => {
       const t = labelFor(i);
       val.textContent = t[look[i] % t.length];
-      if (i === 12) row.style.display = look[11] === 0 ? 'none' : '';
+      if (i === 16) row.style.display = look[15] === 0 ? 'none' : '';
     };
     const mk = (d) => {
       const b = document.createElement('button');
@@ -127,7 +128,7 @@ async function start() {
       row.appendChild(wrap);
     }
     document.getElementById('c-rows').appendChild(row);
-    if (i === 12) kindRows.push(show);
+    if (i === 16) kindRows.push(show);
     show();
   });
   nameEl.addEventListener('input', applyLook);

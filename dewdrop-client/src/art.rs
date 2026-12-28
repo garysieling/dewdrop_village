@@ -407,6 +407,12 @@ const SKIN_RGB: &[(u8, u8, u8)] = &[
 ];
 const HAIR_RGB: &[(u8, u8, u8)] = &[
     (74, 48, 30), (26, 20, 22), (216, 178, 84), (178, 68, 40),
+    (60, 150, 90), (150, 90, 190), (240, 120, 190), // last = rainbow base
+];
+/// Strand colours for rainbow hair (index 6) - cycles by pixel.
+const RAINBOW_HAIR: &[(u8, u8, u8)] = &[
+    (235, 80, 80), (240, 170, 60), (240, 220, 80),
+    (90, 190, 90), (90, 150, 230), (170, 100, 210),
 ];
 const HAT_RGB: &[(u8, u8, u8)] = &[
     (0, 0, 0), (222, 196, 122), (64, 116, 196), (186, 64, 74),
@@ -427,12 +433,14 @@ const EYE_RGB: &[(u8, u8, u8)] = &[
     (60, 38, 24), (40, 90, 180), (50, 130, 70), (140, 100, 40),
 ];
 
-/// The rgb palette behind a look slot's color index: slot 5 paints the
-/// top, slot 8 the bottom. The pickers draw these as tap-able swatches.
+/// The rgb palette behind a look slot's color index: slot 7 paints the
+/// top, slot 10 the bottom, slot 13 the shoes. The pickers draw these
+/// as tap-able swatches.
 pub fn palette_rgb(slot: usize) -> &'static [(u8, u8, u8)] {
     match slot {
-        5 => TOP_RGB,
-        8 => BOTTOM_RGB,
+        7 => TOP_RGB,
+        10 => BOTTOM_RGB,
+        13 => SHOE_RGB,
         _ => &[],
     }
 }
@@ -450,7 +458,10 @@ pub fn figure(look: &Look, dir: Dir, frame: u8) -> Buffer {
     let at = |t: &[(u8, u8, u8)], i: u8| t[i as usize % t.len()];
     let (skin, hair) = (at(SKIN_RGB, look.skin), at(HAIR_RGB, look.hair));
     let (top, bot) = (at(TOP_RGB, look.top_color), at(BOTTOM_RGB, look.bottom_color));
-    let (shoes, eyes) = (at(SHOE_RGB, look.shoes), at(EYE_RGB, look.eyes));
+    let (shoes, eyes) = (at(SHOE_RGB, look.shoe_color), at(EYE_RGB, look.eyes));
+    // rainbow hair (the last colour index) repaints every hair pixel
+    // at the end - base and strand shades both cycle the spectrum
+    let rainbow = look.hair % HAIR_RGB.len() as u8 == HAIR_RGB.len() as u8 - 1;
     let hat = look.hat as usize % HAT_RGB.len();
     let mut b = Buffer::new(16, 24);
     let girl = look.gender == 0;
@@ -468,7 +479,9 @@ pub fn figure(look: &Look, dir: Dir, frame: u8) -> Buffer {
         3 => ((4, 15, 2, 6), (10, 16, 2, 5)),
         _ => ((4, 16, 2, 5), (10, 16, 2, 5)),
     };
-    // bottoms: the style decides the shape, the color the fabric
+    // bottoms: the style decides the shape, the color the fabric.
+    // Full-length pants get a pelvis block and 3px legs - two bare
+    // 2px columns with a shoe on top is what read as "socks" before.
     match look.bottom % 4 {
         1 => {
             // shorts: cloth to mid-leg, skin below
@@ -487,21 +500,76 @@ pub fn figure(look: &Look, dir: Dir, frame: u8) -> Buffer {
             b.rect(l1.0, 19, l1.2, 2, skin.0, skin.1, skin.2);
         }
         _ => {
-            // jeans / trousers: full-length cloth legs
-            b.rect(l0.0, l0.1, l0.2, l0.3, bot.0, bot.1, bot.2);
-            b.rect(l1.0, l1.1, l1.2, l1.3, bot.0, bot.1, bot.2);
-            b.rect(l0.0, l0.1, l0.2, 1, bot_dk.0, bot_dk.1, bot_dk.2);
-            b.rect(l1.0, l1.1, l1.2, 1, bot_dk.0, bot_dk.1, bot_dk.2);
+            // jeans / trousers: pelvis + full-length cloth legs
+            b.rect(3, 13, 10, 3, bot.0, bot.1, bot.2);
+            b.rect(3, 13, 10, 1, bot_dk.0, bot_dk.1, bot_dk.2);
+            for (lx, ly, _w, ll) in [l0, l1] {
+                b.rect(lx - 1, ly, 4, ll, bot.0, bot.1, bot.2);
+                b.rect(lx - 1, ly, 4, 1, bot_dk.0, bot_dk.1, bot_dk.2);
+            }
         }
     }
-    // shoes under each leg, with a darker sole
-    b.rect(l0.0 - 1, l0.1 + l0.3, 4, 3, shoes.0, shoes.1, shoes.2);
-    b.rect(l1.0 - 1, l1.1 + l1.3, 4, 3, shoes.0, shoes.1, shoes.2);
-    b.rect(l0.0 - 1, l0.1 + l0.3 + 2, 4, 1, shoe_dk.0, shoe_dk.1, shoe_dk.2);
-    b.rect(l1.0 - 1, l1.1 + l1.3 + 2, 4, 1, shoe_dk.0, shoe_dk.1, shoe_dk.2);
+    // socks: a band just above each shoe - only where the leg shows
+    // (jeans and trousers already cover the ankle)
+    if look.socks != 0 && matches!(look.bottom % 4, 1 | 2) {
+        let sock = match look.socks {
+            1 => (238, 236, 230),
+            2 => (220, 90, 90),
+            _ => (90, 140, 200),
+        };
+        for (lx, ly, _w, ll) in [l0, l1] {
+            let sy = ly + ll - 2;
+            b.rect(lx - 1, sy, 4, 2, sock.0, sock.1, sock.2);
+            if look.socks == 2 {
+                // stripes: a pale line through the band
+                b.rect(lx - 1, sy + 1, 4, 1, 240, 240, 235);
+            } else if look.socks == 3 {
+                // polka: two dots
+                b.set(lx, sy, 240, 240, 235);
+                b.set(lx + 2, sy + 1, 240, 240, 235);
+            }
+        }
+    }
+    // shoes: the style shapes the foot, the colour paints it
+    for (lx, ly, _w, ll) in [l0, l1] {
+        let fx = lx - 1;
+        let fy = ly + ll;
+        match look.shoe_style % 6 {
+            1 => {
+                // sneakers: low top + a pale sole stripe
+                b.rect(fx, fy, 4, 3, shoes.0, shoes.1, shoes.2);
+                b.rect(fx, fy, 4, 1, 240, 240, 235);
+            }
+            2 => {
+                // sandals: sole + two straps, skin shows between
+                b.rect(fx, fy + 1, 4, 2, shoes.0, shoes.1, shoes.2);
+                b.rect(fx, fy + 1, 1, 1, shoes.0, shoes.1, shoes.2);
+                b.rect(fx + 3, fy + 1, 1, 1, shoes.0, shoes.1, shoes.2);
+            }
+            3 => {
+                // uggs: tall fuzzy shaft, no sole line
+                b.rect(fx, fy - 3, 4, 6, shoes.0, shoes.1, shoes.2);
+                b.rect(fx, fy + 2, 4, 1, shade(shoes, 80).0, shade(shoes, 80).1, shade(shoes, 80).2);
+            }
+            4 => {
+                // crocs: chunky rounded clog with a vent hole
+                b.rect(fx, fy, 5, 3, shoes.0, shoes.1, shoes.2);
+                b.set(fx + 2, fy + 1, shade(shoes, 55).0, shade(shoes, 55).1, shade(shoes, 55).2);
+            }
+            5 => {
+                // slippers: soft low slip-ons, no sole
+                b.rect(fx, fy, 4, 2, shoes.0, shoes.1, shoes.2);
+            }
+            _ => {
+                // boots: shaft + foot + dark sole
+                b.rect(fx, fy - 2, 4, 5, shoes.0, shoes.1, shoes.2);
+                b.rect(fx, fy + 2, 4, 1, shoe_dk.0, shoe_dk.1, shoe_dk.2);
+            }
+        }
+    }
 
     // tops: style shapes the cloth, color paints it, pattern prints it
-    match look.top % 4 {
+    match look.top % 5 {
         1 => {
             // dress: bodice + flared skirt over the hips
             b.rect(3, 9, 10, 6, top.0, top.1, top.2);
@@ -522,13 +590,22 @@ pub fn figure(look: &Look, dir: Dir, frame: u8) -> Buffer {
             // tank: a narrower cut, bare shoulders
             b.rect(4, 9, 8, 7, top.0, top.1, top.2);
         }
+        4 => {
+            // skirt top: tee torso + a flared skirt over the hips,
+            // bare legs below - the designer's "top that's a skirt"
+            b.rect(3, 9, 10, 4, top.0, top.1, top.2);
+            b.rect(3, 13, 10, 4, top.0, top.1, top.2);
+            b.rect(2, 16, 12, 2, top.0, top.1, top.2);
+            b.rect(l0.0, 18, l0.2, 2, skin.0, skin.1, skin.2);
+            b.rect(l1.0, 18, l1.2, 2, skin.0, skin.1, skin.2);
+        }
         _ => {
             // tee
             b.rect(3, 9, 10, 7, top.0, top.1, top.2);
         }
     }
     // a crew-neck line under the chin (overalls have straps instead)
-    if look.top % 4 != 2 {
+    if look.top % 5 != 2 {
         b.rect(6, 12, 4, 1, top_dk.0, top_dk.1, top_dk.2);
     }
     // pattern print on the chest
@@ -602,14 +679,52 @@ pub fn figure(look: &Look, dir: Dir, frame: u8) -> Buffer {
             }
         }
     }
-    // girls get side locks falling past the face
+    // girls get side locks falling past the face - HAIR LEN stretches
+    // them: short crops at the jaw, long falls to the chest
+    let lock_len = [5, 8, 12][look.hair_len.min(2) as usize];
     if girl {
         if dir != Dir::Up {
-            b.rect(3, 4, 1, 5, hair.0, hair.1, hair.2);
-            b.rect(12, 4, 1, 5, hair.0, hair.1, hair.2);
+            b.rect(3, 4, 1, lock_len, hair.0, hair.1, hair.2);
+            b.rect(12, 4, 1, lock_len, hair.0, hair.1, hair.2);
         } else {
-            b.rect(4, 2, 1, 7, hair.0, hair.1, hair.2);
-            b.rect(11, 2, 1, 7, hair.0, hair.1, hair.2);
+            b.rect(4, 2, 1, lock_len + 2, hair.0, hair.1, hair.2);
+            b.rect(11, 2, 1, lock_len + 2, hair.0, hair.1, hair.2);
+        }
+    }
+    // anyone can wear it long: a back fall down the spine on the Up
+    // view, and heavier fringe on the Down view
+    if look.hair_len == 2 {
+        if dir == Dir::Up {
+            b.rect(6, 10, 4, 6, hair.0, hair.1, hair.2);
+            b.rect(6, 10, 1, 6, hair_dk.0, hair_dk.1, hair_dk.2);
+        } else if dir == Dir::Down {
+            b.rect(5, 6, 2, 2, hair.0, hair.1, hair.2);
+            b.rect(9, 6, 2, 2, hair.0, hair.1, hair.2);
+        }
+    }
+    // HAIR CURL textures the crown: waves streak it, curls bump it,
+    // coils dot it - strand pixels in the shadow shade. Front and
+    // back views only; the side crowns sit too far off-axis for the
+    // fixed pixel map.
+    if dir == Dir::Down || dir == Dir::Up {
+        match look.hair_tex {
+        1 => {
+            for &(sx, sy) in &[(5, 3), (7, 2), (10, 3), (12, 4), (6, 5), (11, 5)] {
+                b.set(sx, sy, hair_dk.0, hair_dk.1, hair_dk.2);
+            }
+        }
+        2 => {
+            for &(sx, sy) in &[(5, 2), (8, 1), (11, 2), (6, 4), (10, 4)] {
+                b.set(sx, sy, hair_dk.0, hair_dk.1, hair_dk.2);
+                b.set(sx + 1, sy, hair.0, hair.1, hair.2);
+            }
+        }
+        3 => {
+            for &(sx, sy) in &[(5, 2), (7, 1), (9, 1), (11, 2), (6, 4), (8, 5), (10, 4), (12, 5)] {
+                b.set(sx, sy, hair_dk.0, hair_dk.1, hair_dk.2);
+            }
+        }
+        _ => {}
         }
     }
     // hat sits over the hair: straw brim / cap / beanie
@@ -631,6 +746,29 @@ pub fn figure(look: &Look, dir: Dir, frame: u8) -> Buffer {
             b.set(8, 0, 240, 240, 240);
         }
         _ => {}
+    }
+    if rainbow {
+        // every pixel painted in the hair shades becomes a spectrum
+        // strand - the crown, fringe, locks and back all go rainbow
+        for y in 0..b.height {
+            for x in 0..b.width {
+                let i = (y * b.width + x) * 4;
+                let (r, g, bl, a) = (b.pixels[i], b.pixels[i + 1], b.pixels[i + 2], b.pixels[i + 3]);
+                if a == 0 {
+                    continue;
+                }
+                let is_hair = (r, g, bl) == hair || (r, g, bl) == hair_dk;
+                if is_hair {
+                    let mut c = RAINBOW_HAIR[(x + y) % RAINBOW_HAIR.len()];
+                    if (r, g, bl) == hair_dk {
+                        c = shade(c, 62);
+                    }
+                    b.pixels[i] = c.0;
+                    b.pixels[i + 1] = c.1;
+                    b.pixels[i + 2] = c.2;
+                }
+            }
+        }
     }
     b
 }

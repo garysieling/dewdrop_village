@@ -412,15 +412,15 @@ pub fn run_recording(mut art: Art, mut opts: RecordOpts, seed: u64) -> std::io::
     // DEWDROP_LOOK=name,slot,... - same hook as the window's dump path
     if let Ok(v) = std::env::var("DEWDROP_LOOK") {
         let p: Vec<u8> = v.split(',').skip(1).filter_map(|s| s.parse().ok()).collect();
-        // 13 slots predates the font row - a missing font means PRINT
-        if (13..=dewdrop_core::session::LOOK_OPTIONS.len()).contains(&p.len()) {
+        if p.len() == dewdrop_core::session::LOOK_OPTIONS.len() {
             let name = v.split(',').next().unwrap_or("").to_string();
             let look = dewdrop_core::session::Look {
-                gender: p[0], skin: p[1], hair: p[2], hat: p[3],
-                top: p[4], top_color: p[5], top_pattern: p[6],
-                bottom: p[7], bottom_color: p[8], shoes: p[9],
-                eyes: p[10], pet: p[11], pet_kind: p[12],
-                font: *p.get(13).unwrap_or(&0),
+                gender: p[0], skin: p[1], hair: p[2], hair_len: p[3],
+                hair_tex: p[4], hat: p[5],
+                top: p[6], top_color: p[7], top_pattern: p[8],
+                bottom: p[9], bottom_color: p[10], socks: p[11],
+                shoe_style: p[12], shoe_color: p[13],
+                eyes: p[14], pet: p[15], pet_kind: p[16], font: p[17],
             };
             game.command(dewdrop_core::session::Command::Customize { name, look });
             art.set_player_look(&look);

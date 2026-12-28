@@ -68,9 +68,14 @@ pub struct Look {
     /// 0 = girl (the picker's default), 1 = boy
     pub gender: u8,
     pub skin: u8,
+    /// Hair colour index (rainbow is the last entry - multi-strand)
     pub hair: u8,
+    /// Hair length: short / medium / long
+    pub hair_len: u8,
+    /// Curl type: straight / wavy / curls / coils
+    pub hair_tex: u8,
     pub hat: u8,
-    /// Top style: tee / dress / overalls / tank
+    /// Top style: tee / dress / overalls / tank / skirt
     pub top: u8,
     pub top_color: u8,
     /// none / stripes / dots / hearts
@@ -78,7 +83,12 @@ pub struct Look {
     /// Bottom style: jeans / shorts / skirt / trousers
     pub bottom: u8,
     pub bottom_color: u8,
-    pub shoes: u8,
+    /// Socks: none / white / stripes / polka
+    pub socks: u8,
+    /// Shoe style: boots / sneakers / sandals / uggs / crocs / slippers
+    pub shoe_style: u8,
+    /// Shoe colour index into the client's shoe palette
+    pub shoe_color: u8,
     pub eyes: u8,
     /// 0 none, 1 parrot, 2 dog, 3 cat, 4 horse - the pet follows you around
     pub pet: u8,
@@ -92,18 +102,22 @@ impl Default for Look {
     /// The designer's default: a girl in a dress.
     fn default() -> Self {
         Self {
-            gender: 0, skin: 1, hair: 0, hat: 0,
+            gender: 0, skin: 1, hair: 0, hair_len: 0, hair_tex: 0, hat: 0,
             top: 1, top_color: 0, top_pattern: 0,
-            bottom: 0, bottom_color: 0,
-            shoes: 0, eyes: 0, pet: 0, pet_kind: 0, font: 0,
+            bottom: 0, bottom_color: 0, socks: 0,
+            shoe_style: 0, shoe_color: 0,
+            eyes: 0, pet: 0, pet_kind: 0, font: 0,
         }
     }
 }
 
 /// How many choices each look slot offers (the picker cycles these).
-/// Order: gender, skin, hair, hat, top, top color, pattern, bottom,
-/// bottom color, shoes, eyes, pet, pet kind, font.
-pub const LOOK_OPTIONS: [u8; 14] = [2, 4, 4, 4, 4, 8, 4, 4, 6, 6, 4, 5, 5, 3];
+/// Order: gender, skin, hair, hair length, hair texture, hat, top,
+/// top color, pattern, bottom, bottom color, socks, shoe style,
+/// shoe color, eyes, pet, pet kind, font.
+pub const LOOK_OPTIONS: [u8; 18] = [
+    2, 4, 7, 3, 4, 4, 5, 8, 4, 4, 6, 4, 6, 6, 4, 5, 5, 3,
+];
 
 /// (slot title, option names) per slot - shared by the two pickers so
 /// nobody sees raw numbers. The KIND row's names are per-species; use
@@ -111,14 +125,18 @@ pub const LOOK_OPTIONS: [u8; 14] = [2, 4, 4, 4, 4, 8, 4, 4, 6, 6, 4, 5, 5, 3];
 pub const LOOK_LABELS: &[(&str, &[&str])] = &[
     ("GENDER", &["GIRL", "BOY"]),
     ("SKIN", &["PALE", "TAN", "BROWN", "DEEP"]),
-    ("HAIR", &["BROWN", "BLACK", "BLOND", "RED"]),
+    ("HAIR", &["BROWN", "BLACK", "BLOND", "RED", "GREEN", "PURPLE", "RAINBOW"]),
+    ("HAIR LEN", &["SHORT", "MEDIUM", "LONG"]),
+    ("HAIR CURL", &["STRAIGHT", "WAVY", "CURLS", "COILS"]),
     ("HAT", &["NONE", "STRAW", "CAP", "BEANIE"]),
-    ("TOP", &["TEE", "DRESS", "OVERALLS", "TANK"]),
-    ("COLOR", &["BLUE", "RED", "GREEN", "GOLD", "PURPLE", "WHITE", "TEAL", "ORANGE"]),
+    ("TOP", &["TEE", "DRESS", "OVERALLS", "TANK", "SKIRT"]),
+    ("TOP COLOR", &["BLUE", "RED", "GREEN", "GOLD", "PURPLE", "WHITE", "TEAL", "ORANGE"]),
     ("PATTERN", &["NONE", "STRIPES", "DOTS", "HEARTS"]),
     ("BOTTOM", &["JEANS", "SHORTS", "SKIRT", "TROUSERS"]),
-    ("COLOR", &["BLUE", "BROWN", "BLACK", "PURPLE", "GREEN", "ROSE"]),
-    ("SHOES", &["BOOTS", "SNEAKERS", "SANDALS", "RED", "GREEN", "GOLD"]),
+    ("BOTTOM COLOR", &["BLUE", "BROWN", "BLACK", "PURPLE", "GREEN", "ROSE"]),
+    ("SOCKS", &["NONE", "WHITE", "STRIPES", "POLKA"]),
+    ("SHOE STYLE", &["BOOTS", "SNEAKERS", "SANDALS", "UGGS", "CROCS", "SLIPPERS"]),
+    ("SHOE COLOR", &["BROWN", "WHITE", "TAN", "RED", "GREEN", "GOLD"]),
     ("EYES", &["BROWN", "BLUE", "GREEN", "HAZEL"]),
     ("PET", &["NONE", "PARROT", "DOG", "CAT", "HORSE"]),
     ("KIND", &["1", "2", "3", "4"]),
@@ -840,9 +858,11 @@ impl Game {
         mix(self.player.energy as u64);
         for b in [
             self.player.look.gender, self.player.look.skin, self.player.look.hair,
+            self.player.look.hair_len, self.player.look.hair_tex,
             self.player.look.hat, self.player.look.top, self.player.look.top_color,
             self.player.look.top_pattern, self.player.look.bottom,
-            self.player.look.bottom_color, self.player.look.shoes,
+            self.player.look.bottom_color, self.player.look.socks,
+            self.player.look.shoe_style, self.player.look.shoe_color,
             self.player.look.eyes, self.player.look.pet, self.player.look.pet_kind,
             self.player.look.font,
         ] {

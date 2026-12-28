@@ -88,10 +88,30 @@ fn crops_and_critters_carry_their_full_public_state() {
 fn the_pet_roster_has_five_kinds_per_species() {
     // unicorn horse + pit bull dog shipped in #52 - every species
     // offers the same five kind slots the picker cycles
-    assert_eq!(LOOK_OPTIONS[12], 5);
+    assert_eq!(LOOK_OPTIONS[16], 5);
     for kinds in PET_KINDS.iter().skip(1) {
         assert_eq!(kinds.len(), 5);
     }
     assert_eq!(PET_KINDS[4][4], "UNICORN");
     assert_eq!(PET_KINDS[2][4], "PIT BULL");
+}
+
+#[test]
+fn look_tables_stay_in_lockstep_with_the_look_struct() {
+    // every picker row needs a count and a name list of the same size,
+    // and the color palettes the client draws must cover the indices
+    assert_eq!(LOOK_OPTIONS.len(), LOOK_LABELS.len());
+    for (i, (&n, (_, names))) in LOOK_OPTIONS.iter().zip(LOOK_LABELS).enumerate() {
+        // slot 16 (KIND) names come from PET_KINDS per species, not here
+        if i == 16 {
+            continue;
+        }
+        assert_eq!(n as usize, names.len(), "slot {i} count != names");
+    }
+    // the designer's new rows: hair length/curl, socks, split shoes
+    assert_eq!(LOOK_OPTIONS[3], 3);
+    assert_eq!(LOOK_OPTIONS[4], 4);
+    assert_eq!(LOOK_OPTIONS[11], 4);
+    assert_eq!(LOOK_OPTIONS[12], 6);
+    assert_eq!(LOOK_OPTIONS[13], 6);
 }
