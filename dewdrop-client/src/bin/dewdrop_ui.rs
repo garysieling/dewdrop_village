@@ -30,13 +30,15 @@ fn dump_frame(args: &[String]) -> ! {
     // bottomcolor,shoes,eyes,pet,petkind - shot a custom farmer
     if let Ok(v) = std::env::var("DEWDROP_LOOK") {
         let p: Vec<u8> = v.split(',').skip(1).filter_map(|s| s.parse().ok()).collect();
-        if p.len() == LOOK_OPTIONS.len() {
+        // 13 slots predates the font row - a missing font means PRINT
+        if (13..=LOOK_OPTIONS.len()).contains(&p.len()) {
             let name = v.split(',').next().unwrap_or("").to_string();
             let look = Look {
                 gender: p[0], skin: p[1], hair: p[2], hat: p[3],
                 top: p[4], top_color: p[5], top_pattern: p[6],
                 bottom: p[7], bottom_color: p[8], shoes: p[9],
                 eyes: p[10], pet: p[11], pet_kind: p[12],
+                font: *p.get(13).unwrap_or(&0),
             };
             game.command(Command::Customize { name, look });
         }
@@ -461,26 +463,26 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
         // draw the screen
         let mut b = Buffer::filled(w, h, 26, 40, 30);
         b.rect(0, h as i32 - 40, w as i32, 40, 36, 52, 36);
-        client::text::text_sh(&mut b, 24, 12, 4, (252, 240, 180), "WHO ARE YOU?");
+        client::text::text_sh_st(&mut b, 24, 12, 4, (252, 240, 180), "WHO ARE YOU?", look.font);
         for i in 0..rows {
             let y = 58 + i as i32 * 24;
             let on = i == sel;
             let rgb = if on { (252, 224, 110) } else { (214, 216, 204) };
             if on {
-                client::text::text_sh(&mut b, 26, y, 2, (252, 224, 110), ">");
+                client::text::text_sh_st(&mut b, 26, y, 2, (252, 224, 110), ">", look.font);
             }
             let label = if i == 0 { "NAME" } else {
                 // the two COLOR rows read better named for their garment
                 match i - 1 { 5 => "TOP COLOR", 8 => "BOTTOM COLOR", s => LOOK_LABELS[s].0 }
             };
-            client::text::text_sh(&mut b, 44, y, 2, rgb, label);
+            client::text::text_sh_st(&mut b, 44, y, 2, rgb, label, look.font);
             let value = if i == 0 {
                 let caret = if f / 30 % 2 == 0 { "_" } else { "" };
                 format!("{}{}", name, caret)
             } else {
                 look_value(&look, i - 1).to_string()
             };
-            client::text::text_sh(&mut b, 130, y, 2, rgb, &value);
+            client::text::text_sh_st(&mut b, 130, y, 2, rgb, &value, look.font);
             // < > cycle buttons beside the value - clickable like the
             // color swatches below
             if i > 0 {
@@ -492,7 +494,7 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
                     b.rect(bx, y + 12, 18, 1, 90, 100, 84);
                     b.rect(bx, y - 3, 1, 16, 90, 100, 84);
                     b.rect(bx + 17, y - 3, 1, 16, 90, 100, 84);
-                    client::text::text_sh(&mut b, bx + 6, y, 1, rgb, arrow);
+                    client::text::text_sh_st(&mut b, bx + 6, y, 1, rgb, arrow, look.font);
                 }
             }
         }
@@ -518,7 +520,7 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
             let (pal_slot, title) = if ps <= 5 { (5, "TOP COLORS") } else { (8, "BOTTOM COLORS") };
             let pal = client::palette_rgb(pal_slot);
             let cur = *look_slot(&mut look, pal_slot);
-            client::text::text_sh(&mut b, 430, 44, 2, (252, 224, 110), title);
+            client::text::text_sh_st(&mut b, 430, 44, 2, (252, 224, 110), title, look.font);
             for (ci, c) in pal.iter().enumerate() {
                 let sx = 430 + ci as i32 * 24;
                 let sy = 64;
@@ -535,8 +537,8 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
                 }
             }
         }
-        client::text::text_sh(&mut b, 24, h as i32 - 28, 2, (200, 208, 190),
-            "CLICK OR USE ARROWS - TYPE YOUR NAME - ENTER STARTS");
+        client::text::text_sh_st(&mut b, 24, h as i32 - 28, 2, (200, 208, 190),
+            "CLICK OR USE ARROWS - TYPE YOUR NAME - ENTER STARTS", look.font);
         let _ = win.update_with_buffer(&client::to_u32(&b), w, h);
         f += 1;
     }
@@ -573,7 +575,8 @@ fn look_slot(look: &mut Look, slot: usize) -> &mut u8 {
         9 => &mut look.shoes,
         10 => &mut look.eyes,
         11 => &mut look.pet,
-        _ => &mut look.pet_kind,
+        12 => &mut look.pet_kind,
+        _ => &mut look.font,
     }
 }
 
@@ -584,7 +587,7 @@ fn look_value(look: &Look, slot: usize) -> &'static str {
         0 => look.gender, 1 => look.skin, 2 => look.hair, 3 => look.hat,
         4 => look.top, 5 => look.top_color, 6 => look.top_pattern,
         7 => look.bottom, 8 => look.bottom_color, 9 => look.shoes,
-        10 => look.eyes, 11 => look.pet, _ => look.pet_kind,
+        10 => look.eyes, 11 => look.pet, 12 => look.pet_kind, _ => look.font,
     };
     if slot == 12 {
         let kinds = dewdrop_core::session::PET_KINDS[look.pet as usize];

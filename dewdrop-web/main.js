@@ -36,9 +36,9 @@ async function start() {
     tables[parts[0]] = parts.slice(1);
   });
   const slotNames = ['GENDER','SKIN','HAIR','HAT','TOP','COLOR','PATTERN',
-                     'BOTTOM','COLOR','SHOES','EYES','PET','KIND'];
+                     'BOTTOM','COLOR','SHOES','EYES','PET','KIND','FONT'];
   // the designer's default: a girl in a dress
-  const look = [0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0];
+  const look = [0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   let creating = true;
 
   // picker portraits: the same sprites the world draws, on little

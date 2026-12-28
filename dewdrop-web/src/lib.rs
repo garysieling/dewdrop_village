@@ -265,6 +265,6 @@ fn look_from(slots: &[u32]) -> Look {
         gender: p(0), skin: p(1), hair: p(2), hat: p(3),
         top: p(4), top_color: p(5), top_pattern: p(6),
         bottom: p(7), bottom_color: p(8), shoes: p(9),
-        eyes: p(10), pet: p(11), pet_kind: p(12),
+        eyes: p(10), pet: p(11), pet_kind: p(12), font: p(13),
     }
 }

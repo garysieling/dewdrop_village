@@ -206,3 +206,26 @@ fn the_new_pets_draw_their_marks() {
     };
     assert!(body_row(&pit, 8) > body_row(&lab, 8), "pit bull isn't stockier");
 }
+
+#[test]
+fn the_font_picker_changes_the_ink() {
+    use crate::text::text_st;
+    use dewdrop_core::engine::Buffer as TB;
+    let draw = |style: u8| {
+        let mut b = TB::new(60, 12);
+        text_st(&mut b, 2, 2, 2, (250, 246, 230), "HI!", style);
+        b
+    };
+    let print = draw(0);
+    let bubble = draw(1);
+    let marker = draw(2);
+    // every style inks something
+    for b in [&print, &bubble, &marker] {
+        assert!(b.pixels.chunks_exact(4).any(|p| p[3] > 0));
+    }
+    // BUBBLE wobbles: its ink doesn't sit exactly on PRINT's grid
+    assert_ne!(print.pixels, bubble.pixels, "bubble should wobble");
+    // MARKER is thicker: more ink than PRINT
+    let ink = |b: &TB| b.pixels.chunks_exact(4).filter(|p| p[3] > 0).count();
+    assert!(ink(&marker) > ink(&print), "marker should be bolder");
+}
