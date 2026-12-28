@@ -27,18 +27,19 @@ fn dump_frame(args: &[String]) -> ! {
     let out = arg(args, "--out").unwrap_or("dump.png").to_string();
     let mut game = Game::new_seeded(seed);
     // DEWDROP_LOOK=name,gender,skin,hair,hat,top,topcolor,pattern,bottom,
-    // bottomcolor,shoes,eyes,pet,petkind - shot a custom farmer
+    // bottomcolor,socks,shoestyle,shoecolor,eyes,pet,petkind,font - shot
+    // a custom farmer
     if let Ok(v) = std::env::var("DEWDROP_LOOK") {
         let p: Vec<u8> = v.split(',').skip(1).filter_map(|s| s.parse().ok()).collect();
-        // 13 slots predates the font row - a missing font means PRINT
-        if (13..=LOOK_OPTIONS.len()).contains(&p.len()) {
+        if p.len() == LOOK_OPTIONS.len() {
             let name = v.split(',').next().unwrap_or("").to_string();
             let look = Look {
-                gender: p[0], skin: p[1], hair: p[2], hat: p[3],
-                top: p[4], top_color: p[5], top_pattern: p[6],
-                bottom: p[7], bottom_color: p[8], shoes: p[9],
-                eyes: p[10], pet: p[11], pet_kind: p[12],
-                font: *p.get(13).unwrap_or(&0),
+                gender: p[0], skin: p[1], hair: p[2], hair_len: p[3],
+                hair_tex: p[4], hat: p[5],
+                top: p[6], top_color: p[7], top_pattern: p[8],
+                bottom: p[9], bottom_color: p[10], socks: p[11],
+                shoe_style: p[12], shoe_color: p[13],
+                eyes: p[14], pet: p[15], pet_kind: p[16], font: p[17],
             };
             game.command(Command::Customize { name, look });
         }
@@ -415,15 +416,17 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
         if down && !mouse_was_down {
             // palette swatches first - they float over the row area
             let mut swatch_hit = false;
-            if sel > 0 && matches!(sel - 1, 4 | 5 | 7 | 8) {
+            // garment rows carry swatches: TOP(6)->7, BOTTOM(9)->10,
+            // SHOES(12)->13 - style and color rows share the palette
+            if sel > 0 && matches!(sel - 1, 6 | 7 | 9 | 10 | 12 | 13) {
                 let ps = sel - 1;
-                let pal_slot = if ps <= 5 { 5 } else { 8 };
+                let pal_slot = if ps <= 7 { 7 } else if ps <= 10 { 10 } else { 13 };
                 let pal = client::palette_rgb(pal_slot);
                 for (ci, _) in pal.iter().enumerate() {
                     let sx = 430 + ci as i32 * 24;
                     if (sx - 1..=sx + 19).contains(&bx) && (62..=84).contains(&by) {
                         *look_slot(&mut look, pal_slot) = ci as u8;
-                        sel = if pal_slot == 5 { 6 } else { 9 };
+                        sel = pal_slot + 1;
                         swatch_hit = true;
                         break;
                     }
@@ -471,10 +474,7 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
             if on {
                 client::text::text_sh_st(&mut b, 26, y, 2, (252, 224, 110), ">", look.font);
             }
-            let label = if i == 0 { "NAME" } else {
-                // the two COLOR rows read better named for their garment
-                match i - 1 { 5 => "TOP COLOR", 8 => "BOTTOM COLOR", s => LOOK_LABELS[s].0 }
-            };
+            let label = if i == 0 { "NAME" } else { LOOK_LABELS[i - 1].0 };
             client::text::text_sh_st(&mut b, 44, y, 2, rgb, label, look.font);
             let value = if i == 0 {
                 let caret = if f / 30 % 2 == 0 { "_" } else { "" };
@@ -515,9 +515,15 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
         }
         // picking a garment or its color shows that palette's swatches
         // beside the rows - color lives next to the thing it paints
-        if sel > 0 && matches!(sel - 1, 4 | 5 | 7 | 8) {
+        if sel > 0 && matches!(sel - 1, 6 | 7 | 9 | 10 | 12 | 13) {
             let ps = sel - 1;
-            let (pal_slot, title) = if ps <= 5 { (5, "TOP COLORS") } else { (8, "BOTTOM COLORS") };
+            let (pal_slot, title) = if ps <= 7 {
+                (7, "TOP COLORS")
+            } else if ps <= 10 {
+                (10, "BOTTOM COLORS")
+            } else {
+                (13, "SHOE COLORS")
+            };
             let pal = client::palette_rgb(pal_slot);
             let cur = *look_slot(&mut look, pal_slot);
             client::text::text_sh_st(&mut b, 430, 44, 2, (252, 224, 110), title, look.font);
@@ -539,6 +545,12 @@ fn pick_farmer(win: &mut minifb::Window, w: usize, h: usize) -> (String, Look) {
         }
         client::text::text_sh_st(&mut b, 24, h as i32 - 28, 2, (200, 208, 190),
             "CLICK OR USE ARROWS - TYPE YOUR NAME - ENTER STARTS", look.font);
+        // DEWDROP_PICK_DUMP=path - headless evidence of the picker UI
+        if f == 0 {
+            if let Ok(path) = std::env::var("DEWDROP_PICK_DUMP") {
+                let _ = client::save_png(&path, &b);
+            }
+        }
         let _ = win.update_with_buffer(&client::to_u32(&b), w, h);
         f += 1;
     }
@@ -561,21 +573,26 @@ fn blit_scaled(b: &mut Buffer, spr: &Buffer, px: i32, py: i32, scale: i32) {
 }
 
 /// A look slot as a mutable field - the picker cycles these.
+/// Slot order matches `LOOK_OPTIONS`/`LOOK_LABELS` in session.rs.
 fn look_slot(look: &mut Look, slot: usize) -> &mut u8 {
     match slot {
         0 => &mut look.gender,
         1 => &mut look.skin,
         2 => &mut look.hair,
-        3 => &mut look.hat,
-        4 => &mut look.top,
-        5 => &mut look.top_color,
-        6 => &mut look.top_pattern,
-        7 => &mut look.bottom,
-        8 => &mut look.bottom_color,
-        9 => &mut look.shoes,
-        10 => &mut look.eyes,
-        11 => &mut look.pet,
-        12 => &mut look.pet_kind,
+        3 => &mut look.hair_len,
+        4 => &mut look.hair_tex,
+        5 => &mut look.hat,
+        6 => &mut look.top,
+        7 => &mut look.top_color,
+        8 => &mut look.top_pattern,
+        9 => &mut look.bottom,
+        10 => &mut look.bottom_color,
+        11 => &mut look.socks,
+        12 => &mut look.shoe_style,
+        13 => &mut look.shoe_color,
+        14 => &mut look.eyes,
+        15 => &mut look.pet,
+        16 => &mut look.pet_kind,
         _ => &mut look.font,
     }
 }
@@ -584,12 +601,13 @@ fn look_slot(look: &mut Look, slot: usize) -> &mut u8 {
 /// KIND row's names come from the chosen species.
 fn look_value(look: &Look, slot: usize) -> &'static str {
     let cur = match slot {
-        0 => look.gender, 1 => look.skin, 2 => look.hair, 3 => look.hat,
-        4 => look.top, 5 => look.top_color, 6 => look.top_pattern,
-        7 => look.bottom, 8 => look.bottom_color, 9 => look.shoes,
-        10 => look.eyes, 11 => look.pet, 12 => look.pet_kind, _ => look.font,
+        0 => look.gender, 1 => look.skin, 2 => look.hair, 3 => look.hair_len,
+        4 => look.hair_tex, 5 => look.hat, 6 => look.top, 7 => look.top_color,
+        8 => look.top_pattern, 9 => look.bottom, 10 => look.bottom_color,
+        11 => look.socks, 12 => look.shoe_style, 13 => look.shoe_color,
+        14 => look.eyes, 15 => look.pet, 16 => look.pet_kind, _ => look.font,
     };
-    if slot == 12 {
+    if slot == 16 {
         let kinds = dewdrop_core::session::PET_KINDS[look.pet as usize];
         if kinds.is_empty() {
             return "-";

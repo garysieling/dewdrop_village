@@ -188,8 +188,8 @@ impl WasmGame {
         Self::sprite_u32s(&self.view.art.pet_sprite(kind as u8, variant as u8, Dir::Down))
     }
 
-    /// The rgb triples behind a color slot's swatches (5 = top, 8 =
-    /// bottom): flat [r, g, b, ...].
+    /// The rgb triples behind a color slot's swatches (7 = top, 10 =
+    /// bottom, 13 = shoes): flat [r, g, b, ...].
     pub fn palette(&self, slot: u32) -> Vec<u32> {
         dewdrop_client::palette_rgb(slot as usize)
             .iter()
@@ -262,9 +262,10 @@ impl WasmGame {
 fn look_from(slots: &[u32]) -> Look {
     let p = |i: usize| slots.get(i).copied().unwrap_or_default() as u8;
     Look {
-        gender: p(0), skin: p(1), hair: p(2), hat: p(3),
-        top: p(4), top_color: p(5), top_pattern: p(6),
-        bottom: p(7), bottom_color: p(8), shoes: p(9),
-        eyes: p(10), pet: p(11), pet_kind: p(12), font: p(13),
+        gender: p(0), skin: p(1), hair: p(2), hair_len: p(3), hair_tex: p(4),
+        hat: p(5), top: p(6), top_color: p(7), top_pattern: p(8),
+        bottom: p(9), bottom_color: p(10), socks: p(11),
+        shoe_style: p(12), shoe_color: p(13),
+        eyes: p(14), pet: p(15), pet_kind: p(16), font: p(17),
     }
 }

@@ -150,7 +150,7 @@ fn the_picker_look_builds_a_walk_strip() {
     let mut art = Art::load_fs("assets/rd", MAP_SEED);
     art.set_player_look(&dewdrop_core::session::Look {
         skin: 2, hair: 3, hat: 1, top: 0, top_color: 4,
-        bottom: 0, bottom_color: 2, shoes: 1,
+        bottom: 0, bottom_color: 2, shoe_style: 1, shoe_color: 1,
         ..dewdrop_core::session::Look::default()
     });
     assert_eq!(art.player.len(), 16, "paper doll builds a full strip");
@@ -159,6 +159,37 @@ fn the_picker_look_builds_a_walk_strip() {
     // and the look actually colours it: shirt purple-ish somewhere
     assert!(f.pixels.chunks_exact(4).any(|p| p[0] > 120 && p[2] > 120),
         "look colours missing");
+}
+
+#[test]
+fn the_new_look_rows_change_the_figure() {
+    use dewdrop_core::session::{Dir, Look};
+    let mut art = Art::load_fs("assets/rd", MAP_SEED);
+    let base = Look::default();
+    let mut pixels = |look: &Look| {
+        art.set_player_look(look);
+        art.figure(look, Dir::Down, 0).pixels.clone()
+    };
+    let base_px = pixels(&base);
+    // hair length: long falls reach lower than short
+    let long = Look { hair_len: 2, ..base };
+    assert_ne!(pixels(&long), base_px, "hair length drew nothing new");
+    // curl texture marks the crown
+    let curly = Look { hair_tex: 3, ..base };
+    assert_ne!(pixels(&curly), base_px, "curl texture drew nothing new");
+    // rainbow hair repaints every strand pixel - no plain hair colour left
+    let rainbow = Look { hair: 6, ..base };
+    let rp = pixels(&rainbow);
+    assert!(rp.chunks_exact(4).any(|p| p[0] > 200 && p[1] < 120 && p[3] > 0),
+        "rainbow strands missing");
+    // skirt top + socks + crocs all differ from the base dress look
+    for look in [
+        Look { top: 4, ..base },
+        Look { bottom: 1, socks: 2, ..base },
+        Look { shoe_style: 4, shoe_color: 1, ..base },
+    ] {
+        assert_ne!(pixels(&look), base_px, "look variant drew nothing new");
+    }
 }
 
 #[test]
