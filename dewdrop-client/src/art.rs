@@ -186,7 +186,7 @@ fn pd_recolor(cell: &Buffer, look: &Look, lum: &[f32; 6]) -> Buffer {
         HAIR_RGB[look.hair as usize % HAIR_RGB.len()],
         TOP_RGB[look.top_color as usize % TOP_RGB.len()],
         BOTTOM_RGB[look.bottom_color as usize % BOTTOM_RGB.len()],
-        SHOE_RGB[look.shoes as usize % SHOE_RGB.len()],
+        SHOE_RGB[look.shoe_color as usize % SHOE_RGB.len()],
         SKIN_RGB[look.skin as usize % SKIN_RGB.len()],
         INK_C,
     ];
@@ -666,11 +666,16 @@ impl Art {
     /// double-draw).
     pub fn figure(&self, look: &Look, dir: Dir, frame: u8) -> Buffer {
         // overalls replace the bottoms, so every bottom choice shares
-        // the jeans strip (the only one generated for them)
-        let top = look.top % 4;
+        // the jeans strip (the only one generated for them). Top slot
+        // 4 is the skirt-top added in #51 - no strip exists for it, so
+        // it falls through to the procedural doll like any missing key.
+        let top = look.top % 5;
         let bot = if top == 2 { 0 } else { look.bottom % 4 };
         let key = (look.gender, top, look.top_pattern % 4, bot);
-        let mut b = if let Some(pd) = self.pd.get(&key) {
+        // rainbow hair is multi-strand in the procedural doll; a flat
+        // recolor can't reproduce it, so those looks keep it too
+        let pd = if look.hair == 6 { None } else { self.pd.get(&key) };
+        let mut b = if let Some(pd) = pd {
             // cells sit in dir_frame's block order: up, right, down, left
             let block = match dir {
                 Dir::Up => 0,
