@@ -83,6 +83,9 @@ pub struct Look {
     /// 0 none, 1 parrot, 2 dog, 3 cat, 4 horse - the pet follows you around
     pub pet: u8,
     pub pet_kind: u8,
+    /// Game text style: 0 print, 1 bubble, 2 marker - the handwriting
+    /// picker the designer asked for
+    pub font: u8,
 }
 
 impl Default for Look {
@@ -92,15 +95,15 @@ impl Default for Look {
             gender: 0, skin: 1, hair: 0, hat: 0,
             top: 1, top_color: 0, top_pattern: 0,
             bottom: 0, bottom_color: 0,
-            shoes: 0, eyes: 0, pet: 0, pet_kind: 0,
+            shoes: 0, eyes: 0, pet: 0, pet_kind: 0, font: 0,
         }
     }
 }
 
 /// How many choices each look slot offers (the picker cycles these).
 /// Order: gender, skin, hair, hat, top, top color, pattern, bottom,
-/// bottom color, shoes, eyes, pet, pet kind.
-pub const LOOK_OPTIONS: [u8; 13] = [2, 4, 4, 4, 4, 8, 4, 4, 6, 6, 4, 5, 5];
+/// bottom color, shoes, eyes, pet, pet kind, font.
+pub const LOOK_OPTIONS: [u8; 14] = [2, 4, 4, 4, 4, 8, 4, 4, 6, 6, 4, 5, 5, 3];
 
 /// (slot title, option names) per slot - shared by the two pickers so
 /// nobody sees raw numbers. The KIND row's names are per-species; use
@@ -119,6 +122,7 @@ pub const LOOK_LABELS: &[(&str, &[&str])] = &[
     ("EYES", &["BROWN", "BLUE", "GREEN", "HAZEL"]),
     ("PET", &["NONE", "PARROT", "DOG", "CAT", "HORSE"]),
     ("KIND", &["1", "2", "3", "4"]),
+    ("FONT", &["PRINT", "BUBBLE", "MARKER"]),
 ];
 
 /// Pet-kind names per species (index = Look::pet). Dog and cat get real
@@ -840,6 +844,7 @@ impl Game {
             self.player.look.top_pattern, self.player.look.bottom,
             self.player.look.bottom_color, self.player.look.shoes,
             self.player.look.eyes, self.player.look.pet, self.player.look.pet_kind,
+            self.player.look.font,
         ] {
             mix(b as u64);
         }

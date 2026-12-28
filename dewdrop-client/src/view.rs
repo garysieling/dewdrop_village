@@ -149,6 +149,7 @@ impl View {
     /// Draw one frame from the model alone. `mouse` reserved for hover
     /// effects later.
     pub fn render(&mut self, m: &UiModel, _mouse: (i32, i32)) -> Buffer {
+        let font = m.player.look.font;
         if self.follow {
             self.follow_player(m);
         }
@@ -391,7 +392,7 @@ impl View {
             let mut py = (c.y * TILE as f32) as i32 - 24;
             if !c.name.is_empty() {
                 let wpx = text::text_w(&c.name) * 2;
-                text::text_sh(&mut world, px - wpx / 2, py, 2, (255, 240, 240), &c.name);
+                text::text_sh_st(&mut world, px - wpx / 2, py, 2, (255, 240, 240), &c.name, font);
                 py -= 10;
             }
             for i in 0..c.hearts.min(5) {
@@ -494,7 +495,7 @@ impl View {
             let head = feet - ((spr_h - 2) as f32 * z) as i32;
             let ny = head - 13; // 3px gap over the 10px-tall text
             let w2 = text::text_w(name) * 2;
-            text::text_sh(out, sx - w2 / 2, ny, 2, (250, 246, 230), name);
+            text::text_sh_st(out, sx - w2 / 2, ny, 2, (250, 246, 230), name, font);
             ny
         };
         for n in &m.npcs {
@@ -528,10 +529,10 @@ impl View {
 
         // HUD: the day, the purse, and what's held for gifting
         let day_line = format!("DAY {} OF {:?}", m.day_of_season, m.season).to_uppercase();
-        text::text_sh(&mut out, 6, 4, 2, (252, 246, 220), &day_line);
+        text::text_sh_st(&mut out, 6, 4, 2, (252, 246, 220), &day_line, font);
         let purse = format!("{}G", m.gold);
-        text::text_sh(&mut out, self.w as i32 - text::text_w(&purse) * 2 - 8, 4, 2,
-                      (252, 220, 110), &purse);
+        text::text_sh_st(&mut out, self.w as i32 - text::text_w(&purse) * 2 - 8, 4, 2,
+                      (252, 220, 110), &purse, font);
         // gatherables under the purse - chopped wood, mined rock and
         // picked branches are resources, not gifts, but the satchel
         // is the only place they live so show the counts here
@@ -549,8 +550,8 @@ impl View {
             res.push_str(&format!("{} x{}", label, n));
         }
         if !res.is_empty() {
-            text::text_sh(&mut out, self.w as i32 - text::text_w(&res) * 2 - 8, 20, 1,
-                          (190, 205, 185), &res);
+            text::text_sh_st(&mut out, self.w as i32 - text::text_w(&res) * 2 - 8, 20, 1,
+                          (190, 205, 185), &res, font);
         }
         // the energy meter: a little bar that greens to red as it drains
         let ew = 60;
@@ -563,10 +564,10 @@ impl View {
         }
         let er = (200 - m.player.energy as u16 * 2).min(200) as u8;
         out.rect(6, ey, fill, 5, er, 190, 80);
-        text::text(&mut out, 6 + ew + 4, ey - 1, 1, (235, 235, 220), "NRG");
+        text::text_st(&mut out, 6 + ew + 4, ey - 1, 1, (235, 235, 220), "NRG", font);
         if let Some(&(item, n)) = m.player.bag.get(m.player.held) {
             let held = format!("HOLDING {} X{} - G GIVE - Q NEXT", item.name(), n).to_uppercase();
-            text::text_sh(&mut out, 6, 25, 1, (220, 224, 210), &held);
+            text::text_sh_st(&mut out, 6, 25, 1, (220, 224, 210), &held, font);
         }
         // the verbs in reach, centred above the dialogue box - this is
         // how a player learns the duck pen, the seed box, and friends
@@ -580,7 +581,7 @@ impl View {
                     out.set_blend(xx, yy, 24, 28, 40, 180);
                 }
             }
-            text::text_sh(&mut out, hx, hy + 2, 2, (250, 230, 140), hint);
+            text::text_sh_st(&mut out, hx, hy + 2, 2, (250, 230, 140), hint, font);
         }
 
         // the dialogue box: the last thing said, where a player can see it
@@ -596,8 +597,8 @@ impl View {
             let tail = m.talk_log.len().saturating_sub(2);
             for (row, line) in m.talk_log[tail..].iter().enumerate() {
                 let s: String = line.chars().take(150).collect();
-                text::text_sh(&mut out, 12, by + 5 + row as i32 * 12, 2,
-                              (248, 244, 228), &s);
+                text::text_sh_st(&mut out, 12, by + 5 + row as i32 * 12, 2,
+                              (248, 244, 228), &s, font);
             }
             let _ = last;
         }
@@ -614,11 +615,11 @@ impl View {
                 }
                 out.rect(6, by, self.w as i32 - 12, 1, 190, 140, 170);
                 let s: String = prompt.chars().take(150).collect();
-                text::text_sh(&mut out, 12, by + 6, 2, (255, 200, 210), &s);
+                text::text_sh_st(&mut out, 12, by + 6, 2, (255, 200, 210), &s, font);
                 for (row, opt) in options.iter().enumerate() {
                     let s = format!("{} - {}", row + 1, opt);
-                    text::text_sh(&mut out, 18, by + 20 + row as i32 * 14, 2,
-                                  (248, 244, 228), &s);
+                    text::text_sh_st(&mut out, 18, by + 20 + row as i32 * 14, 2,
+                                  (248, 244, 228), &s, font);
                 }
             }
         }
