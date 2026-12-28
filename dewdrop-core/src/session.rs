@@ -314,23 +314,7 @@ impl Game {
         self.tick_of_day += self.speed as u64;
         if self.tick_of_day >= DAY_FRAMES {
             self.tick_of_day -= DAY_FRAMES;
-            self.day += 1;
-            self.roll_weather();
-            let withered = self.grow_crops();
-            if withered > 0 {
-                self.event_log.push(format!(
-                    "day {} - {} crop{} withered without water",
-                    self.day,
-                    withered,
-                    if withered == 1 { "" } else { "s" }
-                ));
-            }
-            shops::settle_shipments(self);
-            ranch::day_roll(self);
-            quest::day_roll(self);
-            story::day_roll(self);
-            // sleep fills the meter (a spouse's kiss tops it up later)
-            self.player.energy = MAX_ENERGY;
+            self.roll_midnight();
         }
         self.step_player();
         ranch::collect_drops(self);
@@ -338,6 +322,39 @@ impl Game {
         npcs::step_critters(self);
         story::check(self);
         self.check_exit();
+    }
+
+    /// Everything a midnight does, whether the clock or a bed ran it:
+    /// the day ticks over, weather re-rolls, crops grow or wither,
+    /// shipments settle, the ranch/quest/story days pass, and the
+    /// energy meter fills (a spouse's kiss tops it up later).
+    fn roll_midnight(&mut self) {
+        self.day += 1;
+        self.roll_weather();
+        let withered = self.grow_crops();
+        if withered > 0 {
+            self.event_log.push(format!(
+                "day {} - {} crop{} withered without water",
+                self.day,
+                withered,
+                if withered == 1 { "" } else { "s" }
+            ));
+        }
+        shops::settle_shipments(self);
+        ranch::day_roll(self);
+        quest::day_roll(self);
+        story::day_roll(self);
+        self.player.energy = MAX_ENERGY;
+    }
+
+    /// Sleep in a bed (Stardew-style): skip to tomorrow morning - the
+    /// same midnight roll the clock runs, then the hands land on 7am.
+    pub fn sleep(&mut self) {
+        self.roll_midnight();
+        // one game hour is DAY_FRAMES / 24 ticks; wake at 7am
+        self.tick_of_day = DAY_FRAMES / 24 * 7;
+        self.event_log
+            .push(format!("day {} - slept until morning", self.day));
     }
 
     /// Standing on an open exit swaps worlds: the current map + cast go

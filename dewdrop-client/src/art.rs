@@ -57,6 +57,9 @@ pub struct Art {
     pub goat: [Buffer; 2],
     pub cow: [Buffer; 2],
     pub sheep: [Buffer; 2],
+    /// Indoor decor (#54): table, potted plant, lamp - `view` picks
+    /// one per `StructKind::Decor` by tile position
+    pub decor: [Buffer; 3],
     /// Generated pet sprites `pets[kind][variant]` (kind 0 unused, kinds
     /// 1-4 = parrot/dog/cat/horse per `Look::pet`). Missing slots fall
     /// back to the procedural `pet_sprite`.
@@ -325,6 +328,7 @@ impl Art {
             goat: [sprite_goat(false), sprite_goat(true)],
             cow: [sprite_cow(false), sprite_cow(true)],
             sheep: [sprite_sheep(false), sprite_sheep(true)],
+            decor: [sprite_decor_table(), sprite_decor_plant(), sprite_decor_lamp()],
         }
     }
 
@@ -1339,6 +1343,42 @@ fn sprite_sheep(step: bool) -> Buffer {
         b.set(5, 11, dark.0, dark.1, dark.2);
         b.set(10, 11, dark.0, dark.1, dark.2);
     }
+    b
+}
+
+// ---- indoor decor (#54) ---------------------------------------------------
+// One-tile furniture for house interiors - tabletop, plant, lamp.
+
+/// A wooden table with a tablecloth top.
+fn sprite_decor_table() -> Buffer {
+    let mut b = Buffer::new(16, 14);
+    b.rect(2, 4, 12, 8, 140, 95, 55); // top
+    b.rect(2, 4, 12, 2, 170, 125, 75); // lit edge
+    b.rect(4, 12, 2, 2, 90, 60, 35); // legs
+    b.rect(10, 12, 2, 2, 90, 60, 35);
+    b.rect(4, 7, 3, 3, 240, 230, 210); // a little vase
+    b.set(5, 6, 90, 160, 80);
+    b
+}
+
+/// A potted plant - terracotta pot, green leaves.
+fn sprite_decor_plant() -> Buffer {
+    let mut b = Buffer::new(16, 14);
+    ellipse(&mut b, 8, 4, 5, 4, 80, 150, 70); // foliage
+    ellipse(&mut b, 5, 6, 3, 3, 100, 170, 85);
+    ellipse(&mut b, 11, 6, 3, 3, 65, 135, 60);
+    b.rect(6, 9, 4, 4, 190, 100, 60); // pot
+    b.rect(6, 9, 4, 1, 220, 140, 90);
+    b
+}
+
+/// A standing lamp - warm glow over a dark stand.
+fn sprite_decor_lamp() -> Buffer {
+    let mut b = Buffer::new(16, 16);
+    ellipse(&mut b, 8, 4, 4, 3, 250, 220, 140); // shade
+    b.rect(7, 7, 2, 7, 70, 55, 50); // stand
+    b.rect(5, 14, 6, 2, 70, 55, 50); // base
+    b.set(8, 5, 255, 240, 180); // bulb glint
     b
 }
 

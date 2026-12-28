@@ -127,6 +127,7 @@ impl Game {
             Some(StructKind::SeedBox) => Some("F - SEED BOX".to_string()),
             Some(StructKind::Mailbox) => Some("F - CHECK THE MAIL".to_string()),
             Some(StructKind::Barn) => Some("F - BARN STORAGE".to_string()),
+            Some(StructKind::Bed) => Some("F - SLEEP UNTIL MORNING".to_string()),
             Some(StructKind::Coop) if self.loc == "farm" => Some(if self.coop_upgraded {
                 "F - THE COOP".to_string()
             } else {
@@ -262,6 +263,11 @@ impl Game {
         }
         // the marked barn plot builds once Bia's offer is live
         if super::quest::barn_site(self, t) {
+            return;
+        }
+        // a bed skips to tomorrow morning - Stardew-style
+        if faced_struct(self, t, StructKind::Bed) {
+            self.sleep();
             return;
         }
         // gatherables and the coop upgrade live next door in ranch

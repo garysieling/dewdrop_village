@@ -238,3 +238,58 @@ fn starting_gold_is_the_designs_2000() {
     assert_eq!(g.gold, 2000);
     assert_eq!(g.ui_model().gold, 2000);
 }
+
+// ---- interiors & sleep (issue #54) ----
+
+/// Walk through the farmhouse door into home:farm.
+fn into_home(g: &mut Game) {
+    g.player.x = 24.5;
+    g.player.y = 9.5; // the door tile
+    g.player.target = None;
+    g.player.walk = (0.0, 0.0);
+    run(g, 2);
+    assert_eq!(g.loc, "home:farm");
+}
+
+#[test]
+fn the_house_has_decor_but_no_rocks_or_bushes() {
+    let mut g = Game::new_seeded(1);
+    into_home(&mut g);
+    let kinds: Vec<StructKind> = g.map.structures.iter().map(|s| s.kind).collect();
+    assert!(kinds.contains(&StructKind::Decor), "decor missing: {kinds:?}");
+    assert!(kinds.contains(&StructKind::Bed), "the bed is missing");
+    assert!(!kinds.contains(&StructKind::Rock), "a rock in the house");
+    assert!(!kinds.contains(&StructKind::Bush), "a bush in the house");
+}
+
+#[test]
+fn sleeping_in_bed_skips_to_morning() {
+    let mut g = Game::new_seeded(1);
+    into_home(&mut g);
+    // stand below the bed (x8-10, y4-5) facing up into it
+    g.player.x = 9.5;
+    g.player.y = 6.5;
+    g.player.facing = Dir::Up;
+    g.player.target = None;
+    g.player.walk = (0.0, 0.0);
+    g.player.energy = 10;
+    let day = g.day;
+    g.command(Command::Interact);
+    assert_eq!(g.day, day + 1, "sleep should skip a day");
+    assert_eq!(g.player.energy, MAX_ENERGY, "sleep refills");
+    assert!(g.tick_of_day < DAY_FRAMES / 2, "woke in the morning");
+    assert!(g.event_log.iter().any(|l| l.contains("slept until morning")));
+}
+
+#[test]
+fn the_bed_hint_names_the_verb() {
+    let mut g = Game::new_seeded(1);
+    into_home(&mut g);
+    g.player.x = 9.5;
+    g.player.y = 6.5;
+    g.player.facing = Dir::Up;
+    assert_eq!(
+        g.interact_hint().as_deref(),
+        Some("F - SLEEP UNTIL MORNING")
+    );
+}
