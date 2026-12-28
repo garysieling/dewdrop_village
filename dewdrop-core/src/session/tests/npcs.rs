@@ -124,3 +124,83 @@ fn villagers_route_around_structures() {
     // and a target inside the coop itself is unreachable
     assert!(npcs::stroll_path(&g.map, from, (s.x as f32 + 0.5, cy)).is_none());
 }
+
+#[test]
+fn rain_gives_every_villager_a_weather_line() {
+    let mut g = Game::new_seeded(1);
+    g.command(Command::SetWeather(Weather::Rain));
+    beside(&mut g, 0);
+    let said_before = g.npcs[0].said;
+    g.command(Command::Talk);
+    assert_eq!(g.npcs[0].said, said_before + 1);
+    let last = g.talk_log.last().unwrap();
+    assert!(last.contains("Mary:"), "{last}");
+    // her rain line, not a sheet line
+    assert!(last.contains("rain") || last.contains("Rain") || last.contains("knees"),
+        "expected a rain line, got: {last}");
+    // every cast member has a rain extra or the fallback
+    for n in &g.npcs {
+        assert!(
+            n.extra.iter().any(|e| e.ctx == npcs::TalkCtx::Rain)
+                || n.name == "Wizard" || n.name == "Yara",
+            "{} has no rain line", n.name
+        );
+    }
+}
+
+#[test]
+fn crossing_a_star_tier_says_a_milestone_line() {
+    let mut g = Game::new_seeded(1);
+    // Marigold (id 1): park friendship just under 2 stars
+    let i = g.npcs.iter().position(|n| n.id == 1).unwrap();
+    g.npcs[i].friendship = npcs::PTS_PER_STAR * 2 - npcs::TALK_PTS;
+    beside(&mut g, i);
+    g.command(Command::Talk);
+    let last = g.talk_log.last().unwrap();
+    // a milestone line, not one of her sheet lines
+    assert!(!g.npcs[i].lines.iter().any(|l| last.contains(l)),
+        "milestone should preempt sheet lines: {last}");
+    assert!(
+        ["cool", "thinking about you", "that's a thing now", "basically married"]
+            .iter()
+            .any(|k| last.contains(k)),
+        "expected a milestone line, got: {last}"
+    );
+}
+
+#[test]
+fn holding_a_loved_item_prompts_a_reaction() {
+    let mut g = Game::new_seeded(1);
+    // Cleo (id 2) loves Art - put one in the bag and hold it
+    let i = g.npcs.iter().position(|n| n.id == 2).unwrap();
+    g.player.bag = vec![(npcs::ItemKind::Art, 1)];
+    g.player.held = 0;
+    // even said counts hit the held-item branch
+    g.npcs[i].said = 2;
+    beside(&mut g, i);
+    g.command(Command::SetWeather(Weather::Sunny));
+    // force midday so time-of-day doesn't preempt
+    g.tick_of_day = 12 * (DAY_FRAMES / 24);
+    g.command(Command::Talk);
+    let last = g.talk_log.last().unwrap();
+    assert!(last.contains("Cleo:"), "{last}");
+    assert!(last.contains("paint") || last.contains("keeping"), "{last}");
+}
+
+#[test]
+fn gift_middling_reactions_vary() {
+    let mut g = Game::new_seeded(1);
+    // Marigold dislikes Doll - two gifts should be able to differ
+    let i = g.npcs.iter().position(|n| n.id == 1).unwrap();
+    beside(&mut g, i);
+    let mut lines = Vec::new();
+    for _ in 0..8 {
+        g.player.bag = vec![(npcs::ItemKind::Doll, 1)];
+        g.player.held = 0;
+        g.npcs[i].gifts_week = 999; // reset the weekly cap
+        g.command(Command::Give);
+        lines.push(g.talk_log.last().unwrap().clone());
+    }
+    let uniq: std::collections::HashSet<_> = lines.iter().collect();
+    assert!(uniq.len() > 1, "middling gift lines should vary: {lines:?}");
+}
