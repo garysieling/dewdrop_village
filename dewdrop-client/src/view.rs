@@ -80,7 +80,9 @@ impl View {
             StructKind::Gate => &art.gate,
             StructKind::Shop => &art.shop,
             StructKind::Furniture => &art.furniture,
-            StructKind::VillageHouse => &art.village_house,
+            // the structure loop picks the themed variant by lot;
+            // this is only the fallback
+            StructKind::VillageHouse => &art.village_houses[0],
             StructKind::NoticeBoard => &art.notice_board,
             StructKind::Bed => &art.bed,
             // the barn draws procedurally in the structure loop
@@ -237,9 +239,16 @@ impl View {
                 Self::draw_barn(&mut world, s);
                 continue;
             }
-            // decor varies by where it sits - each room gets its own mix
+            // decor varies by where it sits - each room gets its own mix;
+            // village houses pick their themed sprite by lot position
             let spr = if s.kind == dewdrop_core::session::StructKind::Decor {
                 &self.art.decor[(s.x * 7 + s.y * 3).rem_euclid(3) as usize]
+            } else if s.kind == dewdrop_core::session::StructKind::VillageHouse {
+                let idx = setup::VILLAGE_HOUSES
+                    .iter()
+                    .position(|&(hx, hy)| hx == s.x && hy == s.y)
+                    .unwrap_or(0);
+                &self.art.village_houses[idx]
             } else {
                 Self::sprite(&self.art, s.kind)
             };
@@ -248,6 +257,33 @@ impl View {
             let dx = s.x * TILE + (s.w * TILE - spr.width as i32) / 2;
             let dy = (s.y + s.h) * TILE - spr.height as i32;
             world.blit_from(spr, 0, 0, dx, dy, spr.width as i32, spr.height as i32);
+            // a trash can out front, right of the door
+            if s.kind == dewdrop_core::session::StructKind::VillageHouse {
+                let c = &self.art.trash_can;
+                world.blit_from(
+                    c, 0, 0,
+                    (s.x + s.w) * TILE - c.width as i32 - 4,
+                    (s.y + s.h) * TILE - c.height as i32,
+                    c.width as i32, c.height as i32,
+                );
+            }
+        }
+
+        // door labels: named exits (houses, shops, the farm house, the
+        // Wizard's hut) get a sign over the doorway; travel gates and
+        // interior "outside" doors stay unlabeled
+        for e in &m.exits {
+            if e.w > 2 || e.h != 1 {
+                continue;
+            }
+            let l = e.label;
+            if l.eq_ignore_ascii_case("outside") || l.eq_ignore_ascii_case("inside") {
+                continue;
+            }
+            let cx = (2 * e.x + e.w) * TILE / 2;
+            let ly = e.y * TILE - 4;
+            let wpx = text::text_w(l) * 2;
+            text::text_sh_st(&mut world, cx - wpx / 2, ly, 2, (255, 250, 230), l, font);
         }
 
         // Nora's booth: a pink cow hitched to a striped cart, drawn only

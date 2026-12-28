@@ -352,6 +352,12 @@ fn village_map() -> Map {
     map.add(StructKind::Furniture, 28, 8, 8, 5);
     // villager houses along the cross street + a back row; each door
     // goes inside once a resident has invited you (3 stars)
+    // house names double as door labels - the view draws them over
+    // each door and the locked-door message names the household
+    const HOUSE_NAMES: [&str; 6] = [
+        "OLIVIA & NORA", "JACKSON", "JOSH",
+        "ADRIAN & AUSTIN", "NINA", "CARLEE & VIVIAN",
+    ];
     for (i, &(x, y)) in VILLAGE_HOUSES.iter().enumerate() {
         map.add(StructKind::VillageHouse, x, y, 6, 5);
         let key: &'static str = match i {
@@ -359,7 +365,7 @@ fn village_map() -> Map {
             3 => "home:3", 4 => "home:4", _ => "home:5",
         };
         map.exits.push(Exit {
-            x: x + 2, y: y + 5, w: 2, h: 1, label: "inside",
+            x: x + 2, y: y + 5, w: 2, h: 1, label: HOUSE_NAMES[i],
             to: key, ex: 5.5, ey: 6.5,
         });
     }

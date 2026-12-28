@@ -195,6 +195,20 @@ fn dump_frame(args: &[String]) -> ! {
             }
         }
     }
+    // DEWDROP_VILLAGE=1 - stage a shot in the village: swap worlds;
+    // pair with DEWDROP_POS=x,y to pick the spot
+    if std::env::var("DEWDROP_VILLAGE").is_ok() {
+        game.loc = "village";
+        let (map, npcs, critters) = game.worlds.remove("village").unwrap();
+        game.worlds.insert(
+            "farm",
+            (
+                std::mem::replace(&mut game.map, map),
+                std::mem::replace(&mut game.npcs, npcs),
+                std::mem::replace(&mut game.critters, critters),
+            ),
+        );
+    }
     // DEWDROP_MARYS=1 - stage a shot on Mary's Farm: swap the farm and
     // marys_farm worlds, stand on the lane facing the house
     if std::env::var("DEWDROP_MARYS").is_ok() {
