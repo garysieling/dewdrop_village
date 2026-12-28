@@ -30,8 +30,11 @@ pub struct Art {
     pub shop: Buffer,
     /// Rin's furniture store - same bones, warmer awning
     pub furniture: Buffer,
-    /// A villager's home
-    pub village_house: Buffer,
+    /// Villager homes - one themed sprite per household (#56), indexed
+    /// by position in `setup::VILLAGE_HOUSES`
+    pub village_houses: [Buffer; 6],
+    /// A little trash can out front of each village house
+    pub trash_can: Buffer,
     /// The requests board on the plaza
     pub notice_board: Buffer,
     pub bed: Buffer,
@@ -291,7 +294,16 @@ impl Art {
             gate: asset(dir, "gate", sprite_gate),
             shop: asset(dir, "shop", sprite_shop),
             furniture: asset(dir, "furniture", sprite_furniture),
-            village_house: asset(dir, "village_house", sprite_village_house),
+            village_houses: std::array::from_fn(|i| {
+                // the generated scan, when present, dresses the first
+                // house; the other five are themed procedurals
+                if i == 0 {
+                    asset(dir, "village_house", || sprite_village_house_themed(0))
+                } else {
+                    sprite_village_house_themed(i)
+                }
+            }),
+            trash_can: asset(dir, "trash_can", sprite_trash_can),
             notice_board: asset(dir, "notice_board", sprite_notice_board),
             bed: asset(dir, "bed", sprite_bed),
             player: load_png(&format!("{}/player-walk.png", dir))
@@ -1064,19 +1076,56 @@ fn sprite_furniture() -> Buffer {
 }
 
 /// 96x80 - a villager's home: a smaller cottage, whitewashed
-fn sprite_village_house() -> Buffer {
+/// 6x5 tiles - a villager's home. Six themed variants (#56) matched to
+/// the household's personality: Olivia+Nora's flowery pink, Jackson's
+/// sporty blue, Josh's moody grey, Adrian+Austin's homework green,
+/// Nina's shy lavender, Carlee+Vivian's warm peach.
+fn sprite_village_house_themed(theme: usize) -> Buffer {
+    // (roof, roof line, wall, door, awning) - awning None = plain eave
+    let (roof, roof_line, wall, door, awning) = match theme {
+        0 => ((205, 95, 125), (150, 62, 86), (250, 208, 216), (175, 62, 82), Some((240, 140, 160))),
+        1 => ((95, 115, 145), (70, 86, 110), (180, 208, 235), (70, 100, 150), Some((120, 160, 210))),
+        2 => ((75, 70, 85), (55, 50, 62), (150, 142, 148), (80, 75, 85), None),
+        3 => ((140, 95, 60), (105, 70, 45), (195, 228, 185), (90, 140, 80), Some((240, 200, 90))),
+        4 => ((135, 95, 165), (100, 70, 125), (218, 205, 238), (120, 95, 150), None),
+        _ => ((210, 125, 95), (160, 90, 65), (248, 218, 195), (70, 130, 120), Some((250, 160, 120))),
+    };
     let mut b = Buffer::new(6 * TILE as usize, 5 * TILE as usize);
-    b.rect(6, 6, 84, 26, 118, 70, 60); // roof
+    b.rect(6, 6, 84, 26, roof.0, roof.1, roof.2);
     for y in (8..32).step_by(6) {
-        b.rect(6, y, 84, 2, 98, 56, 46);
+        b.rect(6, y, 84, 2, roof_line.0, roof_line.1, roof_line.2);
     }
-    b.rect(10, 32, 76, 44, 238, 230, 210); // whitewash walls
-    b.rect(40, 48, 14, 28, 110, 74, 44); // door
+    b.rect(10, 32, 76, 44, wall.0, wall.1, wall.2);
+    b.rect(40, 48, 14, 28, door.0, door.1, door.2);
+    // a striped awning over the door on the dressed-up houses
+    if let Some(a) = awning {
+        for i in 0..5 {
+            let c = if i % 2 == 0 { a } else { (250, 246, 236) };
+            b.rect(34 + i * 6, 42, 6, 7, c.0, c.1, c.2);
+        }
+    }
     for wx in [16, 62] {
-        b.rect(wx, 42, 14, 12, 150, 190, 210);
-        b.rect(wx, 42, 14, 2, 90, 60, 40);
+        b.rect(wx, 52, 14, 12, 150, 190, 210);
         b.rect(wx, 52, 14, 2, 90, 60, 40);
+        b.rect(wx, 62, 14, 2, 90, 60, 40);
+        // flower boxes under the windows on the flowery houses
+        if matches!(theme, 0 | 5) {
+            b.rect(wx, 66, 14, 3, 110, 70, 44);
+            b.rect(wx + 1, 64, 3, 2, 240, 140, 160);
+            b.rect(wx + 7, 64, 3, 2, 250, 220, 110);
+            b.rect(wx + 10, 65, 2, 2, 240, 140, 160);
+        }
     }
+    b
+}
+
+/// 12x14 - a little trash can
+fn sprite_trash_can() -> Buffer {
+    let mut b = Buffer::new(12, 14);
+    b.rect(3, 4, 6, 9, 88, 94, 102); // body
+    b.rect(2, 3, 8, 2, 66, 72, 80); // rim
+    b.rect(3, 4, 2, 9, 116, 122, 130); // shade
+    b.rect(3, 13, 6, 1, 52, 56, 62); // base shadow
     b
 }
 
