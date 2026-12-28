@@ -1172,9 +1172,9 @@ pub struct Critter {
     pub ay: f32,
     pub target: Option<(f32, f32)>,
     pub moving: bool,
-    /// 0 = chicken, 5 = duck (Mary's farm, #25); 1 parrot, 2 dog,
-    /// 3 cat, 4 horse - the picker's pet, which follows the player
-    /// across worlds
+    /// 0 = chicken, 5 = duck, 6 = goat, 7 = cow, 8 = sheep (Mary's
+    /// farm, #25/#53); 1 parrot, 2 dog, 3 cat, 4 horse - the picker's
+    /// pet, which follows the player across worlds
     pub kind: u8,
     /// The picker's breed/color choice within the species
     pub variant: u8,
@@ -1215,8 +1215,16 @@ pub fn is_pet(kind: u8) -> bool {
     (1..=4).contains(&kind)
 }
 
-/// Is this critter farm livestock (chicken/duck) rather than a pet?
+/// Is this critter farm livestock (chicken/duck/goat/cow/sheep)
+/// rather than a pet?
 pub fn is_livestock(kind: u8) -> bool {
+    matches!(kind, 0 | 5..=8)
+}
+
+/// Does this livestock lay eggs? Only the poultry do - the mammals
+/// are scenery and petting companions for now (milk/wool is a
+/// follow-up the designer hasn't specced).
+pub fn lays_eggs(kind: u8) -> bool {
     kind == 0 || kind == 5
 }
 
@@ -1240,6 +1248,13 @@ impl Critter {
             age_days: 0, mood: 60, petted_day: 0,
             stray: false, name: String::new(), hearts: 0, fed_day: 0,
             pet_fx: 0,
+        }
+    }
+
+    /// A grown animal - Mary's pasture stock arrives as adults.
+    pub fn adult(kind: u8, variant: u8, x: f32, y: f32) -> Critter {
+        Critter {
+            age_days: CHICK_GROW_DAYS, mood: 80, ..Self::chick(kind, variant, x, y)
         }
     }
 
@@ -1267,6 +1282,9 @@ impl Critter {
             2 => "dog",
             3 => "cat",
             4 => "horse",
+            6 => "goat",
+            7 => "cow",
+            8 => "sheep",
             _ => "duck",
         }
     }
@@ -1303,11 +1321,20 @@ pub fn farm_critters() -> Vec<Critter> {
     ]
 }
 
-/// Mary's own hens by her coop - same livestock rules as yours.
+/// Mary's own herd - chickens, goats, cows and sheep inside the
+/// fenced pasture (answers-farming-chickens.jpg + #53). The poultry
+/// start as chicks and grow like yours; the mammals arrive grown.
 pub fn marys_farm_critters() -> Vec<Critter> {
     vec![
-        Critter::chick(0, 0, 36.0, 6.5),
-        Critter::chick(0, 1, 38.5, 7.5),
+        Critter::chick(0, 0, 7.5, 6.5),
+        Critter::chick(0, 1, 14.5, 9.5),
+        Critter::adult(6, 0, 6.5, 9.5),
+        Critter::adult(6, 1, 15.5, 6.5),
+        Critter::adult(7, 0, 9.5, 7.5),
+        Critter::adult(7, 1, 13.5, 9.0),
+        Critter::adult(8, 0, 11.5, 6.0),
+        Critter::adult(8, 1, 8.5, 9.0),
+        Critter::adult(8, 2, 15.0, 8.5),
     ]
 }
 

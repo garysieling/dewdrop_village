@@ -266,3 +266,62 @@ fn a_grown_duck_lays_an_egg_on_marys_farm() {
         g.player.bag
     );
 }
+
+// ---- Mary's pasture herd (issue #53) ----
+
+#[test]
+fn marys_pasture_has_the_full_herd() {
+    let mut g = Game::new_seeded(1);
+    to_marys_farm(&mut g);
+    let count = |k: u8| g.critters.iter().filter(|c| c.kind == k).count();
+    assert_eq!(count(0), 2, "her two chickens");
+    assert_eq!(count(6), 2, "two goats");
+    assert_eq!(count(7), 2, "two cows");
+    assert_eq!(count(8), 3, "three sheep");
+    // the mammals arrive grown; only the poultry start as chicks
+    assert!(g
+        .critters
+        .iter()
+        .filter(|c| matches!(c.kind, 6..=8))
+        .all(|c| c.grown()));
+    assert!(g
+        .critters
+        .iter()
+        .filter(|c| c.kind == 0)
+        .all(|c| !c.grown()));
+}
+
+#[test]
+fn the_pasture_is_fenced_with_a_south_gate() {
+    let mut g = Game::new_seeded(1);
+    to_marys_farm(&mut g);
+    let fence = |x: i32, y: i32| {
+        g.map
+            .structures
+            .iter()
+            .any(|s| s.kind == StructKind::Fence && s.x == x && s.y == y)
+    };
+    assert!(fence(4, 7) && fence(17, 7) && fence(10, 4), "posts ring the pen");
+    assert!(!fence(10, 11) && !fence(11, 11), "the gate stays open");
+}
+
+#[test]
+fn marys_mammals_do_not_lay_eggs() {
+    let mut g = Game::new_seeded(1);
+    to_marys_farm(&mut g);
+    // every critter grown and happy - only the two hens may drop
+    for c in g.critters.iter_mut() {
+        c.age_days = 30;
+        c.mood = 100;
+    }
+    // park the player well away so nothing is collected on the way
+    g.player.x = 40.5;
+    g.player.y = 30.5;
+    run(&mut g, DAY_FRAMES);
+    let drops: Vec<_> = g
+        .ground_items
+        .iter()
+        .filter(|d| d.loc == "marys_farm")
+        .collect();
+    assert_eq!(drops.len(), 2, "only the two hens lay: {drops:?}");
+}

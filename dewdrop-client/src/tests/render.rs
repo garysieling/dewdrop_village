@@ -162,6 +162,23 @@ fn the_picker_look_builds_a_walk_strip() {
 }
 
 #[test]
+fn the_pasture_mammals_and_hens_have_sprites() {
+    let art = Art::load_fs("assets/rd", MAP_SEED);
+    for (name, spr) in [
+        ("goat", &art.goat[0]), ("cow", &art.cow[0]), ("sheep", &art.sheep[0]),
+        ("hen-white", &art.critter[0]), ("hen-brown", &art.critter[2]),
+        ("chick", &art.chick[0]),
+    ] {
+        assert!(
+            spr.pixels.chunks_exact(4).any(|p| p[3] > 0),
+            "{name} sprite is empty"
+        );
+    }
+    // the two hen colourways actually differ
+    assert_ne!(art.critter[0].pixels, art.critter[2].pixels);
+}
+
+#[test]
 fn the_new_look_rows_change_the_figure() {
     use dewdrop_core::session::{Dir, Look};
     let mut art = Art::load_fs("assets/rd", MAP_SEED);

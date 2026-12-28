@@ -303,7 +303,11 @@ pub fn try_pet(game: &mut Game) -> bool {
     let label = if is_pet(c.kind) {
         c.label().to_string()
     } else if c.grown() {
-        if c.kind == 0 { "hen".to_string() } else { "duck".to_string() }
+        match c.kind {
+            0 => "hen".to_string(),
+            5 => "duck".to_string(),
+            _ => c.label().to_string(), // goat / cow / sheep
+        }
     } else {
         "chick".to_string()
     };
@@ -505,7 +509,7 @@ fn age_livestock(
         }
         c.age_days = c.age_days.saturating_add(1);
         c.mood = c.mood.saturating_sub(MOOD_DECAY);
-        if c.grown() && c.mood >= LAY_MOOD {
+        if c.grown() && c.mood >= LAY_MOOD && super::npcs::lays_eggs(c.kind) {
             drops.push(GroundItem {
                 x: c.x,
                 y: c.y,
