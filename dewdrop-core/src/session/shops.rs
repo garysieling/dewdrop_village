@@ -328,13 +328,21 @@ pub fn requests() -> Vec<Request> {
 }
 
 /// The nearest storefront the player could be shopping at: the door
-/// tile is the structure's bottom-center.
+/// tile is the structure's bottom-center. Inside a `shop:*` world the
+/// counter stands in for the facade it sells - Haveir's stocks food
+/// and seeds, Rin's the bed (#55). The street counters keep working
+/// too, so shopping works inside or out.
 pub(crate) fn shop_at(game: &Game) -> Option<StructKind> {
     let (px, py) = (game.player.x, game.player.y);
     game.map
         .structures
         .iter()
-        .filter(|s| s.kind == StructKind::Shop || s.kind == StructKind::Furniture)
+        .filter(|s| {
+            matches!(
+                s.kind,
+                StructKind::Shop | StructKind::Furniture | StructKind::Counter
+            )
+        })
         .map(|s| {
             let dx = (s.x + s.w / 2) as f32 + 0.5 - px;
             let dy = (s.y + s.h) as f32 - py;
@@ -342,7 +350,11 @@ pub(crate) fn shop_at(game: &Game) -> Option<StructKind> {
         })
         .filter(|(_, d)| *d <= SHOP_REACH * SHOP_REACH)
         .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap())
-        .map(|(k, _)| k)
+        .map(|(k, _)| match k {
+            StructKind::Counter if game.loc == "shop:rin" => StructKind::Furniture,
+            StructKind::Counter => StructKind::Shop,
+            k => k,
+        })
 }
 
 /// `Command::Buy`: at Haveir's, one of the held item kind goes into the

@@ -57,6 +57,8 @@ pub struct Art {
     pub goat: [Buffer; 2],
     pub cow: [Buffer; 2],
     pub sheep: [Buffer; 2],
+    /// A store's trading counter (#55) - wide wooden counter, top shelf
+    pub counter: Buffer,
     /// Indoor decor (#54): table, potted plant, lamp - `view` picks
     /// one per `StructKind::Decor` by tile position
     pub decor: [Buffer; 3],
@@ -328,6 +330,7 @@ impl Art {
             goat: [sprite_goat(false), sprite_goat(true)],
             cow: [sprite_cow(false), sprite_cow(true)],
             sheep: [sprite_sheep(false), sprite_sheep(true)],
+            counter: sprite_counter(),
             decor: [sprite_decor_table(), sprite_decor_plant(), sprite_decor_lamp()],
         }
     }
@@ -1348,6 +1351,17 @@ fn sprite_sheep(step: bool) -> Buffer {
 
 // ---- indoor decor (#54) ---------------------------------------------------
 // One-tile furniture for house interiors - tabletop, plant, lamp.
+
+/// A store counter: wooden body, pale countertop, a till on top.
+fn sprite_counter() -> Buffer {
+    let mut b = Buffer::new(48, 18);
+    b.rect(0, 6, 48, 10, 130, 85, 50); // body
+    b.rect(0, 6, 48, 2, 175, 125, 75); // lit top edge
+    b.rect(0, 14, 48, 2, 90, 60, 35); // base shadow
+    b.rect(20, 2, 8, 4, 60, 55, 60); // the till
+    b.set(23, 1, 240, 240, 220);
+    b
+}
 
 /// A wooden table with a tablecloth top.
 fn sprite_decor_table() -> Buffer {

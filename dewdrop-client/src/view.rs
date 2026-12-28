@@ -91,6 +91,7 @@ impl View {
             StructKind::DuckPen => &art.coop,
             // decor picks per-tile in the structure loop; this is the fallback
             StructKind::Decor => &art.decor[0],
+            StructKind::Counter => &art.counter,
         }
     }
 
