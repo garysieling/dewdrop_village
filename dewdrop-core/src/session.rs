@@ -100,7 +100,7 @@ impl Default for Look {
 /// How many choices each look slot offers (the picker cycles these).
 /// Order: gender, skin, hair, hat, top, top color, pattern, bottom,
 /// bottom color, shoes, eyes, pet, pet kind.
-pub const LOOK_OPTIONS: [u8; 13] = [2, 4, 4, 4, 4, 8, 4, 4, 6, 6, 4, 5, 4];
+pub const LOOK_OPTIONS: [u8; 13] = [2, 4, 4, 4, 4, 8, 4, 4, 6, 6, 4, 5, 5];
 
 /// (slot title, option names) per slot - shared by the two pickers so
 /// nobody sees raw numbers. The KIND row's names are per-species; use
@@ -125,10 +125,10 @@ pub const LOOK_LABELS: &[(&str, &[&str])] = &[
 /// breed choices, per the designer's ask.
 pub const PET_KINDS: &[&[&str]] = &[
     &[],
-    &["GREEN", "RED", "BLUE", "RAINBOW"],
-    &["LAB", "SPOT", "PUG", "COLLIE"],
-    &["TABBY", "BLACK", "WHITE", "GINGER"],
-    &["BAY", "BLACK", "PALOMINO", "GREY"],
+    &["GREEN", "RED", "BLUE", "RAINBOW", "YELLOW"],
+    &["LAB", "SPOT", "PUG", "COLLIE", "PIT BULL"],
+    &["TABBY", "BLACK", "WHITE", "GINGER", "SIAMESE"],
+    &["BAY", "BLACK", "PALOMINO", "GREY", "UNICORN"],
 ];
 
 /// Everything a player can ask the sim to do. `command()` is the only way

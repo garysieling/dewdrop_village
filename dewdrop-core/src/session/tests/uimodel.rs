@@ -83,3 +83,15 @@ fn crops_and_critters_carry_their_full_public_state() {
     // the farm's two chicks are public critters
     assert_eq!(m.critters.len(), 2);
 }
+
+#[test]
+fn the_pet_roster_has_five_kinds_per_species() {
+    // unicorn horse + pit bull dog shipped in #52 - every species
+    // offers the same five kind slots the picker cycles
+    assert_eq!(LOOK_OPTIONS[12], 5);
+    for kinds in PET_KINDS.iter().skip(1) {
+        assert_eq!(kinds.len(), 5);
+    }
+    assert_eq!(PET_KINDS[4][4], "UNICORN");
+    assert_eq!(PET_KINDS[2][4], "PIT BULL");
+}
