@@ -46,7 +46,8 @@ pub struct CritterView {
     pub y: f32,
     pub facing: Dir,
     pub moving: bool,
-    /// 0 = chicken, 5 = duck; 1-4 = the player's pet species
+    /// 0 chicken, 5 duck, 6 goat, 7 cow, 8 sheep; 1-4 = the player's
+    /// pet species
     pub kind: u8,
     pub variant: u8,
     /// Livestock only: all grown up (lays eggs) vs still a chick

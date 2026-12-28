@@ -46,12 +46,17 @@ pub struct Art {
     /// strip - built once so `npc_frame` can hand out references.
     /// Per look: 4 facings x [stand, step]
     pub npc_figs: Vec<[[Buffer; 2]; 4]>,
-    /// The coop chickens [stand, step]
-    pub critter: [Buffer; 2],
+    /// The coop chickens [white stand, white step, brown stand, brown
+    /// step] - `variant` picks the colourway (Mary's pasture hens too)
+    pub critter: [Buffer; 4],
     /// A chick - smaller and yellower than the hen
     pub chick: [Buffer; 2],
     /// A duck (Mary's farm, #25) - white body, orange bill
     pub duck: [Buffer; 2],
+    /// Mary's pasture mammals (#53) [stand, step]
+    pub goat: [Buffer; 2],
+    pub cow: [Buffer; 2],
+    pub sheep: [Buffer; 2],
     /// Generated pet sprites `pets[kind][variant]` (kind 0 unused, kinds
     /// 1-4 = parrot/dog/cat/horse per `Look::pet`). Missing slots fall
     /// back to the procedural `pet_sprite`.
@@ -311,9 +316,15 @@ impl Art {
                         .map(|d| [sprite_npc(*l, false, d), sprite_npc(*l, true, d)])
                 })
                 .collect(),
-            critter: [sprite_chicken(false), sprite_chicken(true)],
+            critter: [
+                sprite_chicken(false, false), sprite_chicken(true, false),
+                sprite_chicken(false, true), sprite_chicken(true, true),
+            ],
             chick: [sprite_chick(false), sprite_chick(true)],
             duck: [sprite_duck(false), sprite_duck(true)],
+            goat: [sprite_goat(false), sprite_goat(true)],
+            cow: [sprite_cow(false), sprite_cow(true)],
+            sheep: [sprite_sheep(false), sprite_sheep(true)],
         }
     }
 
@@ -1245,19 +1256,88 @@ fn sprite_npc(look: ((u8, u8, u8), (u8, u8, u8)), step: bool, dir: Dir) -> Buffe
     b
 }
 
-/// A small hen: white body, red comb, orange beak, tiny feet.
-fn sprite_chicken(step: bool) -> Buffer {
-    let mut b = Buffer::new(10, 9);
-    ellipse(&mut b, 5, 5, 4, 3, 245, 244, 236); // body
-    ellipse(&mut b, 7, 3, 2, 2, 245, 244, 236); // head
-    b.rect(6, 0, 2, 2, 220, 60, 50); // comb
-    b.set(9, 4, 230, 150, 40); // beak
-    b.set(8, 3, 30, 30, 30); // eye
-    if step {
-        b.set(3, 8, 230, 150, 40);
-        b.set(6, 8, 230, 150, 40);
+/// A hen: body, head with comb + wattle, tail feathers, beak, feet.
+/// `brown` is the Rhode Island colourway - Mary's pasture gets both.
+fn sprite_chicken(step: bool, brown: bool) -> Buffer {
+    let (body, dark) = if brown {
+        ((196, 130, 70), (140, 90, 45))
     } else {
-        b.rect(4, 8, 3, 1, 230, 150, 40);
+        ((245, 244, 236), (200, 198, 185))
+    };
+    let mut b = Buffer::new(12, 11);
+    ellipse(&mut b, 6, 7, 5, 4, body.0, body.1, body.2); // body
+    ellipse(&mut b, 9, 4, 2, 2, body.0, body.1, body.2); // head
+    b.rect(8, 0, 2, 2, 220, 60, 50); // comb
+    b.set(10, 5, 200, 60, 50); // wattle
+    b.set(11, 4, 230, 150, 40); // beak
+    b.set(9, 4, 30, 30, 30); // eye
+    // tail feathers fan up behind
+    b.set(2, 4, dark.0, dark.1, dark.2);
+    b.set(3, 3, dark.0, dark.1, dark.2);
+    b.set(4, 5, dark.0, dark.1, dark.2);
+    if step {
+        b.set(4, 10, 230, 150, 40);
+        b.set(7, 10, 230, 150, 40);
+    } else {
+        b.rect(4, 10, 4, 1, 230, 150, 40);
+    }
+    b
+}
+
+/// A goat: tan body, swept horns, beard, slim legs.
+fn sprite_goat(step: bool) -> Buffer {
+    let coat = (214, 190, 140);
+    let dark = (120, 95, 60);
+    let mut b = Buffer::new(14, 12);
+    ellipse(&mut b, 7, 7, 5, 4, coat.0, coat.1, coat.2); // body
+    ellipse(&mut b, 11, 4, 3, 3, coat.0, coat.1, coat.2); // head
+    b.set(13, 2, 235, 225, 200); // horn
+    b.set(13, 3, 235, 225, 200);
+    b.set(12, 6, dark.0, dark.1, dark.2); // beard
+    b.set(12, 4, 30, 30, 30); // eye
+    for lx in [4, 8] {
+        b.rect(lx, 10, 2, 2, dark.0, dark.1, dark.2); // legs
+    }
+    if step {
+        b.set(5, 10, dark.0, dark.1, dark.2);
+    }
+    b
+}
+
+/// A cow: white body with a black patch, head with pink muzzle + horns.
+fn sprite_cow(step: bool) -> Buffer {
+    let mut b = Buffer::new(18, 13);
+    ellipse(&mut b, 8, 8, 7, 5, 240, 238, 230); // body
+    ellipse(&mut b, 6, 7, 4, 3, 60, 55, 55); // black patch
+    ellipse(&mut b, 15, 5, 3, 3, 240, 238, 230); // head
+    b.rect(17, 5, 2, 2, 230, 150, 150); // muzzle
+    b.set(16, 4, 235, 225, 200); // horn
+    b.set(15, 5, 30, 30, 30); // eye
+    for lx in [4, 9, 12] {
+        b.rect(lx, 12, 2, 1, 70, 60, 55); // legs
+    }
+    b.rect(1, 5, 1, 6, 70, 60, 55); // tail
+    let _ = step;
+    b
+}
+
+/// A sheep: a cloud of wool over a dark face and legs.
+fn sprite_sheep(step: bool) -> Buffer {
+    let wool = (235, 232, 222);
+    let dark = (70, 62, 58);
+    let mut b = Buffer::new(14, 12);
+    // the fleece: overlapping puffs read as wool at this size
+    for &(cx, cy, rx, ry) in &[(4, 6, 3, 3), (7, 4, 4, 4), (10, 6, 3, 3), (7, 8, 4, 3)] {
+        ellipse(&mut b, cx, cy, rx, ry, wool.0, wool.1, wool.2);
+    }
+    ellipse(&mut b, 12, 6, 2, 3, dark.0, dark.1, dark.2); // face
+    b.set(13, 5, 30, 30, 30); // eye
+    for lx in [4, 8, 11] {
+        b.rect(lx, 11, 1, 1, dark.0, dark.1, dark.2); // legs
+    }
+    if step {
+        b.set(5, 11, dark.0, dark.1, dark.2);
+        b.set(10, 11, dark.0, dark.1, dark.2);
     }
     b
 }

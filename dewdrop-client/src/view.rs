@@ -310,12 +310,17 @@ impl View {
                 // the mount is drawn under the rider in the player pass
                 continue;
             }
+            let step = if c.moving { (m.tick_of_day / 8) % 2 } else { 0 } as usize;
             let spr = match c.kind {
-                // livestock: chick vs grown, chicken vs duck
+                // livestock: chick vs grown; the hen strip is
+                // [white stand, white step, brown stand, brown step]
                 0 if !c.grown => &self.art.chick[0],
-                0 => &self.art.critter[if c.moving { (m.tick_of_day / 8) % 2 } else { 0 } as usize],
-                5 => &self.art.duck[if c.moving { (m.tick_of_day / 8) % 2 } else { 0 } as usize],
-                _ => pet_buf.as_ref().unwrap_or(&self.art.critter[0]),
+                0 => &self.art.critter[(c.variant as usize % 2) * 2 + step],
+                5 => &self.art.duck[step],
+                6 => &self.art.goat[step],
+                7 => &self.art.cow[step],
+                8 => &self.art.sheep[step],
+                _ => pet_buf.as_ref().unwrap_or(&self.art.chick[0]),
             };
             let dx = (c.x * TILE as f32) as i32 - spr.width as i32 / 2;
             let dy = (c.y * TILE as f32) as i32 - spr.height as i32;

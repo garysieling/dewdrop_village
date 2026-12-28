@@ -505,6 +505,20 @@ fn marys_farm_map() -> Map {
     // (answers-farming-chickens.jpg: 1,500 gold)
     map.add(StructKind::DuckPen, 27, 19, 4, 3);
 
+    // the pasture: a fenced pen for Mary's herd (goats, cows, sheep,
+    // chickens - #53). Posts ring x4/x17 and y4/y11 with a two-tile
+    // gate on the south side opening toward the garden plots.
+    for y in 4..=11 {
+        map.add(StructKind::Fence, 4, y, 1, 1);
+        map.add(StructKind::Fence, 17, y, 1, 1);
+    }
+    for x in 4..=17 {
+        map.add(StructKind::Fence, x, 4, 1, 1);
+        if !(10..=11).contains(&x) {
+            map.add(StructKind::Fence, x, 11, 1, 1);
+        }
+    }
+
     // fences on the dead edges; the east edge is the gate back to the
     // player's farm (rows 16-20 stay open)
     for x in 2..42 {
@@ -523,8 +537,9 @@ fn marys_farm_map() -> Map {
         }
     }
 
-    // a few trees and rocks for texture - never on paths, plots, dock
-    for &(tx, ty) in &[(5, 5), (12, 20), (30, 18), (38, 12), (6, 28), (36, 26)] {
+    // a few trees and rocks for texture - never on paths, plots, dock,
+    // or inside the pasture (the old (5,5) spot is now the pen's corner)
+    for &(tx, ty) in &[(18, 14), (12, 20), (30, 18), (38, 12), (6, 28), (36, 26)] {
         map.add(StructKind::Tree, tx, ty, 1, 1);
     }
     for &(rx, ry) in &[(16, 14), (25, 16), (10, 20), (33, 22)] {
