@@ -649,6 +649,23 @@ pub fn flip_h(src: &Buffer) -> Buffer {
     out
 }
 
+/// Vertical squash about the centre - the cartwheel's edge-on moment
+/// for up/down travel (a handspring can't roll in the screen plane).
+pub fn scaled_y(src: &Buffer, sy: f32) -> Buffer {
+    let h = ((src.height as f32) * sy).max(1.0).round() as usize;
+    let mut out = Buffer::new(src.width, h);
+    for y in 0..h {
+        let sy2 = (((y as f32 + 0.5) / h as f32) * src.height as f32) as usize;
+        let sy2 = sy2.min(src.height - 1);
+        for x in 0..src.width {
+            let si = (sy2 * src.width + x) * 4;
+            let di = (y * out.width + x) * 4;
+            out.pixels[di..di + 4].copy_from_slice(&src.pixels[si..si + 4]);
+        }
+    }
+    out
+}
+
 /// A sprite rotated by `deg` (0-360) about its centre - the cartwheel.
 /// Integer-free on pixels is impossible here; one sprite per frame of a
 /// rare flourish, so a float rotate is cheap enough.

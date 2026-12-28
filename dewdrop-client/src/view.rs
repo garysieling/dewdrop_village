@@ -317,12 +317,36 @@ impl View {
         }
         let p = &m.player;
         let raw = self.art.player_frame(p.facing, p.moving, m.tick_of_day);
-        // a running cartwheel spins the sprite through a full turn
+        // a running cartwheel travels the way the farmer runs: side-
+        // on it rolls with the direction, up/down it flips end over
+        // end showing the far side through the edge-on moment
         let spun;
+        let flipped;
         let spr = if p.cartwheel > 0 {
             let prog = 1.0 - p.cartwheel as f32 / CARTWHEEL_FRAMES as f32;
-            spun = super::art::rotated(raw, prog * 360.0);
-            &spun
+            match p.facing {
+                // positive deg spins counterclockwise on screen, so a
+                // rightward roll is negative degrees
+                Dir::Right => {
+                    spun = super::art::rotated(raw, -prog * 360.0);
+                    &spun
+                }
+                Dir::Left => {
+                    spun = super::art::rotated(raw, prog * 360.0);
+                    &spun
+                }
+                _ => {
+                    let other = self.art.player_frame(
+                        if p.facing == Dir::Down { Dir::Up } else { Dir::Down },
+                        p.moving,
+                        m.tick_of_day,
+                    );
+                    let src = if prog < 0.5 || prog > 0.85 { raw } else { other };
+                    let sq = (prog * std::f32::consts::PI).cos().abs().max(0.08);
+                    flipped = super::art::scaled_y(src, sq);
+                    &flipped
+                }
+            }
         } else {
             raw
         };
