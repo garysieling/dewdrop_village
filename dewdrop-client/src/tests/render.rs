@@ -176,3 +176,33 @@ fn recorder_writes_frame_sequences() {
     assert!(n >= 5, "only {} frames written", n);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn the_new_pets_draw_their_marks() {
+    use crate::art::pet_sprite;
+    use dewdrop_core::session::Dir;
+    // unicorn: white coat, a gold horn pixel, rainbow mane colours
+    let uni = pet_sprite(4, 4, Dir::Down);
+    let px: Vec<[u8; 4]> = uni.pixels.chunks_exact(4).map(|p| [p[0], p[1], p[2], p[3]]).collect();
+    assert!(px.iter().any(|p| p[0] > 220 && p[1] > 170 && p[2] < 110), "no gold horn");
+    let rainbow = [(235, 80, 80), (240, 220, 80), (90, 190, 90), (90, 150, 230), (170, 100, 210)];
+    for &(r, g, b) in &rainbow {
+        assert!(px.iter().any(|p| (p[0] as i32 - r as i32).abs() < 30
+            && (p[1] as i32 - g as i32).abs() < 30
+            && (p[2] as i32 - b as i32).abs() < 30), "missing rainbow colour {r},{g},{b}");
+    }
+    // bay horse: the red saddle blanket is unmistakable
+    let horse = pet_sprite(4, 0, Dir::Down);
+    let px: Vec<[u8; 4]> = horse.pixels.chunks_exact(4).map(|p| [p[0], p[1], p[2], p[3]]).collect();
+    assert!(px.iter().any(|p| (p[0] as i32 - 200).abs() < 30
+        && (p[1] as i32 - 55).abs() < 40
+        && (p[2] as i32 - 55).abs() < 40), "no saddle blanket");
+    // pit bull: wider body than a lab
+    let lab = pet_sprite(2, 0, Dir::Down);
+    let pit = pet_sprite(2, 4, Dir::Down);
+    assert_eq!(lab.width, pit.width);
+    let body_row = |b: &dewdrop_core::engine::Buffer, y: usize| -> usize {
+        (0..b.width).filter(|&x| b.pixels[(y * b.width + x) * 4 + 3] > 0).count()
+    };
+    assert!(body_row(&pit, 8) > body_row(&lab, 8), "pit bull isn't stockier");
+}

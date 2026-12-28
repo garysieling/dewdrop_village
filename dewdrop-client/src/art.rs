@@ -962,10 +962,10 @@ fn sprite_bed() -> Buffer {
 /// Coat color per pet species + the picker's kind.
 const PET_COATS: &[&[(u8, u8, u8)]] = &[
     &[],
-    &[(60, 170, 80), (200, 60, 60), (60, 110, 200), (200, 90, 160)],
-    &[(200, 170, 110), (180, 140, 90), (150, 110, 80), (90, 70, 50)],
-    &[(190, 140, 80), (40, 40, 46), (235, 230, 220), (220, 140, 60)],
-    &[(140, 90, 50), (50, 45, 50), (220, 190, 140), (230, 228, 224)],
+    &[(60, 170, 80), (200, 60, 60), (60, 110, 200), (200, 90, 160), (235, 195, 60)],
+    &[(200, 170, 110), (180, 140, 90), (150, 110, 80), (90, 70, 50), (175, 125, 85)],
+    &[(190, 140, 80), (40, 40, 46), (235, 230, 220), (220, 140, 60), (238, 226, 210)],
+    &[(140, 90, 50), (50, 45, 50), (220, 190, 140), (230, 228, 224), (246, 246, 240)],
 ];
 
 /// The picker's pet drawn to size: parrot tiny, dog/cat mid, horse big.
@@ -991,11 +991,13 @@ pub fn pet_sprite(kind: u8, variant: u8, dir: Dir) -> Buffer {
         }
         2 => {
             // dog: body, head with ears, tail up - 20 wide so the head
-            // doesn't clip the buffer's right edge
+            // doesn't clip the buffer's right edge. The pit bull
+            // (variant 4) is stockier: wider body, broader head.
+            let (bw, hw) = if variant == 4 { (8, 4) } else { (7, 3) };
             let mut b = Buffer::new(20, 12);
-            ellipse(&mut b, 10, 8, 7, 4, coat.0, coat.1, coat.2);
+            ellipse(&mut b, 10, 8, bw, 4, coat.0, coat.1, coat.2);
             let hx = if left { 3 } else { 16 };
-            ellipse(&mut b, hx, 4, 3, 3, coat.0, coat.1, coat.2);
+            ellipse(&mut b, hx, 4, hw, 3, coat.0, coat.1, coat.2);
             b.set(hx - 1, 1, dark.0, dark.1, dark.2); // ear
             b.set(hx + 1, 1, dark.0, dark.1, dark.2); // ear
             b.set(if left { hx - 1 } else { hx + 1 }, 4, 20, 18, 20); // nose
@@ -1020,13 +1022,33 @@ pub fn pet_sprite(kind: u8, variant: u8, dir: Dir) -> Buffer {
             b
         }
         4 => {
-            // horse: big body, long neck+head, mane, legs, tail
+            // horse: big body, long neck+head, mane, legs, tail, and a
+            // bright saddle blanket so the back reads clearly. The
+            // unicorn (variant 4) is white with a gold horn and a
+            // rainbow mane.
+            let unicorn = variant == 4;
             let mut b = Buffer::new(26, 18);
             ellipse(&mut b, 13, 10, 9, 6, coat.0, coat.1, coat.2);
             let hx = if left { 4 } else { 21 };
             b.rect(if left { 4 } else { 19 }, 2, 4, 7, coat.0, coat.1, coat.2); // neck
             ellipse(&mut b, hx, 3, 3, 3, coat.0, coat.1, coat.2); // head
-            b.rect(if left { 7 } else { 18 }, 2, 1, 6, dark.0, dark.1, dark.2); // mane
+            if unicorn {
+                // golden horn off the forehead + rainbow mane stripes
+                let horn_x = if left { hx + 2 } else { hx - 2 };
+                b.set(horn_x, 0, 240, 200, 60);
+                let rainbow = [(235, 80, 80), (240, 170, 60), (240, 220, 80), (90, 190, 90), (90, 150, 230), (170, 100, 210)];
+                for (i, &(r, g, bl)) in rainbow.iter().enumerate() {
+                    let i = i as i32;
+                    b.rect(if left { 8 + i } else { 15 - i }, 2, 1, 5, r, g, bl);
+                }
+            } else {
+                b.rect(if left { 7 } else { 18 }, 2, 1, 6, dark.0, dark.1, dark.2); // mane
+                // the blanket: red felt with a gold trim and a dark
+                // saddle pad - unmistakably a riding horse
+                b.rect(8, 7, 9, 4, 200, 55, 55);
+                b.rect(8, 7, 9, 1, 235, 190, 70);
+                b.rect(11, 6, 4, 2, 70, 50, 40);
+            }
             for lx in [7, 11, 15, 19] {
                 b.rect(lx, 14, 2, 4, dark.0, dark.1, dark.2); // legs
             }
