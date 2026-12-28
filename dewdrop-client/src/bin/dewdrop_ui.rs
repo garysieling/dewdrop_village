@@ -212,6 +212,23 @@ fn dump_frame(args: &[String]) -> ! {
         game.player.y = 18.0;
         game.player.facing = dewdrop_core::session::Dir::Up;
     }
+    // DEWDROP_HOME=1 - stage a shot inside the farmhouse: swap the
+    // worlds and stand below the bed facing it (the SLEEP hint shows)
+    if std::env::var("DEWDROP_HOME").is_ok() {
+        game.loc = "home:farm";
+        let (map, npcs, critters) = game.worlds.remove("home:farm").unwrap();
+        game.worlds.insert(
+            "farm",
+            (
+                std::mem::replace(&mut game.map, map),
+                std::mem::replace(&mut game.npcs, npcs),
+                std::mem::replace(&mut game.critters, critters),
+            ),
+        );
+        game.player.x = 9.5;
+        game.player.y = 6.5;
+        game.player.facing = dewdrop_core::session::Dir::Up;
+    }
     // DEWDROP_MEADOWS=1 - stage a shot in the Meadows: swap the farm and
     // meadows worlds, stand near the east shore facing the water
     if std::env::var("DEWDROP_MEADOWS").is_ok() {

@@ -89,6 +89,8 @@ impl View {
             StructKind::Mailbox => &art.seed_box,
             // Mary's duck pen draws as a small coop until it has a sprite
             StructKind::DuckPen => &art.coop,
+            // decor picks per-tile in the structure loop; this is the fallback
+            StructKind::Decor => &art.decor[0],
         }
     }
 
@@ -234,7 +236,12 @@ impl View {
                 Self::draw_barn(&mut world, s);
                 continue;
             }
-            let spr = Self::sprite(&self.art, s.kind);
+            // decor varies by where it sits - each room gets its own mix
+            let spr = if s.kind == dewdrop_core::session::StructKind::Decor {
+                &self.art.decor[(s.x * 7 + s.y * 3).rem_euclid(3) as usize]
+            } else {
+                Self::sprite(&self.art, s.kind)
+            };
             // sprite centres on the footprint, bottom on its bottom edge;
             // canopies and roofs rise above their tile, like the sketch
             let dx = s.x * TILE + (s.w * TILE - spr.width as i32) / 2;

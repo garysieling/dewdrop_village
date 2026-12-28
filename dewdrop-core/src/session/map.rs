@@ -56,6 +56,9 @@ pub enum StructKind {
     /// Mary's duck pen by the fishing lake - adopt a duck for 1,500g
     /// (answers-farming-chickens.jpg)
     DuckPen,
+    /// Indoor furniture: table / plant / lamp - the view picks the
+    /// sprite by tile position so each room varies (#54)
+    Decor,
 }
 
 /// A placed structure: a tile-aligned footprint. All are solid for now.

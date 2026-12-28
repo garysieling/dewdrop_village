@@ -262,16 +262,26 @@ fn interior_map(back: &'static str, ex: f32, ey: f32, decor: u8, farm: bool) -> 
         map.add(StructKind::Fence, 0, y, 1, 1);
         map.add(StructKind::Fence, 11, y, 1, 1);
     }
-    // furniture: a table, a chest, a plant - shuffled a touch per house
+    // furniture: seed chests and decorations - no rocks or bushes
+    // indoors (#54); `decor` shuffles the layout per house
     let dx = (decor % 3) as i32;
     map.add(StructKind::SeedBox, 2 + dx, 2, 1, 1);
     map.add(StructKind::SeedBox, 8 - dx, 2, 1, 1);
-    map.add(StructKind::Bush, 10, 5 + (decor % 2) as i32, 1, 1);
-    map.add(StructKind::Rock, 3 + dx, 6, 1, 1);
+    // table / plant / lamp spots, kept clear of the door lane (x5-6)
+    let spots: &[(i32, i32)] = match decor % 4 {
+        0 => &[(2, 5), (9, 6), (4, 6)],
+        1 => &[(3, 3), (8, 5), (10, 6)],
+        2 => &[(2, 3), (9, 5), (5, 4)],
+        _ => &[(4, 5), (7, 3), (10, 4)],
+    };
+    for &(sx, sy) in spots {
+        map.add(StructKind::Decor, sx, sy, 1, 1);
+    }
     if farm {
         // your own bed - Rin's double is bought for marriage, but the
-        // flag tracks that; the room always has a bed to sleep in
-        map.add(StructKind::Bed, 8, 2, 3, 2);
+        // flag tracks that; the room always has a bed to sleep in.
+        // Lower row so it clears the seed chests on the north wall.
+        map.add(StructKind::Bed, 8, 4, 3, 2);
     }
     map.exits.push(Exit {
         x: 5, y: 8, w: 2, h: 1, label: "outside",
