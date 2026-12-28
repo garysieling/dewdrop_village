@@ -465,6 +465,26 @@ impl View {
         let purse = format!("{}G", m.gold);
         text::text_sh(&mut out, self.w as i32 - text::text_w(&purse) * 2 - 8, 4, 2,
                       (252, 220, 110), &purse);
+        // gatherables under the purse - chopped wood, mined rock and
+        // picked branches are resources, not gifts, but the satchel
+        // is the only place they live so show the counts here
+        let mut res = String::new();
+        for &(kind, n) in &m.player.bag {
+            let label = match kind {
+                ItemKind::Wood => "WOOD",
+                ItemKind::Rock => "ROCK",
+                ItemKind::Branch => "BRANCH",
+                _ => continue,
+            };
+            if !res.is_empty() {
+                res.push_str("  ");
+            }
+            res.push_str(&format!("{} x{}", label, n));
+        }
+        if !res.is_empty() {
+            text::text_sh(&mut out, self.w as i32 - text::text_w(&res) * 2 - 8, 20, 1,
+                          (190, 205, 185), &res);
+        }
         // the energy meter: a little bar that greens to red as it drains
         let ew = 60;
         let ey = 16;

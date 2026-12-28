@@ -150,24 +150,9 @@ impl Game {
                     "F - FILL THE PET BOWL".to_string()
                 })
             }
-            Some(StructKind::Tree) | Some(StructKind::Rock) | Some(StructKind::Bush) => {
-                let regrowing = self
-                    .map
-                    .regrow
-                    .get(&t)
-                    .map(|&day| day > self.day)
-                    .unwrap_or(false);
-                let verb = match kind {
-                    Some(StructKind::Tree) => "CHOP THE TREE",
-                    Some(StructKind::Rock) => "MINE THE ROCK",
-                    _ => "GATHER BRANCHES",
-                };
-                Some(if regrowing {
-                    format!("F - {} (REGROWING)", verb)
-                } else {
-                    format!("F - {}", verb)
-                })
-            }
+            Some(StructKind::Tree) => Some("F - CHOP THE TREE".to_string()),
+            Some(StructKind::Rock) => Some("F - MINE THE ROCK".to_string()),
+            Some(StructKind::Bush) => Some("F - GATHER BRANCHES".to_string()),
             _ => None,
         };
         if let Some(f) = f {

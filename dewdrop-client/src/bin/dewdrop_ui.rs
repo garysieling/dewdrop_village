@@ -227,6 +227,17 @@ fn dump_frame(args: &[String]) -> ! {
         game.player.y = 21.5;
         game.player.facing = dewdrop_core::session::Dir::Down;
     }
+    // DEWDROP_GATHER=1 - stage a satchel of gatherables so the HUD's
+    // wood/rock/branch readout shows in a dump
+    if std::env::var("DEWDROP_GATHER").is_ok() {
+        use dewdrop_core::session::npcs::ItemKind;
+        game.player.bag = vec![
+            (ItemKind::Wood, 12),
+            (ItemKind::Rock, 5),
+            (ItemKind::Branch, 8),
+        ];
+        game.player.held = 0;
+    }
     // DEWDROP_POS=x,y - place the player anywhere (applies after the
     // other staging envs, so it can reposition inside a swapped world)
     if let Ok(v) = std::env::var("DEWDROP_POS") {

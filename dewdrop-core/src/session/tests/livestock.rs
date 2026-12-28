@@ -92,7 +92,7 @@ fn eggs_fly_into_the_bag_when_walked_over() {
 }
 
 #[test]
-fn chopping_a_tree_yields_wood_until_it_regrows() {
+fn chopping_a_tree_yields_wood_and_it_quietly_returns() {
     let mut g = Game::new_seeded(1);
     // find a tree and stand below it facing up
     let t = g
@@ -108,13 +108,22 @@ fn chopping_a_tree_yields_wood_until_it_regrows() {
     g.command(Command::Interact);
     assert!(g.player.bag.contains(&(ItemKind::Wood, 3)),
         "three wood per chop: {:?}", g.player.bag);
-    // same day: the stump is spent
+    // the tree is GONE - no stump, no "still regrowing" nag
+    assert!(!g.map.structures.iter().any(|s| s.x == t.0 && s.y == t.1),
+        "the tree should be gone until it respawns");
+    let wood = g.player.bag.iter().find(|s| s.0 == ItemKind::Wood).map(|s| s.1);
     g.command(Command::Interact);
-    assert!(g.event_log.iter().any(|l| l.contains("regrowing")));
     assert_eq!(
         g.player.bag.iter().find(|s| s.0 == ItemKind::Wood).map(|s| s.1),
-        Some(3)
+        wood,
+        "a bare tile yields nothing"
     );
+    // a few midnights later it silently grows back
+    for _ in 0..(ranch::REGROW_DAYS + 1) {
+        run(&mut g, DAY_FRAMES);
+    }
+    assert!(g.map.structures.iter().any(|s| s.x == t.0 && s.y == t.1),
+        "the tree should have respawned by now");
 }
 
 #[test]

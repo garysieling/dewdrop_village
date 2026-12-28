@@ -142,27 +142,24 @@ fn pet_bowl(game: &mut Game) {
     ));
 }
 
-/// Chop/mine/pick the faced structure once per `REGROW_DAYS`.
+/// Work the faced gatherable once: the structure comes down and a
+/// silent respawn timer starts - it reappears overnight, no nag.
 fn gather(game: &mut Game, t: (i32, i32), kind: StructKind, item: ItemKind, count: u16) -> bool {
-    if game.map.regrow.get(&t).map(|&day| day > game.day).unwrap_or(false) {
-        game.event_log.push(format!(
-            "day {} - that {} is still regrowing",
-            game.day,
-            match kind {
-                StructKind::Tree => "tree",
-                StructKind::Rock => "rock",
-                _ => "bush",
-            }
-        ));
-        return true;
-    }
     if game.player.energy < super::farm::WORK_COST {
         game.event_log
             .push(format!("day {} - too tired to work", game.day));
         return true;
     }
     game.player.energy -= super::farm::WORK_COST;
-    game.map.regrow.insert(t, game.day + REGROW_DAYS);
+    if let Some(p) = game
+        .map
+        .structures
+        .iter()
+        .position(|s| s.kind == kind && s.x == t.0 && s.y == t.1)
+    {
+        game.map.structures.remove(p);
+    }
+    game.map.regrow.insert(t, (game.day + REGROW_DAYS, kind));
     super::shops::merge_stack(&mut game.player.bag, item, count);
     game.event_log.push(format!(
         "day {} - gathered {} {}",
@@ -171,6 +168,20 @@ fn gather(game: &mut Game, t: (i32, i32), kind: StructKind, item: ItemKind, coun
         item.name()
     ));
     true
+}
+
+/// Midnight: gatherables whose timer ran out quietly reappear.
+fn respawn_gatherables(map: &mut super::map::Map, day: u64) {
+    let ready: Vec<((i32, i32), StructKind)> = map
+        .regrow
+        .iter()
+        .filter(|(_, &(d, _))| d <= day)
+        .map(|(&t, &(_, k))| (t, k))
+        .collect();
+    for (t, kind) in ready {
+        map.regrow.remove(&t);
+        map.add(kind, t.0, t.1, 1, 1);
+    }
 }
 
 /// Bia's coop upgrade: 1,000 gold + 400 wood, once. Upgraded hens roll
@@ -477,6 +488,11 @@ pub fn day_roll(game: &mut Game) {
     // worlds are keyed by name - the loc tag matches the key
     for (name, (_, _, critters)) in game.worlds.iter_mut() {
         age_livestock(critters, &mut game.rng, upgraded, *name, &mut game.ground_items);
+    }
+    // and every map's gathered tiles quietly come back
+    respawn_gatherables(&mut game.map, game.day);
+    for (_, (map, _, _)) in game.worlds.iter_mut() {
+        respawn_gatherables(map, game.day);
     }
     care_pets(game);
     maybe_spawn_stray(game);
